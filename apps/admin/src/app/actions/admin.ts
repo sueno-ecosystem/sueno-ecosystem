@@ -420,10 +420,33 @@ export async function addAdminAction(userIdRaw: string, roleRaw: unknown) {
   return { data };
 }
 
+async function isLastOwner(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  targetUserId: string
+): Promise<boolean> {
+  const { data: target } = await supabase
+    .from("admins")
+    .select("role")
+    .eq("user_id", targetUserId)
+    .maybeSingle();
+  if (target?.role !== "owner") return false;
+  const { count } = await supabase
+    .from("admins")
+    .select("user_id", { count: "exact", head: true })
+    .eq("role", "owner");
+  return (count ?? 0) <= 1;
+}
+
 export async function updateAdminRoleAction(userIdRaw: string, roleRaw: unknown) {
-  const { supabase } = await requireOwner();
+  const { supabase, user } = await requireOwner();
   const userId = UuidSchema.parse(userIdRaw);
   const role = z.enum(["owner", "editor", "reviewer"]).parse(roleRaw);
+  if (userId === user.id) {
+    return { error: "You cannot change your own role." };
+  }
+  if (role !== "owner" && (await isLastOwner(supabase, userId))) {
+    return { error: "Cannot demote the last owner." };
+  }
   const { data, error } = await supabase
     .from("admins")
     .update({ role })
@@ -435,8 +458,14 @@ export async function updateAdminRoleAction(userIdRaw: string, roleRaw: unknown)
 }
 
 export async function removeAdminAction(userIdRaw: string) {
-  const { supabase } = await requireOwner();
+  const { supabase, user } = await requireOwner();
   const userId = UuidSchema.parse(userIdRaw);
+  if (userId === user.id) {
+    return { error: "You cannot remove yourself." };
+  }
+  if (await isLastOwner(supabase, userId)) {
+    return { error: "Cannot remove the last owner." };
+  }
   const { error } = await supabase.from("admins").delete().eq("user_id", userId);
   if (error) return { error: error.message };
   return { ok: true };
