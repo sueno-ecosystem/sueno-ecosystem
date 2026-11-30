@@ -31,3 +31,13 @@ Each app also has its own AGENTS.md (Next.js / Expo). Read both.
 - Admin writes, apps read published only; files in R2; never service role in client code.
 - New migration version numbers must be greater than the latest existing one (e.g. `20261130000000`, `20261201000000`, or `supabase migration new` only if its timestamp is already higher).
 - Small PRs into main. Conventional commits (feat:, fix:, chore:, docs:).
+
+## Security rules (mandatory)
+All new code MUST follow [docs/security.md](docs/security.md). Summary:
+- **Inputs:** Validate every API/Server Action/webhook input with Zod `.strict()` + max lengths; enforce 10 KB body limit; no mass assignment (never pass `req.body` to DB or accept `role`/`status`/`price`/`amount`/`user_id` from client).
+- **Injections:** No SQL string concatenation; no raw interpolation in PostgREST `.or()`/`.filter()`; `execFile`/`spawn` with arg arrays only; sanitize `\r\n` in email headers; structured JSON logs with no PII; escape `= + - @` in CSV exports.
+- **XSS & Uploads:** No unsanitized `dangerouslySetInnerHTML`/`innerHTML`; store rich content as structured JSON blocks; allow only `http`/`https`/`mailto` links; block SVG uploads and verify magic bytes.
+- **Auth & RLS:** Always `supabase.auth.getUser()` on server (never `getSession()`); re-check admin/editor role in every page/action/route; RLS on all tables; `SECURITY DEFINER` functions with `set search_path = ''` + permission check; `service_role` only in documented server routes.
+- **Payments:** Prices/currency from DB/server in integer cents; activate only in signature-verified `stripe-webhook` (`payment_status = paid`) with DB idempotency; refunds/disputes revoke access.
+- **Redirects, Limits & Leaks:** Safe relative/allowlisted redirects; `Cache-Control: private, no-store` on authenticated responses; Turnstile + rate limits on public endpoints; max-100 pagination; identical responses on waitlist/login; `crypto.timingSafeEqual` for secret comparisons; strict CSP + security headers.
+- **PR requirement:** Any PR touching APIs, auth, payments, uploads, or rendering of user content MUST include a `## Security` section in its description listing which rules apply and how they are met.
