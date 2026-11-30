@@ -15,10 +15,10 @@ export default function PrivacyPage() {
 
       <h2 className="mt-8 text-lg font-semibold">Analytics</h2>
       <p className="mt-2 leading-relaxed text-muted">
-        We use privacy-first product analytics (PostHog) on our website to understand which lessons and pages are
-        helpful, measure page performance, and see how visitors find Galene. We do not send emails, names, or form
-        contents to analytics, all session-replay inputs are masked, and we respect your browser&apos;s Do Not Track
-        setting.
+        We use analytics and anonymous session recordings to improve the site. Specifically, we use privacy-first
+        product analytics (PostHog) to understand which lessons and pages are helpful, measure page performance, and
+        see how visitors find Galene. We do not send emails, names, or form contents to analytics, all session-replay
+        inputs are masked, and we respect your browser&apos;s Do Not Track setting.
       </p>
     </main>
   );
