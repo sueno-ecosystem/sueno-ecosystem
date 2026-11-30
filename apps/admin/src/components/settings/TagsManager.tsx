@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import type { Database } from "@galene/shared";
-import { createClient } from "@/lib/supabase/client";
+import { createTagAction, updateTagAction } from "@/app/actions/admin";
 import { slugify } from "@/lib/format";
 
 type TagRow = Database["public"]["Tables"]["trigger_tags"]["Row"];
@@ -41,18 +41,12 @@ export function TagsManager({
   async function updateTag(slug: string, patch: Partial<TagRow>) {
     if (!canEdit) return;
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("trigger_tags")
-      .update(patch)
-      .eq("slug", slug)
-      .select("*")
-      .single();
-    if (error) {
-      setToast(error.message);
+    const res = await updateTagAction(slug, patch);
+    if (res.error || !res.data) {
+      setToast(res.error ?? "Failed to update tag.");
       return;
     }
-    setTags(tags.map((t) => (t.slug === slug ? data : t)));
+    setTags(tags.map((t) => (t.slug === slug ? res.data! : t)));
     router.refresh();
   }
 
@@ -62,23 +56,18 @@ export function TagsManager({
     setCreating(true);
     setToast(null);
     const slug = slugify(newLabel).replace(/-/g, "_");
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("trigger_tags")
-      .insert({
-        slug,
-        label: newLabel.trim(),
-        pillar: newPillar,
-        sort: tags.length + 1,
-      })
-      .select("*")
-      .single();
+    const res = await createTagAction({
+      slug,
+      label: newLabel.trim(),
+      pillar: newPillar,
+      sort: tags.length + 1,
+    });
     setCreating(false);
-    if (error) {
-      setToast(error.message);
+    if (res.error || !res.data) {
+      setToast(res.error ?? "Failed to create tag.");
       return;
     }
-    setTags([...tags, data]);
+    setTags([...tags, res.data]);
     setNewLabel("");
     setNewOpen(false);
     router.refresh();

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { ArrowLeft, Check, Circle, ExternalLink } from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/client";
+import { updateProductAction } from "@/app/actions/admin";
 import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -99,20 +99,14 @@ export function ProductEditor({
     if (!canEdit) return;
     setSaveState("saving");
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("products")
-      .update(patch)
-      .eq("id", product.id)
-      .select("*")
-      .single();
+    const res = await updateProductAction(product.id, patch);
 
-    if (error) {
+    if (res.error || !res.data) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error ?? "Failed to save product.");
       return;
     }
-    setProduct(data);
+    setProduct(res.data);
     setSaveState("saved");
     router.refresh();
   }

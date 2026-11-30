@@ -9,7 +9,7 @@ import { z } from "zod";
 import { ArrowLeft } from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/client";
+import { updatePartnerAction, upsertPartnerDealAction } from "@/app/actions/admin";
 import { formatDateTime, publicMediaUrl } from "@/lib/format";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { MediaUploadField } from "@/components/MediaUploadField";
@@ -95,24 +95,18 @@ export function PartnerEditor({
     if (!canEdit) return;
     setSaveState("saving");
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("partners")
-      .update({
-        name: values.name.trim(),
-        website: values.website?.trim() || null,
-        status: values.status,
-      })
-      .eq("id", partner.id)
-      .select("*")
-      .single();
+    const res = await updatePartnerAction(partner.id, {
+      name: values.name.trim(),
+      website: values.website?.trim() || null,
+      status: values.status,
+    });
 
-    if (error) {
+    if (res.error || !res.data) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error ?? "Failed to save partner.");
       return;
     }
-    setPartner(data);
+    setPartner(res.data);
     setSaveState("saved");
     overviewForm.reset(values);
     router.refresh();
@@ -127,25 +121,20 @@ export function PartnerEditor({
         ? Number(values.commission_value)
         : null;
 
-    const supabase = createClient();
-    const { error } = await supabase.from("partner_deals").upsert(
-      {
-        partner_id: partner.id,
-        contact_name: values.contact_name?.trim() || null,
-        contact_email: values.contact_email?.trim() || null,
-        commission_type: values.commission_type,
-        commission_value: Number.isFinite(parsedVal) ? parsedVal : null,
-        affiliate_network: values.affiliate_network?.trim() || null,
-        affiliate_base_url: values.affiliate_base_url?.trim() || null,
-        contract_url: values.contract_url?.trim() || null,
-        notes: values.notes?.trim() || null,
-      },
-      { onConflict: "partner_id" }
-    );
+    const res = await upsertPartnerDealAction(partner.id, {
+      contact_name: values.contact_name?.trim() || null,
+      contact_email: values.contact_email?.trim() || null,
+      commission_type: values.commission_type,
+      commission_value: Number.isFinite(parsedVal) ? parsedVal : null,
+      affiliate_network: values.affiliate_network?.trim() || null,
+      affiliate_base_url: values.affiliate_base_url?.trim() || null,
+      contract_url: values.contract_url?.trim() || null,
+      notes: values.notes?.trim() || null,
+    });
 
-    if (error) {
+    if (res.error) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error);
       return;
     }
     setSaveState("saved");
@@ -157,19 +146,13 @@ export function PartnerEditor({
   async function updateLogoKey(key: string) {
     if (!canEdit) return;
     setSaveState("saving");
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("partners")
-      .update({ logo_key: key })
-      .eq("id", partner.id)
-      .select("*")
-      .single();
-    if (error) {
+    const res = await updatePartnerAction(partner.id, { logo_key: key });
+    if (res.error || !res.data) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error ?? "Failed to save logo.");
       return;
     }
-    setPartner(data);
+    setPartner(res.data);
     setSaveState("saved");
     router.refresh();
   }
