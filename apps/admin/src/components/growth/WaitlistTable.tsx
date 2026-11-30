@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download } from "lucide-react";
 import type { Database, Json } from "@galene/shared";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, safeCsvCell } from "@/lib/format";
 import { DataTable } from "@/components/DataTable";
 
 type WaitlistRow = Database["public"]["Tables"]["waitlist"]["Row"];
@@ -90,11 +90,11 @@ export function WaitlistTable({ rows }: { rows: WaitlistRow[] }) {
       header.join(","),
       ...filtered.map((r) =>
         [
-          JSON.stringify(r.email),
-          JSON.stringify(readUtm(r.utm, "utm_source")),
-          JSON.stringify(readUtm(r.utm, "utm_campaign")),
-          JSON.stringify(readUtm(r.utm, "utm_content")),
-          r.created_at,
+          safeCsvCell(r.email),
+          safeCsvCell(readUtm(r.utm, "utm_source")),
+          safeCsvCell(readUtm(r.utm, "utm_campaign")),
+          safeCsvCell(readUtm(r.utm, "utm_content")),
+          safeCsvCell(r.created_at),
         ].join(",")
       ),
     ];
