@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download } from "lucide-react";
 import type { Database, Json } from "@galene/shared";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, safeCsvCell } from "@/lib/format";
 import { DataTable } from "@/components/DataTable";
 
 type PresaleRow = Database["public"]["Tables"]["presales"]["Row"];
@@ -92,13 +92,13 @@ export function PresalesTable({
       header.join(","),
       ...filtered.map((p) =>
         [
-          p.stripe_session_id,
-          JSON.stringify(p.email),
-          p.amount_cents,
-          p.claimed_at ?? "",
-          JSON.stringify(readUtm(p.utm, "utm_source")),
-          JSON.stringify(readUtm(p.utm, "utm_content")),
-          p.created_at,
+          safeCsvCell(p.stripe_session_id),
+          safeCsvCell(p.email),
+          safeCsvCell(p.amount_cents),
+          safeCsvCell(p.claimed_at ?? ""),
+          safeCsvCell(readUtm(p.utm, "utm_source")),
+          safeCsvCell(readUtm(p.utm, "utm_content")),
+          safeCsvCell(p.created_at),
         ].join(",")
       ),
     ];

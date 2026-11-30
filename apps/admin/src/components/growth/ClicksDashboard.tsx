@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
+import { safeCsvCell } from "@/lib/format";
 
 export interface ClickAggregateInput {
   id: number;
@@ -52,7 +53,13 @@ export function ClicksDashboard({ rows }: { rows: ClickAggregateInput[] }) {
     const lines = [
       header.join(","),
       ...grouped.map((g) =>
-        [g.targetType, JSON.stringify(g.targetName), g.source, g.platform, g.count].join(",")
+        [
+          safeCsvCell(g.targetType),
+          safeCsvCell(g.targetName),
+          safeCsvCell(g.source),
+          safeCsvCell(g.platform),
+          safeCsvCell(g.count),
+        ].join(",")
       ),
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });

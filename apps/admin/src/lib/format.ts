@@ -30,3 +30,9 @@ export function publicMediaUrl(key: string | null | undefined): string | null {
   const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "");
   return base ? `${base}/${key}` : null;
 }
+
+export function safeCsvCell(value: unknown): string {
+  const str = String(value ?? "");
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
