@@ -22,6 +22,10 @@ begin
     raise exception 'Not allowed';
   end if;
 
+  if p_until is not null and (p_until < now() or p_until > now() + interval '5 years') then
+    raise exception 'Invalid access_until range';
+  end if;
+
   if p_session_ids is null or array_length(p_session_ids, 1) is null then
     return 0;
   end if;
