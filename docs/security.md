@@ -302,6 +302,9 @@ returns void language plpgsql security definer as $$ ... $$; -- mutable search_p
 
 Never use `service_role` in `apps/admin`, `apps/mobile`, or any client-side code.
 
+### 4.5 Private storage for paid content
+Paid content never lives in a bucket with a public domain. Store paid (`members`) videos in a separate private R2 bucket (`galene-members`, with no custom domain and `r2.dev` disabled) and serve them only via short-lived presigned GET URLs issued after verifying `public.is_active_member()` on the server.
+
 ---
 
 ## 5. Payments (Stripe)
