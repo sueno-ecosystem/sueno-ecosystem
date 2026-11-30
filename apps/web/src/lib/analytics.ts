@@ -15,6 +15,14 @@ export interface FirstTouchAttribution {
 }
 
 let initialized = false;
+const pendingSuperProperties: Record<string, string | number | boolean> = {};
+
+export function registerSuperProperties(props: Record<string, string | number | boolean>): void {
+  Object.assign(pendingSuperProperties, props);
+  if (initialized) {
+    posthog.register(props);
+  }
+}
 
 export function detectInAppBrowser(ua: string): InAppBrowser {
   if (/tiktok|bytedancewebview|musical_ly/i.test(ua)) return "tiktok";
@@ -92,6 +100,7 @@ export function initAnalytics(): void {
     referrer: attr.referrer || undefined,
     in_app_browser: inAppBrowser,
     device,
+    ...pendingSuperProperties,
   });
 
   initialized = true;
