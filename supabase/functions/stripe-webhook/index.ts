@@ -278,6 +278,24 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      case "charge.dispute.created": {
+        const dispute = event.data.object as Stripe.Dispute;
+        const piId =
+          typeof dispute.payment_intent === "string"
+            ? dispute.payment_intent
+            : dispute.payment_intent?.id ?? null;
+
+        if (piId) {
+          const disputedAt = new Date().toISOString();
+          const { error } = await supabase
+            .from("presales")
+            .update({ disputed_at: disputedAt })
+            .eq("stripe_payment_intent_id", piId);
+          if (error) throw error;
+        }
+        break;
+      }
+
       default:
         break;
     }
