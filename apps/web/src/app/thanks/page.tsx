@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ThanksTracker } from "@/components/ThanksTracker";
 
-export const metadata = { title: "You're in · Galene" };
+export const metadata = {
+  title: "You're in · Galene",
+  alternates: { canonical: "/thanks" },
+  robots: { index: false, follow: false },
+};
 
 export default function Thanks() {
   return (

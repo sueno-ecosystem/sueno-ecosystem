@@ -1,6 +1,9 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacy · Galene" };
+export const metadata = {
+  title: "Privacy · Galene",
+  alternates: { canonical: "/privacy" },
+};
 
 export default function PrivacyPage() {
   return (
