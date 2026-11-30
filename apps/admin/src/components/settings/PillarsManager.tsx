@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Database } from "@galene/shared";
-import { createClient } from "@/lib/supabase/client";
+import { reorderPillarsAction, updatePillarAction } from "@/app/actions/admin";
 
 type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
 
@@ -33,10 +33,7 @@ export function PillarsManager({
     const reordered = next.map((p, i) => ({ ...p, sort: i + 1 }));
     setPillars(reordered);
 
-    const supabase = createClient();
-    await Promise.all(
-      reordered.map((p) => supabase.from("pillars").update({ sort: p.sort }).eq("slug", p.slug))
-    );
+    await reorderPillarsAction(reordered.map((p) => ({ slug: p.slug, sort: p.sort })));
     router.refresh();
   }
 
@@ -54,20 +51,14 @@ export function PillarsManager({
       icon: String(fd.get("icon") ?? "").trim() || null,
     };
 
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("pillars")
-      .update(patch)
-      .eq("slug", selected.slug)
-      .select("*")
-      .single();
+    const res = await updatePillarAction(selected.slug, patch);
 
     setSaving(false);
-    if (error) {
-      setToast(error.message);
+    if (res.error || !res.data) {
+      setToast(res.error ?? "Failed to save pillar.");
       return;
     }
-    setPillars(pillars.map((p) => (p.slug === data.slug ? data : p)));
+    setPillars(pillars.map((p) => (p.slug === res.data!.slug ? res.data! : p)));
     setToast("Pillar saved.");
     router.refresh();
   }

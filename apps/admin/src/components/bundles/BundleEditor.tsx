@@ -9,7 +9,14 @@ import { z } from "zod";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Circle, Plus, Search, Trash2 } from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/client";
+import {
+  addBundleItemAction,
+  removeBundleItemAction,
+  reorderBundleItemsAction,
+  setBundleTagWeightAction,
+  updateBundleAction,
+  updateBundleItemQuantityAction,
+} from "@/app/actions/admin";
 import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -128,20 +135,14 @@ export function BundleEditor({
     if (!canEdit) return;
     setSaveState("saving");
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("bundles")
-      .update(patch)
-      .eq("id", bundle.id)
-      .select("*")
-      .single();
+    const res = await updateBundleAction(bundle.id, patch);
 
-    if (error) {
+    if (res.error || !res.data) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error ?? "Failed to save bundle.");
       return;
     }
-    setBundle(data);
+    setBundle(res.data);
     setSaveState("saved");
     router.refresh();
   }
@@ -179,31 +180,21 @@ export function BundleEditor({
 
   async function addItem(productId: string) {
     if (!canEdit) return;
-    const supabase = createClient();
     const nextSort = items.length;
-    const { data, error } = await supabase
-      .from("bundle_items")
-      .insert({ bundle_id: bundle.id, product_id: productId, quantity: 1, sort: nextSort })
-      .select("*")
-      .single();
-    if (error) {
-      setToast(error.message);
+    const res = await addBundleItemAction(bundle.id, productId, nextSort);
+    if (res.error || !res.data) {
+      setToast(res.error ?? "Failed to add item.");
       return;
     }
-    setItems([...items, data]);
+    setItems([...items, res.data]);
     router.refresh();
   }
 
   async function updateItemQuantity(productId: string, quantity: number) {
     if (!canEdit || quantity < 1) return;
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("bundle_items")
-      .update({ quantity })
-      .eq("bundle_id", bundle.id)
-      .eq("product_id", productId);
-    if (error) {
-      setToast(error.message);
+    const res = await updateBundleItemQuantityAction(bundle.id, productId, quantity);
+    if (res.error) {
+      setToast(res.error);
       return;
     }
     setItems(items.map((i) => (i.product_id === productId ? { ...i, quantity } : i)));
@@ -219,28 +210,17 @@ export function BundleEditor({
     const updated = reordered.map((item, idx) => ({ ...item, sort: idx }));
     setItems(updated);
 
-    const supabase = createClient();
-    await Promise.all(
-      updated.map((item) =>
-        supabase
-          .from("bundle_items")
-          .update({ sort: item.sort })
-          .eq("bundle_id", bundle.id)
-          .eq("product_id", item.product_id)
-      )
+    await reorderBundleItemsAction(
+      bundle.id,
+      updated.map((item) => ({ product_id: item.product_id, sort: item.sort }))
     );
   }
 
   async function removeItem(productId: string) {
     if (!canEdit) return;
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("bundle_items")
-      .delete()
-      .eq("bundle_id", bundle.id)
-      .eq("product_id", productId);
-    if (error) {
-      setToast(error.message);
+    const res = await removeBundleItemAction(bundle.id, productId);
+    if (res.error) {
+      setToast(res.error);
       return;
     }
     setItems(items.filter((i) => i.product_id !== productId));
@@ -250,25 +230,11 @@ export function BundleEditor({
   async function setWeight(tagSlug: string, weight: number) {
     if (!canEdit) return;
     const next = new Map(weights);
-    if (weight <= 0) {
-      next.delete(tagSlug);
-      setWeights(next);
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("bundle_tag_weights")
-        .delete()
-        .eq("bundle_id", bundle.id)
-        .eq("tag_slug", tagSlug);
-      if (error) setToast(error.message);
-    } else {
-      next.set(tagSlug, weight);
-      setWeights(next);
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("bundle_tag_weights")
-        .upsert({ bundle_id: bundle.id, tag_slug: tagSlug, weight }, { onConflict: "bundle_id,tag_slug" });
-      if (error) setToast(error.message);
-    }
+    if (weight <= 0) next.delete(tagSlug);
+    else next.set(tagSlug, weight);
+    setWeights(next);
+    const res = await setBundleTagWeightAction(bundle.id, tagSlug, weight);
+    if (res.error) setToast(res.error);
   }
 
   return (

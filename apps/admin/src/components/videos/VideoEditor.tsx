@@ -9,7 +9,11 @@ import { z } from "zod";
 import { ArrowLeft, Camera, Check, Circle, ShieldCheck } from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/client";
+import {
+  approveVideoAction,
+  toggleVideoTagAction,
+  updateVideoAction,
+} from "@/app/actions/admin";
 import { formatDateTime, formatDuration, publicMediaUrl, slugify } from "@/lib/format";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -111,20 +115,14 @@ export function VideoEditor({
     if (!canEdit) return;
     setSaveState("saving");
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("videos")
-      .update(patch)
-      .eq("id", video.id)
-      .select("*")
-      .single();
+    const res = await updateVideoAction(video.id, patch);
 
-    if (error) {
+    if (res.error || !res.data) {
       setSaveState("error");
-      setToast(error.message);
+      setToast(res.error ?? "Failed to save video.");
       return;
     }
-    setVideo(data);
+    setVideo(res.data);
     setSaveState("saved");
     router.refresh();
   }
@@ -146,40 +144,26 @@ export function VideoEditor({
 
   async function toggleTag(slug: string) {
     if (!canEdit) return;
-    const supabase = createClient();
     const next = new Set(selectedTags);
-    if (next.has(slug)) {
-      next.delete(slug);
-      setSelectedTags(next);
-      const { error } = await supabase
-        .from("video_tags")
-        .delete()
-        .eq("video_id", video.id)
-        .eq("tag_slug", slug);
-      if (error) setToast(error.message);
-    } else {
-      next.add(slug);
-      setSelectedTags(next);
-      const { error } = await supabase
-        .from("video_tags")
-        .insert({ video_id: video.id, tag_slug: slug });
-      if (error) setToast(error.message);
-    }
+    const add = !next.has(slug);
+    if (add) next.add(slug);
+    else next.delete(slug);
+    setSelectedTags(next);
+    const res = await toggleVideoTagAction(video.id, slug, add);
+    if (res.error) setToast(res.error);
   }
 
   async function approveVideo() {
     if (!canApprove) return;
     setBusyAction(true);
     setToast(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("approve_video", { p_video: video.id });
-    if (error) {
-      setToast(error.message);
+    const res = await approveVideoAction(video.id);
+    if (res.error) {
+      setToast(res.error);
       setBusyAction(false);
       return;
     }
-    const { data } = await supabase.from("videos").select("*").eq("id", video.id).single();
-    if (data) setVideo(data);
+    if (res.data) setVideo(res.data);
     setBusyAction(false);
     setToast("Medical review approved.");
     router.refresh();

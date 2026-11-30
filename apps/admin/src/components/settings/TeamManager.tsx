@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/client";
+import { addAdminAction, removeAdminAction, updateAdminRoleAction } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
@@ -40,18 +40,13 @@ export function TeamManager({
     if (!isOwner || !newUserId.trim()) return;
     setSaving(true);
     setToast(null);
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("admins")
-      .insert({ user_id: newUserId.trim(), role: newRole })
-      .select("*")
-      .single();
+    const res = await addAdminAction(newUserId.trim(), newRole);
     setSaving(false);
-    if (error) {
-      setToast(error.message);
+    if (res.error || !res.data) {
+      setToast(res.error ?? "Failed to add admin.");
       return;
     }
-    setAdmins([...admins, data]);
+    setAdmins([...admins, res.data]);
     setNewUserId("");
     setNewOpen(false);
     router.refresh();
@@ -61,16 +56,12 @@ export function TeamManager({
     if (!isOwner || !pendingChange) return;
     setSaving(true);
     setToast(null);
-    const supabase = createClient();
 
     if (pendingChange.remove) {
-      const { error } = await supabase
-        .from("admins")
-        .delete()
-        .eq("user_id", pendingChange.userId);
+      const res = await removeAdminAction(pendingChange.userId);
       setSaving(false);
-      if (error) {
-        setToast(error.message);
+      if (res.error) {
+        setToast(res.error);
       } else {
         setAdmins(admins.filter((a) => a.user_id !== pendingChange.userId));
         router.refresh();
@@ -80,17 +71,12 @@ export function TeamManager({
     }
 
     if (pendingChange.nextRole) {
-      const { data, error } = await supabase
-        .from("admins")
-        .update({ role: pendingChange.nextRole })
-        .eq("user_id", pendingChange.userId)
-        .select("*")
-        .single();
+      const res = await updateAdminRoleAction(pendingChange.userId, pendingChange.nextRole);
       setSaving(false);
-      if (error) {
-        setToast(error.message);
+      if (res.error || !res.data) {
+        setToast(res.error ?? "Failed to update role.");
       } else {
-        setAdmins(admins.map((a) => (a.user_id === pendingChange.userId ? data : a)));
+        setAdmins(admins.map((a) => (a.user_id === pendingChange.userId ? res.data! : a)));
         router.refresh();
       }
       setPendingChange(null);
