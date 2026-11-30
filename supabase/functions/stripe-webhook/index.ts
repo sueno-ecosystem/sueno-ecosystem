@@ -292,7 +292,26 @@ Deno.serve(async (req: Request) => {
             .update({ disputed_at: disputedAt })
             .eq("stripe_payment_intent_id", piId);
           if (error) throw error;
+          console.info(JSON.stringify({ event: "charge_dispute_created", status: dispute.status }));
         }
+        break;
+      }
+
+      case "charge.dispute.closed": {
+        const dispute = event.data.object as Stripe.Dispute;
+        const piId =
+          typeof dispute.payment_intent === "string"
+            ? dispute.payment_intent
+            : dispute.payment_intent?.id ?? null;
+
+        if (piId && dispute.status === "won") {
+          const { error } = await supabase
+            .from("presales")
+            .update({ disputed_at: null })
+            .eq("stripe_payment_intent_id", piId);
+          if (error) throw error;
+        }
+        console.info(JSON.stringify({ event: "charge_dispute_closed", status: dispute.status }));
         break;
       }
 
