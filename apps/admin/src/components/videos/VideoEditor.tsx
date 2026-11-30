@@ -524,6 +524,7 @@ export function VideoEditor({
           <MediaUploadField
             kind="video"
             entityId={video.id}
+            visibility={video.access === "free" ? "free" : "members"}
             accept="video/mp4"
             label="Video (MP4 H.264)"
             hint="Max 500 MB · stored at videos/{id}/main.mp4"
