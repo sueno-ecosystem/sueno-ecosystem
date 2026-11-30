@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  Activity,
   BarChart3,
   Boxes,
   ChevronRight,
@@ -52,6 +53,7 @@ const ICONS: Record<NavItem["icon"], React.ComponentType<{ className?: string }>
   sliders: Sliders,
   history: History,
   "bar-chart-3": BarChart3,
+  activity: Activity,
 };
 
 export function AdminShell({

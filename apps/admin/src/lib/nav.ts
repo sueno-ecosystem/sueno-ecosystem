@@ -19,7 +19,8 @@ export interface NavItem {
     | "shield"
     | "sliders"
     | "history"
-    | "bar-chart-3";
+    | "bar-chart-3"
+    | "activity";
   ownerOnly?: boolean;
 }
 
@@ -73,6 +74,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Team", href: "/settings/team", icon: "shield" },
       { label: "Plans & Checkout", href: "/settings/plans", icon: "sliders", ownerOnly: true },
       { label: "Audit log", href: "/settings/audit", icon: "history" },
+      { label: "Health", href: "/health", icon: "activity" },
     ],
   },
 ];
