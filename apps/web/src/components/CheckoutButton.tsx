@@ -16,6 +16,7 @@ export function CheckoutButton({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [resetSignal, setResetSignal] = useState(0);
 
   async function start() {
     track("cta_click", { location });
@@ -39,6 +40,7 @@ export function CheckoutButton({
     } catch (e) {
       const message = e instanceof Error ? e.message : "Something went wrong. Try again.";
       track("checkout_error", { message });
+      setResetSignal((n) => n + 1);
       setError(message);
       setLoading(false);
     }
@@ -54,7 +56,7 @@ export function CheckoutButton({
       >
         {loading ? "Opening checkout…" : children}
       </button>
-      <TurnstileWidget onToken={setTurnstileToken} />
+      <TurnstileWidget onToken={setTurnstileToken} resetSignal={resetSignal} />
       {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );

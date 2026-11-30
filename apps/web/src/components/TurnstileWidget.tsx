@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+
 declare global {
   interface Window {
     turnstile?: {
@@ -23,12 +25,22 @@ declare global {
 
 export function TurnstileWidget({
   onToken,
+  resetSignal = 0,
 }: {
   onToken: (token: string | null) => void;
+  resetSignal?: number;
 }) {
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const isProd = process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
+  const siteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+    (!isProd ? TURNSTILE_TEST_SITE_KEY : "");
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const onTokenRef = useRef(onToken);
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
 
   useEffect(() => {
     if (!siteKey || !containerRef.current) return;
@@ -40,9 +52,9 @@ export function TurnstileWidget({
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         theme: "dark",
-        callback: (token) => onToken(token),
-        "expired-callback": () => onToken(null),
-        "error-callback": () => onToken(null),
+        callback: (token) => onTokenRef.current(token),
+        "expired-callback": () => onTokenRef.current(null),
+        "error-callback": () => onTokenRef.current(null),
       });
     }
 
@@ -59,6 +71,10 @@ export function TurnstileWidget({
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
         script.async = true;
         script.defer = true;
+        const pageNonce = document.querySelector("script[nonce]")?.getAttribute("nonce");
+        if (pageNonce) {
+          script.nonce = pageNonce;
+        }
         script.addEventListener("load", mountWidget);
         document.head.appendChild(script);
       }
@@ -71,7 +87,14 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, onToken]);
+  }, [siteKey]);
+
+  useEffect(() => {
+    if (resetSignal > 0 && widgetIdRef.current && window.turnstile) {
+      onTokenRef.current(null);
+      window.turnstile.reset(widgetIdRef.current);
+    }
+  }, [resetSignal]);
 
   if (!siteKey) return null;
 

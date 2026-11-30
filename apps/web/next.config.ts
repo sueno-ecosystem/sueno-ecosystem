@@ -6,8 +6,6 @@ const posthogAssetsHost = posthogHost.includes(".eu.")
   : "https://us-assets.i.posthog.com";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
