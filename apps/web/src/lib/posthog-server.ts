@@ -5,6 +5,9 @@ export async function captureServerEvent(
   event: string,
   properties?: Record<string, unknown>
 ): Promise<void> {
+  const env = process.env.VERCEL_ENV || process.env.NEXT_PUBLIC_VERCEL_ENV;
+  if (env !== "production") return;
+
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
 
@@ -15,7 +18,7 @@ export async function captureServerEvent(
     flushInterval: 0,
   });
 
-  const safe: Record<string, unknown> = {};
+  const safe: Record<string, unknown> = { environment: env };
   if (properties) {
     for (const [k, v] of Object.entries(properties)) {
       if (k === "email" || k === "name") continue;

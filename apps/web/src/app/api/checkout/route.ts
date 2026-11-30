@@ -12,11 +12,15 @@ export async function POST(req: Request) {
   }
 
   const body: unknown = await req.json().catch(() => ({}));
-  const parsed = body as { utm?: unknown; distinct_id?: unknown };
+  const parsed = body as { utm?: unknown; distinct_id?: unknown; user_id?: unknown };
   const utm = cleanUtm(parsed?.utm);
   const distinctId =
     typeof parsed?.distinct_id === "string" && parsed.distinct_id.length > 0
       ? parsed.distinct_id.slice(0, 128)
+      : undefined;
+  const userId =
+    typeof parsed?.user_id === "string" && parsed.user_id.length > 0
+      ? parsed.user_id.slice(0, 128)
       : undefined;
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
 
@@ -26,12 +30,13 @@ export async function POST(req: Request) {
       mode: "payment",
       line_items: [{ price, quantity: 1 }],
       customer_creation: "always",
+      ...(userId ? { client_reference_id: userId } : {}),
       success_url: `${origin}/thanks?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/?canceled=1#founding`,
       metadata: {
         kind: "presale",
         ...utm,
-        ...(distinctId ? { distinct_id: distinctId } : {}),
+        ...(distinctId ? { ph_distinct_id: distinctId } : {}),
       },
     });
 

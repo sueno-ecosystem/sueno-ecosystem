@@ -57,8 +57,15 @@ export function getOrSaveFirstTouch(): FirstTouchAttribution {
   return attr;
 }
 
+function shouldEnableAnalytics(): boolean {
+  if (typeof window === "undefined") return false;
+  const hostname = window.location.hostname;
+  if (hostname === "localhost" || hostname === "127.0.0.1") return false;
+  return process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
+}
+
 export function initAnalytics(): void {
-  if (initialized || typeof window === "undefined") return;
+  if (initialized || !shouldEnableAnalytics()) return;
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
 
@@ -66,6 +73,7 @@ export function initAnalytics(): void {
   const ua = navigator.userAgent || "";
   const inAppBrowser = detectInAppBrowser(ua);
   const device = detectDevice(ua);
+  const onThanks = window.location.pathname.startsWith("/thanks");
 
   posthog.init(key, {
     api_host: "/ingest",
@@ -73,6 +81,7 @@ export function initAnalytics(): void {
     respect_dnt: true,
     person_profiles: "identified_only",
     capture_pageview: false,
+    disable_session_recording: onThanks,
     session_recording: {
       maskAllInputs: true,
     },
@@ -98,6 +107,11 @@ export function track(event: string, properties?: Record<string, unknown>): void
     }
   }
   posthog.capture(event, safe);
+}
+
+export function stopSessionRecording(): void {
+  if (!initialized) return;
+  posthog.stopSessionRecording();
 }
 
 export function getDistinctId(): string | undefined {
