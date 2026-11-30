@@ -1,7 +1,27 @@
 import Stripe from "stripe";
+import { z } from "zod";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { getSiteUrl } from "@/lib/site";
 import { cleanUtm } from "@/lib/utm";
+
+const MAX_BODY_BYTES = 10_240;
+
+const UtmSchema = z
+  .object({
+    utm_source: z.string().max(100).optional(),
+    utm_medium: z.string().max(100).optional(),
+    utm_campaign: z.string().max(100).optional(),
+    utm_content: z.string().max(100).optional(),
+  })
+  .strict();
+
+const CheckoutSchema = z
+  .object({
+    utm: UtmSchema.optional(),
+    distinct_id: z.string().min(1).max(128).optional(),
+    user_id: z.string().uuid().optional(),
+  })
+  .strict();
 
 // Founding-member pre-sale (one-time payment). No login required here on purpose:
 // buyers claim their membership later via a magic link sent to the purchase email.
@@ -12,17 +32,28 @@ export async function POST(req: Request) {
     return Response.json({ error: "Checkout isn't set up yet." }, { status: 503 });
   }
 
-  const body: unknown = await req.json().catch(() => ({}));
-  const parsed = body as { utm?: unknown; distinct_id?: unknown; user_id?: unknown };
-  const utm = cleanUtm(parsed?.utm);
-  const distinctId =
-    typeof parsed?.distinct_id === "string" && parsed.distinct_id.length > 0
-      ? parsed.distinct_id.slice(0, 128)
-      : undefined;
-  const userId =
-    typeof parsed?.user_id === "string" && parsed.user_id.length > 0
-      ? parsed.user_id.slice(0, 128)
-      : undefined;
+  const raw = await req.text();
+  if (raw.length > MAX_BODY_BYTES) {
+    return Response.json({ error: "Payload too large." }, { status: 413 });
+  }
+
+  let json: unknown = {};
+  if (raw.trim().length > 0) {
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      return Response.json({ error: "Invalid request." }, { status: 400 });
+    }
+  }
+
+  const parsed = CheckoutSchema.safeParse(json);
+  if (!parsed.success) {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const utm = cleanUtm(parsed.data.utm);
+  const distinctId = parsed.data.distinct_id;
+  const userId = parsed.data.user_id;
   const origin = getSiteUrl(new URL(req.url).origin);
 
   try {
@@ -47,8 +78,8 @@ export async function POST(req: Request) {
     });
 
     return Response.json({ url: session.url });
-  } catch (err) {
-    console.error("checkout error", err);
+  } catch {
+    console.error(JSON.stringify({ event: "checkout_error" }));
     return Response.json({ error: "Couldn't start checkout. Try again." }, { status: 500 });
   }
 }

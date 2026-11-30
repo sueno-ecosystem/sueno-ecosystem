@@ -1,8 +1,26 @@
 import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { captureServerEvent } from "@/lib/posthog-server";
 import { cleanUtm } from "@/lib/utm";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_BODY_BYTES = 10_240;
+
+const UtmSchema = z
+  .object({
+    utm_source: z.string().max(100).optional(),
+    utm_medium: z.string().max(100).optional(),
+    utm_campaign: z.string().max(100).optional(),
+    utm_content: z.string().max(100).optional(),
+  })
+  .strict();
+
+const WaitlistSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().max(254).email(),
+    utm: UtmSchema.optional(),
+    distinct_id: z.string().min(1).max(128).optional(),
+  })
+  .strict();
 
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -11,21 +29,25 @@ export async function POST(req: Request) {
     return Response.json({ error: "Waitlist isn't set up yet." }, { status: 503 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as {
-    email?: unknown;
-    utm?: unknown;
-    distinct_id?: unknown;
-  };
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!EMAIL.test(email) || email.length > 254) {
+  const raw = await req.text();
+  if (raw.length > MAX_BODY_BYTES) {
+    return Response.json({ error: "Payload too large." }, { status: 413 });
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const parsed = WaitlistSchema.safeParse(json);
+  if (!parsed.success) {
     return Response.json({ error: "Please enter a valid email." }, { status: 400 });
   }
 
-  const utm = cleanUtm(body.utm);
-  const distinctId =
-    typeof body.distinct_id === "string" && body.distinct_id.length > 0
-      ? body.distinct_id.slice(0, 128)
-      : undefined;
+  const { email, distinct_id: distinctId } = parsed.data;
+  const utm = cleanUtm(parsed.data.utm);
 
   // Service role runs only on the server; the waitlist table has no public policies.
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
@@ -43,7 +65,7 @@ export async function POST(req: Request) {
     );
 
   if (error) {
-    console.error("waitlist error", error);
+    console.error(JSON.stringify({ event: "waitlist_error", code: error.code ?? "unknown" }));
     return Response.json({ error: "Couldn't save your email. Try again." }, { status: 500 });
   }
 
