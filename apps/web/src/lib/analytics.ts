@@ -57,17 +57,15 @@ export function getOrSaveFirstTouch(): FirstTouchAttribution {
   return attr;
 }
 
-export function isInternalHostname(hostname: string): boolean {
-  return (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname.endsWith(".vercel.app")
-  );
+function shouldEnableAnalytics(): boolean {
+  if (typeof window === "undefined") return false;
+  const hostname = window.location.hostname;
+  if (hostname === "localhost" || hostname === "127.0.0.1") return false;
+  return process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
 }
 
 export function initAnalytics(): void {
-  if (initialized || typeof window === "undefined") return;
-  if (isInternalHostname(window.location.hostname)) return;
+  if (initialized || !shouldEnableAnalytics()) return;
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
 

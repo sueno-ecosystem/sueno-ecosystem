@@ -1,7 +1,7 @@
 import Stripe from "npm:stripe@17";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "distinct_id"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ph_distinct_id", "distinct_id"] as const;
 
 function pickUtm(meta: Stripe.Metadata | null | undefined): Record<string, string> {
   const out: Record<string, string> = {};
@@ -180,7 +180,12 @@ Deno.serve(async (req: Request) => {
           );
           if (error) throw error;
 
-          await capturePostHog(utm.distinct_id || session.id, "presale_paid", {
+          const phDistinctId =
+            (typeof session.metadata?.ph_distinct_id === "string" && session.metadata.ph_distinct_id) ||
+            (typeof session.metadata?.distinct_id === "string" && session.metadata.distinct_id) ||
+            session.id;
+
+          await capturePostHog(phDistinctId, "presale_paid", {
             amount_cents: session.amount_total ?? 0,
             ...utm,
           });
