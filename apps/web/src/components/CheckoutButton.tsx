@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export function CheckoutButton({
   children,
@@ -14,6 +15,7 @@ export function CheckoutButton({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function start() {
     track("cta_click", { location });
@@ -25,7 +27,11 @@ export function CheckoutButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ utm, distinct_id: getDistinctId() }),
+        body: JSON.stringify({
+          utm,
+          distinct_id: getDistinctId(),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) throw new Error(data.error ?? "Something went wrong. Try again.");
@@ -48,6 +54,7 @@ export function CheckoutButton({
       >
         {loading ? "Opening checkout…" : children}
       </button>
+      <TurnstileWidget onToken={setTurnstileToken} />
       {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );
