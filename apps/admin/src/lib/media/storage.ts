@@ -7,11 +7,14 @@ export type MediaKind =
   | "bundle"
   | "partner";
 
+export type MediaVisibility = "free" | "members";
+
 export interface PresignRequest {
   kind: MediaKind;
   entityId: string;
   contentType: string;
   sizeBytes: number;
+  visibility?: MediaVisibility;
 }
 
 export interface PresignResponse {
@@ -85,12 +88,21 @@ function extForImage(contentType: string): string {
   return "jpg";
 }
 
+export function getPublicBucket(): string | undefined {
+  return process.env.R2_BUCKET_PUBLIC || process.env.R2_BUCKET;
+}
+
+export function getMembersBucket(): string | undefined {
+  return process.env.R2_BUCKET_MEMBERS;
+}
+
 export function isMediaConfigured(): boolean {
   return Boolean(
     process.env.R2_ACCOUNT_ID &&
       process.env.R2_ACCESS_KEY_ID &&
       process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET
+      getPublicBucket() &&
+      getMembersBucket()
   );
 }
 

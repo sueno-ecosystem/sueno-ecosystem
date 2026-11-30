@@ -2,6 +2,8 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   buildMediaKey,
+  getMembersBucket,
+  getPublicBucket,
   isMediaConfigured,
   mediaPublicUrl,
   type MediaStorage,
@@ -18,7 +20,8 @@ class R2MediaStorage implements MediaStorage {
     const accountId = process.env.R2_ACCOUNT_ID;
     const accessKeyId = process.env.R2_ACCESS_KEY_ID;
     const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-    const bucket = process.env.R2_BUCKET;
+    const isMembersVideo = req.kind === "video" && req.visibility === "members";
+    const bucket = isMembersVideo ? getMembersBucket() : getPublicBucket();
 
     if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
       throw new Error("Media storage not configured");
@@ -42,7 +45,7 @@ class R2MediaStorage implements MediaStorage {
     return {
       uploadUrl,
       key,
-      publicUrl: mediaPublicUrl(key),
+      publicUrl: isMembersVideo ? null : mediaPublicUrl(key),
     };
   }
 }

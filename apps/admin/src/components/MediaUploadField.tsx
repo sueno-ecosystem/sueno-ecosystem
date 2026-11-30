@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
-import type { MediaKind, PresignResponse } from "@/lib/media/storage";
+import type { MediaKind, MediaVisibility, PresignResponse } from "@/lib/media/storage";
 
 export function MediaUploadField({
   kind,
   entityId,
+  visibility,
   accept,
   label,
   hint,
@@ -16,6 +17,7 @@ export function MediaUploadField({
 }: {
   kind: MediaKind;
   entityId: string;
+  visibility?: MediaVisibility;
   accept: string;
   label: string;
   hint: string;
@@ -42,6 +44,7 @@ export function MediaUploadField({
           entityId,
           contentType,
           sizeBytes: file.size,
+          ...(visibility ? { visibility } : {}),
         }),
       });
 
