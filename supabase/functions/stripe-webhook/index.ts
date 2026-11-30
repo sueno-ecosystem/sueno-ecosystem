@@ -92,6 +92,75 @@ async function upsertSubscriptionFromStripe(
   if (error) throw error;
 }
 
+async function handleCheckoutSessionPaid(
+  stripe: Stripe,
+  supabase: SupabaseClient,
+  session: Stripe.Checkout.Session
+): Promise<void> {
+  if (session.mode === "payment" && session.metadata?.kind === "presale") {
+    if (session.payment_status !== "paid") {
+      console.info(
+        JSON.stringify({
+          event: "presale_skipped_unpaid",
+          payment_status: session.payment_status,
+        })
+      );
+      return;
+    }
+
+    const email = (
+      session.customer_details?.email ??
+      session.customer_email ??
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    const utm = pickUtm(session.metadata);
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id ?? null;
+
+    const { error } = await supabase.from("presales").upsert(
+      {
+        stripe_session_id: session.id,
+        email,
+        amount_cents: session.amount_total ?? 0,
+        utm,
+        stripe_payment_intent_id: paymentIntentId,
+      },
+      { onConflict: "stripe_session_id" }
+    );
+    if (error) throw error;
+
+    const phDistinctId =
+      (typeof session.metadata?.ph_distinct_id === "string" && session.metadata.ph_distinct_id) ||
+      (typeof session.metadata?.distinct_id === "string" && session.metadata.distinct_id) ||
+      session.id;
+
+    await capturePostHog(phDistinctId, "presale_paid", {
+      amount_cents: session.amount_total ?? 0,
+      ...utm,
+    });
+  } else if (session.mode === "subscription") {
+    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
+      return;
+    }
+    const subId =
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id;
+    if (subId) {
+      await upsertSubscriptionFromStripe(
+        stripe,
+        supabase,
+        subId,
+        session.client_reference_id
+      );
+    }
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
@@ -152,57 +221,21 @@ Deno.serve(async (req: Request) => {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
-        if (session.mode === "payment" && session.metadata?.kind === "presale") {
-          const email = (
-            session.customer_details?.email ??
-            session.customer_email ??
-            ""
-          )
-            .trim()
-            .toLowerCase();
-          const utm = pickUtm(session.metadata);
-          const paymentIntentId =
-            typeof session.payment_intent === "string"
-              ? session.payment_intent
-              : session.payment_intent?.id ?? null;
+        await handleCheckoutSessionPaid(stripe, supabase, session);
+        break;
+      }
 
-          const { error } = await supabase.from("presales").upsert(
-            {
-              stripe_session_id: session.id,
-              email,
-              amount_cents: session.amount_total ?? 0,
-              utm,
-              stripe_payment_intent_id: paymentIntentId,
-            },
-            { onConflict: "stripe_session_id" }
-          );
-          if (error) throw error;
-
-          const phDistinctId =
-            (typeof session.metadata?.ph_distinct_id === "string" && session.metadata.ph_distinct_id) ||
-            (typeof session.metadata?.distinct_id === "string" && session.metadata.distinct_id) ||
-            session.id;
-
-          await capturePostHog(phDistinctId, "presale_paid", {
-            amount_cents: session.amount_total ?? 0,
-            ...utm,
-          });
-        } else if (session.mode === "subscription") {
-          const subId =
-            typeof session.subscription === "string"
-              ? session.subscription
-              : session.subscription?.id;
-          if (subId) {
-            await upsertSubscriptionFromStripe(
-              stripe,
-              supabase,
-              subId,
-              session.client_reference_id
-            );
-          }
-        }
+      case "checkout.session.async_payment_failed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        console.info(
+          JSON.stringify({
+            event: "checkout_async_payment_failed",
+            mode: session.mode,
+          })
+        );
         break;
       }
 
