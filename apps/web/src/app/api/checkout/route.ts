@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { captureServerEvent } from "@/lib/posthog-server";
+import { getSiteUrl } from "@/lib/site";
 import { cleanUtm } from "@/lib/utm";
 
 // Founding-member pre-sale (one-time payment). No login required here on purpose:
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     typeof parsed?.user_id === "string" && parsed.user_id.length > 0
       ? parsed.user_id.slice(0, 128)
       : undefined;
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const origin = getSiteUrl(new URL(req.url).origin);
 
   try {
     const stripe = new Stripe(secret);
