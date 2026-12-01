@@ -6,6 +6,11 @@ import { GenerationsV3 } from "@/components/v3/GenerationsV3";
 import { HeroV3 } from "@/components/v3/HeroV3";
 import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
 import { OfferV3 } from "@/components/v3/OfferV3";
+import {
+  ApplePodcastsIcon,
+  InstagramIcon,
+  YouTubeIcon,
+} from "@/components/v3/PlatformIcons";
 import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
 import "./v3.css";
@@ -94,7 +99,7 @@ export default async function Home({
         <NightsTimelineV3 />
 
         {/* 6 · THE APP */}
-        <section data-ribbon="1" data-section="app" className="v3-app">
+        <section id="v3app" data-ribbon="1" data-section="app" className="v3-app">
           <p className="v3-pill v3-app-kicker">
             Diario de las 4am · un diario de Galene
           </p>
@@ -175,52 +180,118 @@ export default async function Home({
         <OfferV3 />
 
         {/* 9 · FAQ */}
-        <section data-ribbon="1" data-section="faq" className="v3-faq-sec">
+        <section id="v3faq" data-ribbon="1" data-section="faq" className="v3-faq-sec">
           <FaqList variant="v3" items={V3_FAQS} />
         </section>
 
         {/* 10 · 300px DUSK + FOOTER */}
         <div aria-hidden="true" className="v3-dusk" />
         <footer data-section="footer" className="v3-footer">
-          <svg
-            width="120"
-            height="70"
-            viewBox="0 0 34 20"
-            aria-hidden="true"
-            className="v3-footer-logo"
-          >
-            <path
-              d="M1 12h8M25 12h8"
-              stroke="#F6F1E9"
-              strokeWidth="1"
-              strokeLinecap="round"
-            />
-            <path
-              d="M9 12a8 8 0 0 1 16 0"
-              fill="none"
-              stroke="#B8893E"
-              strokeWidth="1"
-            />
-            <path
-              d="M1 17h32"
-              stroke="#F6F1E9"
-              strokeWidth="1"
-              strokeLinecap="round"
-            />
-          </svg>
-          <p className="v3-footer-claim">Noches en calma. Días enteros.</p>
-          <div className="v3-footer-wl">
-            <WaitlistForm variant="v3" />
+          <div className="ft-inner">
+            <div className="ft-wl-head">
+              <p className="v3-footer-claim">Noches en calma. Días enteros.</p>
+              <p className="v3-footer-sub">
+                Te avisamos cuando abra la app. Un correo, sin ruido.
+              </p>
+              <div className="v3-footer-wl">
+                <WaitlistForm variant="v3" />
+              </div>
+            </div>
+
+            {/* Horizon divider: two lines, gold bridge in the center */}
+            <div aria-hidden="true" className="ft-horizon">
+              <div className="ft-horizon-l" />
+              <div className="ft-horizon-r" />
+              <svg
+                width="68"
+                height="40"
+                viewBox="0 0 68 40"
+                className="ft-horizon-arch"
+              >
+                <path
+                  d="M1 39.5A33 33 0 0 1 67 39.5"
+                  fill="none"
+                  stroke="#B8893E"
+                  strokeWidth="1.5"
+                />
+              </svg>
+              <div className="ft-horizon-sea" />
+            </div>
+
+            <div className="ft-grid">
+              <div>
+                <p className="ft-brand">GALENE</p>
+                <p className="ft-brand-note">
+                  Una vida larga se construye noche a noche, en calma.
+                </p>
+              </div>
+
+              <nav aria-label="Explora" className="ft-nav">
+                <p className="ft-h">Explora</p>
+                <a href="#v3top">Inicio</a>
+                <a href="#v3offer">Preventa fundadora</a>
+                <a href="#v3app">La app</a>
+                <a href="#v3faq">Preguntas</a>
+              </nav>
+
+              <div id="v3channels">
+                <p className="ft-h">Escúchala</p>
+                <a className="ft-chan" href="#v3channels" aria-label="YouTube">
+                  <YouTubeIcon size={36} />
+                  <span>
+                    <span className="ft-chan-name">YouTube</span>
+                    <span className="ft-chan-handle">[@galene]</span>
+                  </span>
+                </a>
+                <a
+                  className="ft-chan"
+                  href="#v3channels"
+                  aria-label="Apple Podcasts"
+                >
+                  <ApplePodcastsIcon size={36} />
+                  <span>
+                    <span className="ft-chan-name">Apple Podcasts</span>
+                    <span className="ft-chan-handle">[Nombre del podcast]</span>
+                  </span>
+                </a>
+                <a className="ft-chan" href="#v3channels" aria-label="Instagram">
+                  <InstagramIcon size={36} />
+                  <span>
+                    <span className="ft-chan-name">Instagram</span>
+                    <span className="ft-chan-handle">[@galene]</span>
+                  </span>
+                </a>
+              </div>
+
+              <nav aria-label="Ayuda" className="ft-nav">
+                <p className="ft-h">Ayuda</p>
+                <a href="mailto:hola@galenerituals.com">hola@galenerituals.com</a>
+                <a href="mailto:soporte@galenerituals.com">
+                  soporte@galenerituals.com
+                </a>
+                <Link href="/privacy">Privacidad</Link>
+                <a href="#v3top">Términos</a>
+                <a href="#v3offer">Reembolsos</a>
+              </nav>
+            </div>
+
+            <div className="ft-bottom">
+              <p className="ft-legal">
+                © 2026 [Razón social de la LLC]. Galene acompaña, no diagnostica.
+                Si tomas medicamentos para dormir, habla con tu médica antes de
+                cambiar algo.
+              </p>
+              <p className="ft-lang">
+                <a href="#v3top" className="ft-lang-active">
+                  ES
+                </a>{" "}
+                ·{" "}
+                <a href="#v3top" className="ft-lang-muted">
+                  EN
+                </a>
+              </p>
+            </div>
           </div>
-          <p className="v3-footer-links">
-            <a href="#v3top">Podcast</a> · <a href="#v3top">Instagram</a> ·{" "}
-            <a href="#v3top">TikTok</a> · <Link href="/privacy">Privacidad</Link> ·{" "}
-            <span>hola@[dominio]</span>
-          </p>
-          <p className="v3-footer-disclaimer">
-            Galene acompaña, no diagnostica. Si tomas medicamentos para dormir, habla con
-            tu médica antes de cambiar algo.
-          </p>
         </footer>
       </RibbonLayer>
     </main>
