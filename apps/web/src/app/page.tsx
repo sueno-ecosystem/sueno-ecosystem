@@ -1,51 +1,35 @@
 import Link from "next/link";
-import { CheckoutButton } from "@/components/CheckoutButton";
 import { FaqList } from "@/components/FaqList";
 import { LandingTracker } from "@/components/LandingTracker";
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { GenerationsV3 } from "@/components/v3/GenerationsV3";
 import { HeroV3 } from "@/components/v3/HeroV3";
+import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
+import { OfferV3 } from "@/components/v3/OfferV3";
+import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
 import "./v3.css";
 
-const FOUNDING_PRICE = "$29";
-const FOUNDING_TERM = "first 3 months";
-const REGULAR_PRICE = "$19/month";
-
-const features = [
+const V3_FAQS = [
   {
-    title: "Learn",
-    body: "Short videos across environment, clothing, wearables, medications and sleep basics. Two minutes each, made to watch in bed.",
+    q: "¿Cuándo abre Galene?",
+    a: "Estamos construyéndola ahora. Las fundadoras entran primero.",
   },
   {
-    title: "The 4am Journal",
-    body: "When you wake up, dump what's in your head in night mode, then tap what's keeping you up. Your words never leave your phone.",
+    q: "¿Mi diario es privado?",
+    a: "Sí. Lo que escribes se queda en tu teléfono.",
   },
   {
-    title: "Bundles",
-    body: "Based on what you tag, Galene suggests one or two sleep setups from brands we've vetted: cooler sheets, better light, quieter rooms.",
-  },
-];
-
-const faqs = [
-  {
-    q: "When does Galene open?",
-    a: "We're building it now. Founding members get early access first and updates along the way.",
+    q: "¿Es un tratamiento médico?",
+    a: "No. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar un medicamento.",
   },
   {
-    q: "iPhone or Android?",
-    a: "Both. You'll get a link to download it when it's ready.",
+    q: "¿Envían a Colombia?",
+    a: "[Confirmar países y tiempos de envío.]",
   },
   {
-    q: "Is my journal private?",
-    a: "Yes. What you write stays on your phone. If you choose to, only the quick tags you tap (like \"too hot\") sync, to personalize suggestions.",
-  },
-  {
-    q: "Is this medical treatment?",
-    a: "No. Galene is education and habit tools, not medical care. If you take sleep medication or think you have a sleep disorder, talk to your doctor before changing anything.",
-  },
-  {
-    q: "What if I change my mind?",
-    a: "Email us before launch and we'll refund your founding membership in full.",
+    q: "¿Y si cambio de opinión?",
+    a: "Te devolvemos todo antes del lanzamiento. [Confirmar política.]",
   },
 ];
 
@@ -58,80 +42,187 @@ export default async function Home({
   const { hookId, hookText } = resolveHeroHook(params.hook);
 
   return (
-    <main className="flex-1 min-w-0">
+    <main className="flex-1 min-w-0 v3-page">
       <LandingTracker />
 
-      {/* Phase 1: v3 Hero + 280px Dawn */}
-      <HeroV3 hookId={hookId} hookText={hookText} />
-      <div aria-hidden="true" className="v3-dawn" />
+      <RibbonLayer>
+        {/* 1 · HERO + 280px DAWN */}
+        <HeroV3 hookId={hookId} hookText={hookText} />
+        <div aria-hidden="true" className="v3-dawn" />
 
-      {/* Placeholder Marfil spacer until Phase 2 sections replace the lower bands */}
-      <div className="bg-[#F6F1E9] h-12" aria-hidden="true" />
+        {/* 2 · ONE SENTENCE ON THE GOLD ARCH */}
+        <section
+          data-ribbon="1"
+          data-arc-text="1"
+          data-section="sentence"
+          className="v3-sentence"
+        >
+          <h2 className="sr-only">El miedo no te deja dormir. La calma, sí.</h2>
+          <p className="v3-sentence-sub">
+            A las 4am te dijeron que dormir poco te quita años.
+          </p>
+        </section>
 
-      {/* Temporary lower sections kept functional until Phases 2 & 3 */}
-      <section data-section="features" className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="text-center text-2xl font-semibold sm:text-3xl">Three tools for better nights</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {features.map((f) => (
-              <div key={f.title} className="rounded-3xl border border-line bg-card p-7">
-                <h3 className="text-lg font-semibold text-accent">{f.title}</h3>
-                <p className="mt-3 leading-relaxed text-muted">{f.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="v3offer" data-section="founding" className="border-t border-line">
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-          <div id="founding" className="rounded-3xl border border-accent/40 bg-card p-8 sm:p-12">
-            <p className="text-sm font-medium tracking-widest text-accent uppercase">Founding member</p>
-            <p className="mt-4 text-5xl font-semibold">{FOUNDING_PRICE}</p>
-            <p className="mt-2 text-muted">
-              one-time, covers your {FOUNDING_TERM} after launch. After that, {REGULAR_PRICE} only if you choose to stay.
-            </p>
-            <ul className="mx-auto mt-8 max-w-sm space-y-3 text-left text-muted">
-              <li>✓ Early access before public launch</li>
-              <li>✓ Founding price while Galene is new</li>
-              <li>✓ Help shape what we build</li>
-              <li>✓ Full refund if you change your mind before launch</li>
-            </ul>
-            <div className="mt-10 flex justify-center">
-              <CheckoutButton location="founding">Reserve my spot · {FOUNDING_PRICE}</CheckoutButton>
+        {/* 3 · FOUNDER CARD */}
+        <section data-section="founder" className="v3-founder-sec">
+          <div
+            role="img"
+            aria-label="Foto de la fundadora junto a la ventana al amanecer, placeholder"
+            className="v3-founder-card"
+          >
+            <div className="v3-card-top">
+              <span className="v3-pill v3-card-pill">Quién te acompaña</span>
+              <span className="v3-card-note">
+                [Foto: ella junto a la ventana, 4am, luz baja]
+              </span>
+            </div>
+            <div className="v3-founder-copy">
+              <p className="v3-founder-quote">
+                “Lo probé durante 21 noches. Te cuento qué cambió y qué no.”
+              </p>
+              <p className="v3-founder-attr">
+                [Nombre], fundadora · Escúchala en el podcast →
+              </p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="waitlist" data-section="waitlist" className="border-t border-line">
-        <div className="mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center">
-          <h2 className="text-2xl font-semibold sm:text-3xl">Not ready yet?</h2>
-          <p className="mt-3 text-muted">Get one email when Galene opens. Nothing else.</p>
-          <div className="mt-8 flex w-full justify-center">
-            <WaitlistForm />
+        {/* 4 · GENERATIONS */}
+        <GenerationsV3 />
+
+        {/* 5 · 30,000 NIGHTS TIMELINE */}
+        <NightsTimelineV3 />
+
+        {/* 6 · THE APP */}
+        <section data-ribbon="1" data-section="app" className="v3-app">
+          <p className="v3-pill v3-app-kicker">
+            Diario de las 4am · un diario de Galene
+          </p>
+          <h2 className="v3-h2 v3-app-title">Para cuando te despiertas.</h2>
+
+          <div className="v3-phone-shell">
+            <div className="v3-phone-screen">
+              <svg
+                width="56"
+                height="32"
+                viewBox="0 0 34 20"
+                aria-hidden="true"
+                className="v3-phone-logo"
+              >
+                <path
+                  d="M1 12h8M25 12h8"
+                  stroke="#C9CFD6"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M9 12a8 8 0 0 1 16 0"
+                  fill="none"
+                  stroke="#B8893E"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d="M1 17h32"
+                  stroke="#C9CFD6"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <p className="v3-phone-headline">Estás despierta. Está bien.</p>
+              <p className="v3-phone-sub">Despertarte no te está quitando años.</p>
+              <div className="v3-phone-prompts">
+                <span className="v3-phone-prompt">Escribir lo que cargo</span>
+                <span className="v3-phone-prompt">Respirar un minuto</span>
+                <span className="v3-phone-prompt">Escuchar algo en calma</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
 
-      <section data-section="faq" className="border-t border-line">
-        <div className="mx-auto max-w-3xl px-6 py-20">
-          <h2 className="text-center text-2xl font-semibold sm:text-3xl">Questions</h2>
-          <FaqList items={faqs} />
-        </div>
-      </section>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-10 text-sm text-muted sm:flex-row">
-          <p>© 2026 Galene · Calm nights. Whole days.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="underline-offset-4 hover:text-foreground hover:underline">
-              Privacy
-            </Link>
-            <p>Education and habit tools, not medical advice.</p>
+          <div className="v3-app-pills">
+            <span className="v3-pill v3-app-pill">Diario</span>
+            <span className="v3-pill v3-app-pill">Aprender</span>
+            <span className="v3-pill v3-app-pill">La Selección</span>
           </div>
-        </div>
-      </footer>
+        </section>
+
+        {/* 7 · THE MASK */}
+        <section data-section="mask" className="v3-mask-sec">
+          <div
+            role="img"
+            aria-label="Macro del antifaz de seda, placeholder"
+            className="v3-mask-card"
+          >
+            <div className="v3-silk" aria-hidden="true" />
+            <div className="v3-card-top">
+              <span className="v3-pill v3-card-pill">Galene Atelier</span>
+              <span className="v3-card-note">
+                [Video macro: seda en movimiento, luz de amanecer]
+              </span>
+            </div>
+            <div className="v3-mask-bottom">
+              <div className="v3-mask-copy">
+                <p className="v3-mask-title">Antifaz de seda</p>
+                <p className="v3-pill v3-mask-sub">Hecho a mano en Colombia</p>
+              </div>
+              <a className="btn-night v3-mask-cta" href="#v3offer">
+                Reservar el mío
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* 8 · OFFER WITH US / CO TOGGLE */}
+        <OfferV3 />
+
+        {/* 9 · FAQ */}
+        <section data-ribbon="1" data-section="faq" className="v3-faq-sec">
+          <FaqList variant="v3" items={V3_FAQS} />
+        </section>
+
+        {/* 10 · 300px DUSK + FOOTER */}
+        <div aria-hidden="true" className="v3-dusk" />
+        <footer data-section="footer" className="v3-footer">
+          <svg
+            width="120"
+            height="70"
+            viewBox="0 0 34 20"
+            aria-hidden="true"
+            className="v3-footer-logo"
+          >
+            <path
+              d="M1 12h8M25 12h8"
+              stroke="#F6F1E9"
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+            <path
+              d="M9 12a8 8 0 0 1 16 0"
+              fill="none"
+              stroke="#B8893E"
+              strokeWidth="1"
+            />
+            <path
+              d="M1 17h32"
+              stroke="#F6F1E9"
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+          </svg>
+          <p className="v3-footer-claim">Noches en calma. Días enteros.</p>
+          <div className="v3-footer-wl">
+            <WaitlistForm variant="v3" />
+          </div>
+          <p className="v3-footer-links">
+            <a href="#v3top">Podcast</a> · <a href="#v3top">Instagram</a> ·{" "}
+            <a href="#v3top">TikTok</a> · <Link href="/privacy">Privacidad</Link> ·{" "}
+            <span>hola@[dominio]</span>
+          </p>
+          <p className="v3-footer-disclaimer">
+            Galene acompaña, no diagnostica. Si tomas medicamentos para dormir, habla con
+            tu médica antes de cambiar algo.
+          </p>
+        </footer>
+      </RibbonLayer>
     </main>
   );
 }
