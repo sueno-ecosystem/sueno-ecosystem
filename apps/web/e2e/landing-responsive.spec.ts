@@ -19,7 +19,7 @@ for (const vp of TARGET_VIEWPORTS) {
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.clock.install();
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "load" });
     await page.evaluate(async () => {
       const img = document.querySelector<HTMLImageElement>(".hb-ring");
       if (img && !img.complete) {
@@ -132,7 +132,7 @@ for (const vp of TARGET_VIEWPORTS) {
 test("interactive toggles and FAQ work on desktop and mobile", async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "load" });
 
     // 1. Nights toggle: Sin calma / Con Galene
     const nightsSec = page.locator('[data-section="nights"]');
@@ -188,7 +188,7 @@ test("capture full-page v3 screenshots when CAPTURE_DIR is set", async ({ page }
   for (const vp of CAPTURE_WIDTHS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.clock.install();
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "load" });
     await page.evaluate(async () => {
       const img = document.querySelector<HTMLImageElement>(".hb-ring");
       if (img && !img.complete) {
