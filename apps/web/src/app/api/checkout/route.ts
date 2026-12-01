@@ -1,7 +1,9 @@
 import Stripe from "stripe";
 import { z } from "zod";
 import { captureServerEvent } from "@/lib/posthog-server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getSiteUrl } from "@/lib/site";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { cleanUtm } from "@/lib/utm";
 
 const MAX_BODY_BYTES = 10_240;
@@ -20,12 +22,22 @@ const CheckoutSchema = z
     utm: UtmSchema.optional(),
     distinct_id: z.string().min(1).max(128).optional(),
     user_id: z.string().uuid().optional(),
+    turnstileToken: z.string().min(1).max(2048).optional(),
   })
   .strict();
 
 // Founding-member pre-sale (one-time payment). No login required here on purpose:
 // buyers claim their membership later via a magic link sent to the purchase email.
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`checkout:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const secret = process.env.STRIPE_SECRET_KEY;
   const price = process.env.STRIPE_PRICE_PRESALE;
   if (!secret || !price) {
@@ -49,6 +61,11 @@ export async function POST(req: Request) {
   const parsed = CheckoutSchema.safeParse(json);
   if (!parsed.success) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const humanOk = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+  if (!humanOk) {
+    return Response.json({ error: "Verification failed. Please try again." }, { status: 403 });
   }
 
   const utm = cleanUtm(parsed.data.utm);

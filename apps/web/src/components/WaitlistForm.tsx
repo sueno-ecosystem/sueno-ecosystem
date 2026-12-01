@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export function WaitlistForm() {
   const [email, setEmail] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [resetSignal, setResetSignal] = useState(0);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -17,7 +20,12 @@ export function WaitlistForm() {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, utm, distinct_id: getDistinctId() }),
+        body: JSON.stringify({
+          email,
+          utm,
+          distinct_id: getDistinctId(),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Couldn't save your email. Try again.");
@@ -25,6 +33,7 @@ export function WaitlistForm() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Couldn't save your email. Try again.";
       track("waitlist_error", { message: msg });
+      setResetSignal((n) => n + 1);
       setState("error");
       setMessage(msg);
     }
@@ -54,6 +63,9 @@ export function WaitlistForm() {
       >
         {state === "loading" ? "Saving…" : "Join the waitlist"}
       </button>
+      <div className="sm:basis-full">
+        <TurnstileWidget onToken={setTurnstileToken} resetSignal={resetSignal} />
+      </div>
       {state === "error" && <p className="text-sm text-red-300 sm:basis-full">{message}</p>}
     </form>
   );

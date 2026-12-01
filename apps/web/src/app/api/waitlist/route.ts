@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { captureServerEvent } from "@/lib/posthog-server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { cleanUtm } from "@/lib/utm";
 
 const MAX_BODY_BYTES = 10_240;
@@ -19,10 +21,20 @@ const WaitlistSchema = z
     email: z.string().trim().toLowerCase().max(254).email(),
     utm: UtmSchema.optional(),
     distinct_id: z.string().min(1).max(128).optional(),
+    turnstileToken: z.string().min(1).max(2048).optional(),
   })
   .strict();
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`waitlist:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
@@ -44,6 +56,11 @@ export async function POST(req: Request) {
   const parsed = WaitlistSchema.safeParse(json);
   if (!parsed.success) {
     return Response.json({ error: "Please enter a valid email." }, { status: 400 });
+  }
+
+  const humanOk = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+  if (!humanOk) {
+    return Response.json({ error: "Verification failed. Please try again." }, { status: 403 });
   }
 
   const { email, distinct_id: distinctId } = parsed.data;
