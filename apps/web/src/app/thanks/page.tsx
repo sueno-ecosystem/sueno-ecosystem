@@ -1,27 +1,76 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ThanksTracker } from "@/components/ThanksTracker";
+import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import "../pages.css";
 
 export const metadata = {
-  title: "You're in · Galene",
+  title: "Ya eres fundadora · Galene",
   alternates: { canonical: "/thanks" },
   robots: { index: false, follow: false },
 };
 
 export default function Thanks() {
   return (
-    <main className="flex flex-1 items-center justify-center px-6 py-24">
+    <div className="pg pg-night">
       <ThanksTracker />
-      <div className="max-w-lg text-center">
-        <p className="text-sm font-medium tracking-widest text-accent uppercase">Founding member</p>
-        <h1 className="mt-4 text-4xl font-semibold">You&apos;re in. Thank you.</h1>
-        <p className="mt-5 leading-relaxed text-muted">
-          Your receipt is on its way to your email. When Galene opens, we&apos;ll send a sign-in link to that same
-          email so you can claim your membership.
+      <PageHeaderV3 />
+      <main className="pg-thanks-main">
+        <div aria-hidden="true" className="pg-ring-lockup">
+          <Image
+            src="/brand/galene-ring.webp"
+            alt=""
+            width={1670}
+            height={975}
+            priority
+            unoptimized
+            className="pg-ring-img"
+          />
+          <div className="pg-ring-ln-l" />
+          <div className="pg-ring-ln-r" />
+        </div>
+
+        <p className="pg-cap pg-thanks-cap">Pago confirmado</p>
+        <h1 className="pg-serif pg-thanks-h1">Ya eres fundadora.</h1>
+        <p className="pg-thanks-lead">
+          Gracias por confiar en Galene desde el principio. Te escribimos a{" "}
+          <span className="pg-ph-night">[correo]</span> con tu recibo.
         </p>
-        <Link href="/" className="mt-10 inline-block text-sm text-muted underline underline-offset-4 hover:text-foreground">
-          Back to home
-        </Link>
-      </div>
-    </main>
+
+        <div className="pg-thanks-grid">
+          <div className="pg-thanks-step">
+            <h2 className="pg-serif">Revisa tu correo</h2>
+            <p>Ahí están tu recibo y lo que incluye tu lugar de fundadora.</p>
+          </div>
+          <div className="pg-thanks-step pg-thanks-step-gold">
+            <h2 className="pg-serif">Cuando abramos la app</h2>
+            <p>
+              Te avisamos. Entras con este mismo correo y tu acceso de{" "}
+              <span className="pg-ph-night">[N] meses</span> empieza ese día.
+            </p>
+          </div>
+          <div className="pg-thanks-step">
+            <h2 className="pg-serif">Mientras tanto</h2>
+            <p>Escucha el podcast. Cada episodio es una noche menos sola.</p>
+          </div>
+        </div>
+
+        <div className="pg-thanks-actions">
+          <Link className="btn-night" href="/#v3channels">
+            Escuchar el podcast
+          </Link>
+          <Link href="/" className="pg-thanks-back">
+            Volver al inicio
+          </Link>
+        </div>
+
+        <p className="pg-fine-night pg-thanks-help">
+          ¿Algo no está bien? Escríbenos a{" "}
+          <a href="mailto:soporte@galenerituals.com">
+            soporte@galenerituals.com
+          </a>
+        </p>
+      </main>
+    </div>
   );
 }
