@@ -12,6 +12,8 @@ declare global {
         opts: {
           sitekey: string;
           theme?: "dark" | "light" | "auto";
+          size?: "normal" | "compact" | "flexible";
+          appearance?: "always" | "execute" | "interaction-only";
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -26,9 +28,11 @@ declare global {
 export function TurnstileWidget({
   onToken,
   resetSignal = 0,
+  theme = "dark",
 }: {
   onToken: (token: string | null) => void;
   resetSignal?: number;
+  theme?: "dark" | "light" | "auto";
 }) {
   const isProd = process.env.NEXT_PUBLIC_VERCEL_ENV === "production";
   const siteKey =
@@ -49,9 +53,13 @@ export function TurnstileWidget({
     function mountWidget() {
       if (cancelled || !containerRef.current || !window.turnstile || !siteKey) return;
       if (widgetIdRef.current) return;
+      const parentW = containerRef.current.parentElement?.clientWidth ?? 320;
+      const size = parentW > 0 && parentW < 300 ? "compact" : "normal";
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        theme: "dark",
+        theme,
+        size,
+        appearance: "interaction-only",
         callback: (token) => onTokenRef.current(token),
         "expired-callback": () => onTokenRef.current(null),
         "error-callback": () => onTokenRef.current(null),
@@ -71,7 +79,8 @@ export function TurnstileWidget({
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
         script.async = true;
         script.defer = true;
-        const pageNonce = document.querySelector("script[nonce]")?.getAttribute("nonce");
+        const nonceEl = document.querySelector<HTMLScriptElement>("script[nonce]");
+        const pageNonce = nonceEl?.nonce || nonceEl?.getAttribute("nonce");
         if (pageNonce) {
           script.nonce = pageNonce;
         }
@@ -87,7 +96,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey]);
+  }, [siteKey, theme]);
 
   useEffect(() => {
     if (resetSignal > 0 && widgetIdRef.current && window.turnstile) {
@@ -98,5 +107,5 @@ export function TurnstileWidget({
 
   if (!siteKey) return null;
 
-  return <div ref={containerRef} className="min-h-[65px]" />;
+  return <div ref={containerRef} className="max-w-full overflow-hidden empty:hidden" />;
 }
