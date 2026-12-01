@@ -9,6 +9,7 @@ function buildCsp(nonce: string): string {
     "font-src 'self' data:",
     "connect-src 'self' https://challenges.cloudflare.com https://api.stripe.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.supabase.co wss://*.supabase.co",
     "frame-src https://challenges.cloudflare.com https://checkout.stripe.com https://js.stripe.com",
+    "worker-src 'self' blob:",
     "media-src 'self' https://media.galenerituals.com",
     "object-src 'none'",
     "base-uri 'self'",

@@ -4,17 +4,23 @@ import { useState } from "react";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 
-export function WaitlistForm() {
+export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3" }) {
   const [email, setEmail] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
+  const isV3 = variant === "v3";
+  const fallbackError = isV3
+    ? "No pudimos guardar tu correo. Intenta de nuevo."
+    : "Couldn't save your email. Try again.";
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     track("waitlist_submit");
     setState("loading");
+    setMessage("");
     try {
       const { utm } = getOrSaveFirstTouch();
       const res = await fetch("/api/waitlist", {
@@ -28,10 +34,10 @@ export function WaitlistForm() {
         }),
       });
       const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Couldn't save your email. Try again.");
+      if (!res.ok) throw new Error(data.error ?? fallbackError);
       setState("done");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Couldn't save your email. Try again.";
+      const msg = err instanceof Error ? err.message : fallbackError;
       track("waitlist_error", { message: msg });
       setResetSignal((n) => n + 1);
       setState("error");
@@ -40,7 +46,45 @@ export function WaitlistForm() {
   }
 
   if (state === "done") {
+    if (isV3) {
+      return (
+        <p className="v3-wl-done">
+          Ya estás en la lista. Te avisamos cuando abra Galene.
+        </p>
+      );
+    }
     return <p className="text-accent">You&apos;re on the list. We&apos;ll email you when Galene opens.</p>;
+  }
+
+  if (isV3) {
+    return (
+      <form onSubmit={submit} className="v3-wl-form">
+        <label htmlFor="v3wl" className="sr-only">
+          Correo
+        </label>
+        <input
+          id="v3wl"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="Te avisamos cuando abra"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="v3-wl-input"
+        />
+        <button
+          type="submit"
+          disabled={state === "loading"}
+          className="btn-night v3-wl-btn"
+        >
+          {state === "loading" ? "Guardando…" : "Avisarme"}
+        </button>
+        <div className="basis-full flex justify-center min-w-0">
+          <TurnstileWidget theme="dark" onToken={setTurnstileToken} resetSignal={resetSignal} />
+        </div>
+        {state === "error" && <p className="v3-wl-error">{message}</p>}
+      </form>
+    );
   }
 
   return (
