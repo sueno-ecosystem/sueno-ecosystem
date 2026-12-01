@@ -233,5 +233,14 @@ test("capture full-page v3 screenshots when CAPTURE_DIR is set", async ({ page }
       path: path.join(captureDir, `landing-v3-${vp.width}-full.png`),
       fullPage: true,
     });
+
+    if (vp.width === 390 || vp.width === 1440) {
+      const footer = page.locator('[data-section="footer"]');
+      await footer.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(100);
+      await footer.screenshot({
+        path: path.join(captureDir, `footer-${vp.width}.png`),
+      });
+    }
   }
 });

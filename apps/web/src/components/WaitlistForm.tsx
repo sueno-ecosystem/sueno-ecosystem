@@ -58,7 +58,7 @@ export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3"
           type="email"
           required
           autoComplete="email"
-          placeholder="Te avisamos cuando abra"
+          placeholder="tu@correo.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="v3-wl-input"
