@@ -1,0 +1,343 @@
+"use server";
+
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@galene/shared";
+
+const UuidSchema = z.string().uuid();
+const SlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers, and hyphens only");
+
+const safeHttpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Must be a valid https:// URL");
+
+const safeHrefUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" || u.protocol === "http:" || u.protocol === "mailto:";
+    } catch {
+      return false;
+    }
+  }, "Only http, https, or mailto links are allowed");
+
+// Structured JSON rich-text blocks per docs/security.md §3.2 (zero raw HTML)
+const RichTextBlockSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("paragraph"),
+      text: z.string().trim().max(4000),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("heading"),
+      level: z.union([z.literal(2), z.literal(3)]),
+      text: z.string().trim().max(300),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("quote"),
+      text: z.string().trim().max(2000),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("list"),
+      items: z.array(z.string().trim().min(1).max(500)).max(50),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("link"),
+      label: z.string().trim().min(1).max(200),
+      href: safeHrefUrl,
+    })
+    .strict(),
+]);
+
+const RichTextBodySchema = z.array(RichTextBlockSchema).max(200);
+
+async function requireEditor() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+  const { data: canEdit } = await supabase.rpc("can_edit");
+  if (!canEdit) throw new Error("Forbidden");
+  return { supabase, user };
+}
+
+async function requireReviewerOrOwner() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+  const { data: role } = await supabase.rpc("admin_role");
+  if (role !== "owner" && role !== "reviewer") throw new Error("Forbidden");
+  return { supabase, user };
+}
+
+async function requireOwner() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+  const { data: role } = await supabase.rpc("admin_role");
+  if (role !== "owner") throw new Error("Forbidden");
+  return { supabase, user };
+}
+
+// ========== 2B: POSTS ==========
+
+const CreatePostSchema = z
+  .object({
+    type: z.enum(["article", "episode", "video"]),
+    title: z.string().trim().min(1).max(200),
+    slug: SlugSchema,
+    pillar: z.string().trim().min(1).max(60).nullable().optional(),
+    access: z.enum(["free", "members"]).optional(),
+  })
+  .strict();
+
+export async function createPostAction(input: unknown) {
+  const { supabase, user } = await requireEditor();
+  const parsed = CreatePostSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid post fields." };
+
+  const p = parsed.data;
+  const { data, error } = await supabase
+    .from("posts")
+    .insert({
+      type: p.type,
+      title: p.title,
+      slug: p.slug,
+      pillar: p.pillar ?? null,
+      access: p.access ?? "free",
+      status: "draft",
+      body: [] as unknown as NonNullable<Json>,
+      created_by: user.id,
+      updated_by: user.id,
+    })
+    .select("*")
+    .single();
+
+  if (error) return { error: error.message };
+  return { data };
+}
+
+const UpdatePostSchema = z
+  .object({
+    type: z.enum(["article", "episode", "video"]).optional(),
+    slug: SlugSchema.optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    title_es: z.string().trim().max(200).nullable().optional(),
+    excerpt: z.string().trim().max(600).nullable().optional(),
+    excerpt_es: z.string().trim().max(600).nullable().optional(),
+    body: RichTextBodySchema.optional(),
+    body_es: RichTextBodySchema.nullable().optional(),
+    cover_key: z
+      .string()
+      .trim()
+      .max(300)
+      .regex(/^posts\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)+$/, "Invalid cover key")
+      .nullable()
+      .optional(),
+    pillar: z.string().trim().min(1).max(60).nullable().optional(),
+    access: z.enum(["free", "members"]).optional(),
+    status: z.enum(["draft", "scheduled", "published", "archived"]).optional(),
+    published_at: z.string().datetime({ offset: true }).nullable().optional(),
+    pinned_this_week: z.boolean().optional(),
+    needs_medical_review: z.boolean().optional(),
+    seo_title: z.string().trim().max(160).nullable().optional(),
+    seo_description: z.string().trim().max(320).nullable().optional(),
+    video_id: UuidSchema.nullable().optional(),
+    episode_number: z.number().int().positive().max(100_000).nullable().optional(),
+    duration_seconds: z.number().int().positive().max(86_400).nullable().optional(),
+    media_key: z.string().trim().max(300).nullable().optional(),
+    youtube_url: safeHttpsUrl.nullable().optional(),
+    apple_podcasts_url: safeHttpsUrl.nullable().optional(),
+    spotify_url: safeHttpsUrl.nullable().optional(),
+  })
+  .strict();
+
+export async function updatePostAction(idRaw: string, patch: unknown) {
+  const { supabase, user } = await requireEditor();
+  const postId = UuidSchema.parse(idRaw);
+  const parsed = UpdatePostSchema.safeParse(patch);
+  if (!parsed.success) return { error: "Invalid post update payload." };
+
+  const { body, body_es, ...rest } = parsed.data;
+  const updateObj = {
+    ...rest,
+    ...(body !== undefined ? { body: body as unknown as NonNullable<Json> } : {}),
+    ...(body_es !== undefined ? { body_es: body_es as unknown as Json | null } : {}),
+    updated_by: user.id,
+  };
+
+  const { data, error } = await supabase
+    .from("posts")
+    .update(updateObj)
+    .eq("id", postId)
+    .select("*")
+    .single();
+
+  if (error) return { error: error.message };
+  return { data };
+}
+
+export async function approvePostAction(idRaw: string) {
+  const { supabase } = await requireReviewerOrOwner();
+  const postId = UuidSchema.parse(idRaw);
+  const { error } = await supabase.rpc("approve_post", { p_post: postId });
+  if (error) return { error: error.message };
+  const { data } = await supabase.from("posts").select("*").eq("id", postId).single();
+  return { data };
+}
+
+export async function deletePostAction(idRaw: string) {
+  const { supabase } = await requireOwner();
+  const postId = UuidSchema.parse(idRaw);
+  const { error } = await supabase.from("posts").delete().eq("id", postId);
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+// ========== 2C: COMMENTS MODERATION & BANS ==========
+
+const ModerateCommentSchema = z
+  .object({
+    commentId: UuidSchema,
+    status: z.enum(["visible", "hidden", "removed"]),
+  })
+  .strict();
+
+export async function moderateCommentAction(input: unknown) {
+  const { supabase } = await requireEditor();
+  const parsed = ModerateCommentSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid moderation request." };
+
+  const { data, error } = await supabase
+    .from("comments")
+    .update({ status: parsed.data.status })
+    .eq("id", parsed.data.commentId)
+    .select("*")
+    .single();
+
+  if (error) return { error: error.message };
+  return { data };
+}
+
+const OfficialReplySchema = z
+  .object({
+    postId: UuidSchema,
+    parentId: UuidSchema.nullable().optional(),
+    body: z.string().trim().min(1).max(1000),
+  })
+  .strict();
+
+export async function postOfficialReplyAction(input: unknown) {
+  const { supabase, user } = await requireEditor();
+  const parsed = OfficialReplySchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid reply." };
+
+  const { data, error } = await supabase
+    .from("comments")
+    .insert({
+      post_id: parsed.data.postId,
+      parent_id: parsed.data.parentId ?? null,
+      user_id: user.id,
+      body: parsed.data.body,
+      is_official_reply: true,
+      status: "visible",
+    })
+    .select("*")
+    .single();
+
+  if (error) return { error: error.message };
+  return { data };
+}
+
+export async function resolveReportAction(reportIdRaw: string) {
+  const { supabase, user } = await requireEditor();
+  const reportId = UuidSchema.parse(reportIdRaw);
+  const { error } = await supabase
+    .from("comment_reports")
+    .update({ resolved_at: new Date().toISOString(), resolved_by: user.id })
+    .eq("id", reportId);
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+const BanUserSchema = z
+  .object({
+    userId: UuidSchema,
+    reason: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
+export async function banCommentUserAction(input: unknown) {
+  const { supabase, user } = await requireEditor();
+  const parsed = BanUserSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid ban request." };
+
+  const { error } = await supabase.from("comment_bans").upsert(
+    {
+      user_id: parsed.data.userId,
+      reason: parsed.data.reason || null,
+      banned_by: user.id,
+    },
+    { onConflict: "user_id" }
+  );
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+export async function unbanCommentUserAction(userIdRaw: string) {
+  const { supabase } = await requireEditor();
+  const userId = UuidSchema.parse(userIdRaw);
+  const { error } = await supabase.from("comment_bans").delete().eq("user_id", userId);
+  if (error) return { error: error.message };
+  return { ok: true };
+}
+
+// ========== APP SETTINGS (OWNER-ONLY KILL SWITCH) ==========
+
+export async function setCommentsEnabledAction(enabled: boolean) {
+  const { supabase, user } = await requireOwner();
+  const val = z.boolean().parse(enabled);
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert(
+      {
+        key: "comments_enabled",
+        value: val,
+        is_public: true,
+        updated_by: user.id,
+      },
+      { onConflict: "key" }
+    );
+  if (error) return { error: error.message };
+  return { ok: true, enabled: val };
+}

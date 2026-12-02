@@ -33,6 +33,31 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          is_public: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          is_public?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          is_public?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -204,6 +229,125 @@ export type Database = {
           },
         ]
       }
+      comment_bans: {
+        Row: {
+          banned_by: string | null
+          created_at: string
+          reason: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          banned_by?: string | null
+          created_at?: string
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          banned_by?: string | null
+          created_at?: string
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      comment_reports: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_reports_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_official_reply: boolean
+          moderated_at: string | null
+          moderated_by: string | null
+          parent_id: string | null
+          post_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_official_reply?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          parent_id?: string | null
+          post_id: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_official_reply?: boolean
+          moderated_at?: string | null
+          moderated_by?: string | null
+          parent_id?: string | null
+          post_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outbound_clicks: {
         Row: {
           bundle_id: string | null
@@ -362,6 +506,124 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      posts: {
+        Row: {
+          access: string
+          apple_podcasts_url: string | null
+          body: NonNullable<Json>
+          body_es: Json | null
+          cover_key: string | null
+          created_at: string
+          created_by: string | null
+          duration_seconds: number | null
+          episode_number: number | null
+          excerpt: string | null
+          excerpt_es: string | null
+          id: string
+          media_key: string | null
+          needs_medical_review: boolean
+          pillar: string | null
+          pinned_this_week: boolean
+          published_at: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          spotify_url: string | null
+          status: string
+          title: string
+          title_es: string | null
+          type: string
+          updated_at: string
+          updated_by: string | null
+          video_id: string | null
+          youtube_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access?: string
+          apple_podcasts_url?: string | null
+          body?: NonNullable<Json>
+          body_es?: Json | null
+          cover_key?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          episode_number?: number | null
+          excerpt?: string | null
+          excerpt_es?: string | null
+          id?: string
+          media_key?: string | null
+          needs_medical_review?: boolean
+          pillar?: string | null
+          pinned_this_week?: boolean
+          published_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          spotify_url?: string | null
+          status?: string
+          title: string
+          title_es?: string | null
+          type: string
+          updated_at?: string
+          updated_by?: string | null
+          video_id?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          access?: string
+          apple_podcasts_url?: string | null
+          body?: NonNullable<Json>
+          body_es?: Json | null
+          cover_key?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          episode_number?: number | null
+          excerpt?: string | null
+          excerpt_es?: string | null
+          id?: string
+          media_key?: string | null
+          needs_medical_review?: boolean
+          pillar?: string | null
+          pinned_this_week?: boolean
+          published_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          spotify_url?: string | null
+          status?: string
+          title?: string
+          title_es?: string | null
+          type?: string
+          updated_at?: string
+          updated_by?: string | null
+          video_id?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_pillar_fkey"
+            columns: ["pillar"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "posts_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       presales: {
         Row: {
@@ -1041,6 +1303,7 @@ export type Database = {
     }
     Functions: {
       admin_role: { Args: Record<PropertyKey, never>; Returns: string }
+      approve_post: { Args: { p_post: string }; Returns: undefined }
       approve_video: { Args: { p_video: string }; Returns: undefined }
       auth_user_exists: { Args: { p_user_id: string }; Returns: boolean }
       can_edit: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -1048,9 +1311,49 @@ export type Database = {
         Args: { p_product_id: string; p_quantity?: number }
         Returns: string
       }
+      delete_my_comment: { Args: { p_comment_id: string }; Returns: boolean }
       is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_post_comments: {
+        Args: { p_before?: string; p_limit?: number; p_post_id: string }
+        Returns: {
+          author_first_name: string
+          body: string
+          created_at: string
+          id: string
+          is_mine: boolean
+          is_official_reply: boolean
+          parent_id: string
+          post_id: string
+        }[]
+      }
+      list_post_teasers: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_pillar?: string
+          p_pinned_only?: boolean
+          p_type?: string
+        }
+        Returns: {
+          access: string
+          cover_key: string
+          duration_seconds: number
+          episode_number: number
+          excerpt: string
+          excerpt_es: string
+          id: string
+          pillar: string
+          pinned_this_week: boolean
+          published_at: string
+          slug: string
+          title: string
+          title_es: string
+          type: string
+          video_id: string
+        }[]
+      }
       log_admin_audit: {
         Args: {
           p_action: string

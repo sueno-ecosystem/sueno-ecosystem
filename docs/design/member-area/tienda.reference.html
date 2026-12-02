@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es"><head><title>Galene — /tienda (reference)</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet"><style>
+/* VOICE: calm, adult — "acompaña, no diagnostica". No exclamation marks.
+   IDEA: the pages after the landing keep the same night: Noche grounds, Marfil type, two white lines, the gold bridge.
+   COLOUR: Marfil #F6F1E9 60% · Noche #1F2340 25% · Bruma #C9CFD6 / Marea #5A6B7E 5% each · Luna #B8893E accent only.
+   TYPE: Cormorant Garamond 500 for headlines (sentence case, ≥24px), Inter 400/500 for body, labels in spaced caps. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0}
+.pg{font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6;color:#1F2340;background:#F6F1E9;min-height:100%}
+.pg a{color:inherit}
+.serif{font-family:'Cormorant Garamond',serif;font-weight:500}
+.cap{font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.night{background:#1F2340;color:#F6F1E9}
+.top{display:flex;justify-content:space-between;align-items:center;padding:26px max(24px,4vw)}
+.mark{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px;letter-spacing:.38em;text-decoration:none}
+.top nav{display:flex;gap:22px;align-items:center;font-size:13px}
+.top nav a{text-decoration:none;opacity:.8}
+.btn-night,.btn-day{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 26px;border-radius:999px;font:inherit;font-size:14px;font-weight:500;letter-spacing:.01em;text-decoration:none;cursor:pointer;
+ background-image:linear-gradient(#B8893E,#B8893E);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),border-color .9s,box-shadow .9s}
+.pg .btn-night{background-color:transparent;border:1.5px solid #B8893E;color:#F6F1E9}
+.pg .btn-day{background-color:#1F2340;border:1.5px solid #1F2340;color:#F6F1E9}
+.btn-night:hover,.btn-night:focus-visible,.btn-day:hover,.btn-day:focus-visible,.btn-night:active,.btn-day:active{background-size:100% 100%;border-color:#B8893E;box-shadow:0 0 18px rgba(184,137,62,.25)}
+.btn-night:focus-visible,.btn-day:focus-visible{outline:2px solid #B8893E;outline-offset:3px}
+.link{background:none;border:0;padding:0;font:inherit;font-size:14px;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.field{display:block;margin-top:28px}
+.field span{display:block;font-size:13px;color:#5A6B7E;margin-bottom:8px}
+.field input{width:100%;height:52px;padding:0 18px;border-radius:14px;border:1px solid #C9CFD6;background:#fff;font:inherit;font-size:16px;color:#1F2340}
+.field input:focus{outline:2px solid #B8893E;outline-offset:1px;border-color:#B8893E}
+.turn{display:flex;align-items:center;gap:12px;margin-top:16px;height:64px;padding:0 16px;border:1px solid #C9CFD6;border-radius:10px;background:#fff;font-size:13px;color:#5A6B7E;max-width:300px}
+.turn i{width:22px;height:22px;border-radius:6px;border:2px solid #5A6B7E}
+.fine{font-size:13px;color:#5A6B7E}
+.card{background:#fff;border:1px solid #E6E0D6;border-radius:24px;padding:28px}
+.chip{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px}
+.ph{background:#EFE9DE;border-radius:6px;padding:0 6px;color:#5A6B7E}
+.lines{position:relative;height:2px;margin:0 auto}
+.lines i{position:absolute;top:0;height:2px;background:linear-gradient(90deg,rgba(246,241,233,0),#F6F1E9 40%)}
+.lines i+i{background:linear-gradient(90deg,#F6F1E9 60%,rgba(246,241,233,0))}
+.ringimg{display:block;width:100%;height:auto}
+/* /join: the hero intro, small */
+.jx-ln{position:absolute;bottom:12.3%;height:2px;margin-bottom:-1px}
+.jx-l{left:-60%;right:84.4%;background:linear-gradient(90deg,rgba(246,241,233,0),#F6F1E9 60%,#e9cd92);clip-path:inset(0 100% 0 0);animation:jxDraw 1.6s cubic-bezier(.55,.06,.42,.96) .4s both}
+.jx-r{left:84.2%;right:-60%;background:linear-gradient(90deg,#e9cd92,#F6F1E9 40%,rgba(246,241,233,0));clip-path:inset(0 100% 0 0);animation:jxDraw 1.4s cubic-bezier(.3,.6,.3,1) 2.75s both}
+.jx-ring{clip-path:inset(0 100% 0 0);animation:jxDraw .8s linear 1.95s both}
+.jx-head{position:absolute;bottom:12.3%;width:90px;height:16px;margin:0 0 -8px -80px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,248,232,.95),rgba(233,205,146,.45) 55%,transparent);filter:blur(1.5px);opacity:0}
+.jx-hl{animation:jxHeadL 1.6s cubic-bezier(.55,.06,.42,.96) .4s both}
+.jx-hr{animation:jxHeadR 1.4s cubic-bezier(.3,.6,.3,1) 2.75s both}
+.jx-flame{position:absolute;bottom:12.3%;width:12%;aspect-ratio:1/2.2;transform:translate(-50%,0);border-radius:50% 50% 45% 45%;background:radial-gradient(ellipse at 50% 85%,rgba(255,243,214,.95),rgba(226,192,127,.5) 35%,rgba(184,137,62,0) 70%);filter:blur(4px);transform-origin:50% 100%;opacity:0;animation:jxIn 1.4s ease-out 2.9s both,jxFlick 3.4s ease-in-out 4.3s infinite}
+.jx-quote{opacity:0;animation:jxIn 1.2s ease-out 3.6s both}
+@keyframes jxDraw{to{clip-path:inset(0 0 0 0)}}
+@keyframes jxHeadL{0%{left:-60%;opacity:0}15%{opacity:1}90%{opacity:1}100%{left:15.6%;opacity:0}}
+@keyframes jxHeadR{0%{left:84.2%;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:160%;opacity:0}}
+@keyframes jxIn{to{opacity:1}}
+@keyframes jxFlick{0%,100%{transform:translate(-50%,0) scale(1,1)}30%{transform:translate(-50%,0) scale(1.06,.9)}55%{transform:translate(-50%,0) scale(.95,1.12)}80%{transform:translate(-50%,0) scale(1.03,.96)}}
+@media (prefers-reduced-motion:reduce){.jx-ln,.jx-ring{clip-path:none}.jx-flame,.jx-quote{opacity:1}.jx-head{display:none}}
+/* sign in with Apple / Google — slots for the OFFICIAL buttons and logos */
+.oauth{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:50px;border-radius:999px;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.oauth i{width:18px;height:18px;border-radius:4px;border:1px dashed currentColor;opacity:.6}
+.oauth-apple{background:#000;color:#fff;border:1px solid #000}
+.oauth-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0;margin-top:12px}
+.or{display:flex;align-items:center;gap:14px;margin:26px 0 0;font-size:13px;color:#5A6B7E}
+.or::before,.or::after{content:"";flex:1;height:1px;background:#E0D9CC}
+@media (max-width:800px){.split{grid-template-columns:1fr!important}.hide-sm{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* MEMBER AREA — after login + payment. Same night, now a home. */
+.mh{display:flex;align-items:center;gap:36px;padding:20px max(24px,4vw);border-bottom:1px solid #E6E0D6;background:#F6F1E9}
+.mh .mark{font-size:20px}
+.mh nav{display:flex;gap:26px;font-size:14px;flex:1}
+.mh nav a{text-decoration:none;color:#5A6B7E;padding:6px 0;border-bottom:1.5px solid transparent}
+.mh nav a.on{color:#1F2340;border-bottom-color:#B8893E}
+.av{width:36px;height:36px;border-radius:50%;background:#1F2340;color:#F6F1E9;display:grid;place-items:center;font-size:14px;font-weight:500}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(24px,4vw)}
+.thumb{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(120% 90% at 70% 110%,#3a3f63 0%,#1F2340 55%,#161a31 100%)}
+.thumb::before{content:"";position:absolute;left:-10%;right:52%;bottom:22%;height:1.5px;background:linear-gradient(90deg,rgba(246,241,233,0),rgba(246,241,233,.7))}
+.thumb::after{content:"";position:absolute;left:50%;right:-10%;bottom:22%;height:1.5px;background:linear-gradient(90deg,rgba(246,241,233,.7),rgba(246,241,233,0))}
+.thumb .moon{position:absolute;left:calc(50% - 7px);bottom:calc(22% - 6px);width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#f3dca6,#B8893E 60%,rgba(184,137,62,0) 72%)}
+.thumb .tl{position:absolute;left:16px;top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#C9CFD6}
+.thumb .dur{position:absolute;right:12px;bottom:12px;padding:3px 9px;border-radius:999px;background:rgba(22,26,49,.75);color:#F6F1E9;font-size:12px}
+.thumb .play{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(246,241,233,.8);display:grid;place-items:center}
+.thumb .lockov{position:absolute;inset:0;background:rgba(22,26,49,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#F6F1E9;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.b-gal{background:#1F2340;color:#F6F1E9}
+.b-sel{background:#fff;color:#5A6B7E;border:1px solid #C9CFD6}
+.b-mem{background:#F3EBDD;color:#8a6a2f}
+.pill{padding:7px 15px;border-radius:999px;border:1px solid #C9CFD6;background:transparent;font:inherit;font-size:13px;color:#1F2340;cursor:pointer}
+.pill.on{background:#1F2340;border-color:#1F2340;color:#F6F1E9}
+.meta{font-size:13px;color:#5A6B7E}
+.viewsw{position:absolute;right:18px;top:84px;z-index:5;display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;border:1px dashed #B8893E;font-size:11px;color:#8a6a2f;letter-spacing:.06em}
+.viewsw button{padding:5px 11px;border-radius:999px;border:0;background:transparent;font:inherit;font-size:12px;color:#5A6B7E;cursor:pointer}
+.viewsw button.on{background:#1F2340;color:#F6F1E9}
+.post h2 a{text-decoration:none}
+.cm{display:grid;grid-template-columns:40px 1fr;gap:14px;padding:20px 0;border-top:1px solid #E6E0D6}
+.cm .av{width:40px;height:40px;background:#C9CFD6;color:#1F2340}
+.cm.her .av{background:#B8893E;color:#fff}
+.cm .who{font-size:14px;font-weight:500}
+.cm .txt{margin:4px 0 0;font-size:15px}
+.cm .act{display:flex;gap:16px;margin-top:8px;font-size:12px;color:#5A6B7E}
+textarea.box{width:100%;min-height:96px;padding:14px 16px;border-radius:14px;border:1px solid #C9CFD6;background:#fff;font:inherit;font-size:15px;color:#1F2340;resize:vertical}
+textarea.box:focus{outline:2px solid #B8893E;outline-offset:1px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:16px 18px;border-radius:16px;border:1px solid #E6E0D6;background:#fff;cursor:pointer;font-size:15px;text-align:left;font-family:inherit;color:#1F2340}
+.check.on{border-color:#B8893E;box-shadow:0 0 0 1px #B8893E inset}
+.check i{flex:none;width:18px;height:18px;margin-top:3px;border-radius:5px;border:1.5px solid #5A6B7E}
+.check.on i{background:#B8893E;border-color:#B8893E}
+.stepdots{display:flex;gap:8px}
+.stepdots i{width:28px;height:3px;border-radius:2px;background:#C9CFD6}
+.stepdots i.on{background:#B8893E}
+.st{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px}
+.st-paid{background:#E7EEE6;color:#2f5a34}
+.st-ship{background:#E6ECF4;color:#2f4a6e}
+.st-ref{background:#EFE9DE;color:#5A6B7E}
+.card.night{background:#1F2340;color:#F6F1E9;border-color:#1F2340}
+.slot{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 18px;border-radius:10px;border:1px dashed #5A6B7E;font-size:12px;color:#5A6B7E}
+@media (max-width:800px){.mh nav{display:none}.grid3{grid-template-columns:1fr!important}.grid2{grid-template-columns:1fr!important}.grid4{grid-template-columns:1fr 1fr!important}.viewsw{top:76px}}
+</style></head><body>
+<div class="pg" style="position:relative;min-height:1800px">
+<header class="mh"><a class="mark" href="#">GALENE</a><nav aria-label="Principal"><a href="#" class="">Inicio</a><a href="#" class="">Comunidad</a><a href="#" class="">Aprende</a><a href="#" class="on">Tienda</a></nav><a href="#" style="font-size:14px;text-decoration:none;color:#5A6B7E">Mi cuenta</a><span class="av" aria-hidden="true">A</span></header>
+<div class="viewsw" aria-label="Solo para revisar el diseño">VISTA DE DISEÑO<button type="button" class="on" onClick="">Miembro</button><button type="button" class="" onClick="">Sin membresía</button></div>
+<main class="wrap" style="padding-top:44px">
+<h1 class="serif" style="margin:0;font-size:clamp(44px,5vw,68px);line-height:1.02">Tienda</h1>
+<p style="margin:12px 0 0;color:#5A6B7E;max-width:600px">Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:26px"><button type="button" class="pill on">Todo</button><button type="button" class="pill">Galene Atelier</button><button type="button" class="pill">La Selección</button><span style="width:14px"></span><button type="button" class="pill">Para el cuarto</button><button type="button" class="pill">Para el cuerpo</button><button type="button" class="pill">Para regalar</button></div>
+<div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:30px">
+<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-gal">Galene Atelier</span></p><p style="margin:8px 0 0;font-weight:500">Antifaz de seda</p><p class="meta" style="margin:2px 0 0"><span class="ph">[$__]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px">Comprar</a></div>
+<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-sel">La Selección · [marca]</span></p><p style="margin:8px 0 0;font-weight:500">Infusión de noche</p><p class="meta" style="margin:2px 0 0">En <span class="ph">[marca aliada]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px;background-color:transparent;color:#1F2340">Ver en [marca] ↗</a></div>
+<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-gal">Galene Atelier</span></p><p style="margin:8px 0 0;font-weight:500">Funda de almohada de seda</p><p class="meta" style="margin:2px 0 0"><span class="ph">[$__]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px">Comprar</a></div>
+<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-sel">La Selección · [marca]</span></p><p style="margin:8px 0 0;font-weight:500">Magnesio en polvo</p><p class="meta" style="margin:2px 0 0">En <span class="ph">[marca aliada]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px;background-color:transparent;color:#1F2340">Ver en [marca] ↗</a></div>
+</div>
+<p class="meta" style="margin:22px 0 0">Los productos de La Selección se compran en la tienda de cada marca. Si compras desde aquí, Galene puede recibir una comisión.</p>
+
+<section style="margin-top:80px;padding-top:56px;border-top:1px solid #E6E0D6">
+<p class="cap" style="margin:0;color:#5A6B7E">Detalle de producto · /tienda/antifaz-de-seda</p>
+<div class="split" style="display:grid;grid-template-columns:1.1fr 1fr;gap:48px;margin-top:22px">
+<div><div class="thumb" style="height:520px"><span class="moon"></span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px"><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div></div></div>
+<div>
+<span class="badge b-gal">Galene Atelier</span>
+<h2 class="serif" style="margin:14px 0 0;font-size:46px;line-height:1.05">Antifaz de seda</h2>
+<p class="serif" style="margin:10px 0 0;font-size:28px"><span class="ph">[$__ USD]</span></p>
+<p style="margin:16px 0 0;color:#5A6B7E">Seda de morera, hecho a mano en <span class="ph">[ciudad]</span>. Bloquea la luz sin apretar. Se lava a mano.</p>
+<div style="display:flex;gap:12px;align-items:center;margin-top:26px">
+<div style="display:flex;align-items:center;border:1px solid #C9CFD6;border-radius:999px;height:46px"><button type="button" class="link" style="padding:0 16px;text-decoration:none">−</button><span style="min-width:20px;text-align:center">1</span><button type="button" class="link" style="padding:0 16px;text-decoration:none">+</button></div>
+<a class="btn-day" href="#" style="flex:1">Comprar</a></div>
+<p class="meta" style="margin:12px 0 0">Pago seguro con Stripe · Apple Pay y Google Pay · envío a EE. UU. y Colombia</p>
+<p class="meta" style="margin:6px 0 0;color:#8a6a2f">Quedan <span class="ph">[N]</span> · si se agota, te avisamos</p>
+<div style="margin-top:30px;border-top:1px solid #E6E0D6">
+<details open style="padding:16px 0;border-bottom:1px solid #E6E0D6"><summary style="cursor:pointer;font-weight:500">Envío y devoluciones</summary><p class="meta" style="margin:10px 0 0"><span class="ph">[tiempos de envío y política de devoluciones por confirmar]</span></p></details>
+<details style="padding:16px 0;border-bottom:1px solid #E6E0D6"><summary style="cursor:pointer;font-weight:500">Cuidado</summary></details>
+<details style="padding:16px 0;border-bottom:1px solid #E6E0D6"><summary style="cursor:pointer;font-weight:500">Por qué lo hicimos</summary></details>
+</div>
+
+</div></div>
+</section>
+</main>
+<footer style="margin-top:96px;padding:28px max(24px,4vw);border-top:1px solid #E6E0D6;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap" class="meta"><span>© <span class="ph">[LLC]</span> · Galene acompaña, no diagnostica. Si algo te preocupa, habla con tu médica.</span><span>Privacidad · Términos · soporte@galenesleep.com</span></footer>
+</div></body></html>

@@ -38,7 +38,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Content",
     items: [
+      { label: "Posts", href: "/posts", icon: "layers" },
       { label: "Videos", href: "/videos", icon: "video" },
+      { label: "Comments", href: "/comments", icon: "users" },
       { label: "Pillars", href: "/pillars", icon: "layers" },
       { label: "Trigger tags", href: "/tags", icon: "tag" },
     ],

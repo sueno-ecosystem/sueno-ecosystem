@@ -13,7 +13,15 @@ export default function PrivacyPage() {
       </Link>
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">Privacy</h1>
       <p className="mt-4 leading-relaxed text-muted">
-        The 4am Journal stays on your phone. Journal entries are never sent to our servers or included in analytics.
+        The 4am Journal (Diario) stays strictly on your phone. Journal entries never leave your device and are never
+        sent to our servers or included in analytics.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Community comments</h2>
+      <p className="mt-2 leading-relaxed text-muted">
+        Comments you choose to post in Comunidad are visible to other active Galene members alongside your first name
+        only (never your email or account ID). Comments are never indexed by search engines and are not visible to
+        logged-out visitors. You can remove your own comments at any time.
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">Analytics</h2>
