@@ -72,7 +72,6 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Settings",
     items: [
       { label: "Team", href: "/settings/team", icon: "shield" },
-      { label: "Plans & Checkout", href: "/settings/plans", icon: "sliders", ownerOnly: true },
       { label: "Audit log", href: "/settings/audit", icon: "history" },
       { label: "Health", href: "/health", icon: "activity" },
     ],

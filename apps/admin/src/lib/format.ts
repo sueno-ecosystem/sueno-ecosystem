@@ -31,6 +31,18 @@ export function publicMediaUrl(key: string | null | undefined): string | null {
   return base ? `${base}/${key}` : null;
 }
 
+export function formatMinorCurrency(amount: number, currency: string): string {
+  const cur = currency.toLowerCase();
+  const major = amount / 100;
+  if (cur === "cop") {
+    return `COP $${Math.round(major).toLocaleString("en-US")}`;
+  }
+  return `$${major.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${cur.toUpperCase()}`;
+}
+
 export function safeCsvCell(value: unknown): string {
   const str = String(value ?? "");
   const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;

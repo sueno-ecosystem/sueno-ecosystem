@@ -20,6 +20,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role: string
@@ -43,6 +44,7 @@ export type Database = {
           row_id: string | null
           table_name: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
@@ -72,6 +74,7 @@ export type Database = {
           quantity: number
           sort: number
         }
+        ComputedFields: never
         Insert: {
           bundle_id: string
           product_id: string
@@ -107,6 +110,7 @@ export type Database = {
           tag_slug: string
           weight: number
         }
+        ComputedFields: never
         Insert: {
           bundle_id: string
           tag_slug: string
@@ -153,6 +157,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           claims_reviewed?: boolean
           created_at?: string
@@ -209,6 +214,7 @@ export type Database = {
           source: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bundle_id?: string | null
           created_at?: string
@@ -257,6 +263,7 @@ export type Database = {
           partner_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_base_url?: string | null
           affiliate_network?: string | null
@@ -301,6 +308,7 @@ export type Database = {
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -332,6 +340,7 @@ export type Database = {
           title_es: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           description_es?: string | null
@@ -356,29 +365,42 @@ export type Database = {
       }
       presales: {
         Row: {
+          access_until: string | null
           amount_cents: number
           claimed_at: string | null
           claimed_by: string | null
           created_at: string
+          disputed_at: string | null
           email: string
+          refunded_at: string | null
+          stripe_payment_intent_id: string | null
           stripe_session_id: string
           utm: Json | null
         }
+        ComputedFields: never
         Insert: {
+          access_until?: string | null
           amount_cents: number
           claimed_at?: string | null
           claimed_by?: string | null
           created_at?: string
+          disputed_at?: string | null
           email: string
+          refunded_at?: string | null
+          stripe_payment_intent_id?: string | null
           stripe_session_id: string
           utm?: Json | null
         }
         Update: {
+          access_until?: string | null
           amount_cents?: number
           claimed_at?: string | null
           claimed_by?: string | null
           created_at?: string
+          disputed_at?: string | null
           email?: string
+          refunded_at?: string | null
+          stripe_payment_intent_id?: string | null
           stripe_session_id?: string
           utm?: Json | null
         }
@@ -404,6 +426,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           claims_reviewed?: boolean
           created_at?: string
@@ -468,6 +491,7 @@ export type Database = {
           tags_sync_consent_at: string | null
           timezone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -493,6 +517,7 @@ export type Database = {
           score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bundle_id: string
           computed_at?: string
@@ -515,6 +540,236 @@ export type Database = {
           },
         ]
       }
+      store_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          disputed_at: string | null
+          email: string
+          id: string
+          livemode: boolean
+          needs_manual_review: boolean
+          ph_distinct_id: string | null
+          price_id: string | null
+          product_id: string | null
+          quantity: number
+          refunded_at: string | null
+          review_reason: string | null
+          shipping: Json | null
+          status: string
+          stripe_checkout_session_id: string
+          stripe_payment_intent_id: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          disputed_at?: string | null
+          email: string
+          id?: string
+          livemode?: boolean
+          needs_manual_review?: boolean
+          ph_distinct_id?: string | null
+          price_id?: string | null
+          product_id?: string | null
+          quantity?: number
+          refunded_at?: string | null
+          review_reason?: string | null
+          shipping?: Json | null
+          status: string
+          stripe_checkout_session_id: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          disputed_at?: string | null
+          email?: string
+          id?: string
+          livemode?: boolean
+          needs_manual_review?: boolean
+          ph_distinct_id?: string | null
+          price_id?: string | null
+          product_id?: string | null
+          quantity?: number
+          refunded_at?: string | null
+          review_reason?: string | null
+          shipping?: Json | null
+          status?: string
+          stripe_checkout_session_id?: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_price_id_fkey"
+            columns: ["price_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_prices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_images: {
+        Row: {
+          alt: string
+          created_at: string
+          id: string
+          product_id: string
+          r2_key: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          alt?: string
+          created_at?: string
+          id?: string
+          product_id: string
+          r2_key: string
+          sort?: number
+        }
+        Update: {
+          alt?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          r2_key?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_prices: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          interval: string | null
+          livemode: boolean
+          product_id: string
+          stripe_price_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          currency: string
+          id?: string
+          interval?: string | null
+          livemode?: boolean
+          product_id: string
+          stripe_price_id: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          interval?: string | null
+          livemode?: boolean
+          product_id?: string
+          stripe_price_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_products: {
+        Row: {
+          access_months: number | null
+          created_at: string
+          description: string | null
+          id: string
+          livemode: boolean
+          name: string
+          requires_shipping: boolean
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          sort: number
+          status: string
+          stock: number | null
+          stripe_product_id: string | null
+          type: string
+          updated_at: string
+          updated_by: string | null
+          weight_grams: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_months?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          livemode?: boolean
+          name: string
+          requires_shipping?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          sort?: number
+          status?: string
+          stock?: number | null
+          stripe_product_id?: string | null
+          type: string
+          updated_at?: string
+          updated_by?: string | null
+          weight_grams?: number | null
+        }
+        Update: {
+          access_months?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          livemode?: boolean
+          name?: string
+          requires_shipping?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          sort?: number
+          status?: string
+          stock?: number | null
+          stripe_product_id?: string | null
+          type?: string
+          updated_at?: string
+          updated_by?: string | null
+          weight_grams?: number | null
+        }
+        Relationships: []
+      }
       stripe_events: {
         Row: {
           id: string
@@ -522,6 +777,7 @@ export type Database = {
           received_at: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           processed_at?: string | null
@@ -548,6 +804,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           current_period_end?: string | null
@@ -580,6 +837,7 @@ export type Database = {
           tag_slug: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -613,6 +871,7 @@ export type Database = {
           slug: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           label: string
@@ -644,6 +903,7 @@ export type Database = {
           tag_slug: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           tag_slug: string
           video_id: string
@@ -694,6 +954,7 @@ export type Database = {
           updated_at: string
           video_key: string | null
         }
+        ComputedFields: never
         Insert: {
           access?: string
           captions_es_key?: string | null
@@ -759,6 +1020,7 @@ export type Database = {
           id: string
           utm: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -778,14 +1040,39 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_role: { Args: never; Returns: string }
+      admin_role: { Args: Record<PropertyKey, never>; Returns: string }
       approve_video: { Args: { p_video: string }; Returns: undefined }
-      can_edit: { Args: never; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
-      is_member: { Args: never; Returns: boolean }
+      auth_user_exists: { Args: { p_user_id: string }; Returns: boolean }
+      can_edit: { Args: Record<PropertyKey, never>; Returns: boolean }
+      decrement_store_product_stock: {
+        Args: { p_product_id: string; p_quantity?: number }
+        Returns: string
+      }
+      is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      log_admin_audit: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_new_data?: Json
+          p_old_data?: Json
+          p_row_id: string
+          p_table_name: string
+        }
+        Returns: undefined
+      }
+      log_stripe_product_audit: {
+        Args: { p_new: Json; p_old: Json; p_row_id: string }
+        Returns: undefined
+      }
       recompute_recommendations: {
         Args: { p_user: string }
         Returns: undefined
+      }
+      set_presale_access_until: {
+        Args: { p_session_ids: string[]; p_until: string }
+        Returns: number
       }
     }
     Enums: {

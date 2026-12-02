@@ -4,6 +4,7 @@ export type MediaKind =
   | "captions_en"
   | "captions_es"
   | "product"
+  | "store_product_image"
   | "bundle"
   | "partner";
 
@@ -75,6 +76,8 @@ export function buildMediaKey(kind: MediaKind, entityId: string, contentType: st
       return `captions/${entityId}.es.vtt`;
     case "product":
       return `products/${entityId}.${extForImage(contentType)}`;
+    case "store_product_image":
+      return `products/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
     case "bundle":
       return `bundles/${entityId}.${extForImage(contentType)}`;
     case "partner":

@@ -296,11 +296,12 @@ returns void language plpgsql security definer as $$ ... $$; -- mutable search_p
 ```
 
 ### 4.4 `service_role` allowlist
-`SUPABASE_SERVICE_ROLE_KEY` may **only** be used in server code that strictly requires bypassing RLS:
+`SUPABASE_SERVICE_ROLE_KEY` may **only** be used in server code that strictly requires bypassing RLS (and in Next.js apps, only in modules guarded by `import "server-only"`):
 - `apps/web/src/app/api/waitlist/route.ts` — public waitlist upsert (table has no public RLS policies).
-- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, and `subscriptions`.
+- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, `subscriptions`, `store_products`, `store_product_prices`, and `store_orders`.
+- `apps/admin/src/lib/supabase/service.ts` — server-only helper (`import "server-only"`) used exclusively by the admin store-product & refund server routes (`apps/admin/src/app/api/store-products/**`, `apps/admin/src/app/api/store-orders/**`) **after** verifying `supabase.auth.getUser()` and `public.admins` role (`owner`/`editor` for products/images, `owner` only for price changes and refunds).
 
-Never use `service_role` in `apps/admin`, `apps/mobile`, or any client-side code.
+Never use `service_role` in `apps/mobile`, general `apps/admin` pages/components, or any client-side code.
 
 ### 4.5 Private storage for paid content
 Paid content never lives in a bucket with a public domain. Store paid (`members`) videos in a separate private R2 bucket (`galene-members`, with no custom domain and `r2.dev` disabled) and serve them only via short-lived presigned GET URLs issued after verifying `public.is_active_member()` on the server.
@@ -314,7 +315,7 @@ Price, currency, and product **always** come from the database or server config.
 
 ```ts
 // Correct
-const priceId = process.env.STRIPE_PRICE_PRESALE; // or DB lookup by plan slug
+const priceId = dbPrice.stripe_price_id; // resolved from store_product_prices on server
 const session = await stripe.checkout.sessions.create({
   mode: "payment",
   line_items: [{ price: priceId, quantity: 1 }],

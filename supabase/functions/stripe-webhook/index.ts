@@ -1,7 +1,19 @@
 import Stripe from "npm:stripe@17";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "ph_distinct_id", "distinct_id"] as const;
+const UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "ph_distinct_id",
+  "distinct_id",
+] as const;
+
+const ALLOWED_CURRENCIES = new Set(["usd", "cop"]);
+const ALLOWED_INTERVALS = new Set(["month", "year"]);
+const ALLOWED_TYPES = new Set(["access", "physical", "subscription"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function pickUtm(meta: Stripe.Metadata | null | undefined): Record<string, string> {
   const out: Record<string, string> = {};
@@ -11,6 +23,18 @@ function pickUtm(meta: Stripe.Metadata | null | undefined): Record<string, strin
     if (typeof v === "string" && v.length > 0) out[k] = v.slice(0, 128);
   }
   return out;
+}
+
+function slugifyFallback(name: string, stripeId: string): string {
+  const base = name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  const suffix = stripeId.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(-6) || "item";
+  return base ? `${base}-${suffix}` : `product-${suffix}`;
 }
 
 async function capturePostHog(
@@ -24,7 +48,7 @@ async function capturePostHog(
 
   const safe: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(properties)) {
-    if (k === "email" || k === "name") continue;
+    if (k === "email" || k === "name" || k === "shipping") continue;
     safe[k] = v;
   }
 
@@ -39,9 +63,141 @@ async function capturePostHog(
         properties: safe,
       }),
     });
-  } catch (err) {
-    console.error("[stripe-webhook] posthog error", err);
+  } catch {
+    console.error(JSON.stringify({ event: "webhook_posthog_error" }));
   }
+}
+
+async function syncStripeProduct(
+  supabase: SupabaseClient,
+  product: Stripe.Product
+): Promise<void> {
+  const isManaged = product.metadata?.galene_managed === "true";
+
+  const { data: byStripeId } = await supabase
+    .from("store_products")
+    .select("id, status, stripe_product_id")
+    .eq("stripe_product_id", product.id)
+    .maybeSingle();
+
+  let existing = byStripeId;
+  if (!existing && isManaged && product.metadata?.galene_product_id && UUID_RE.test(product.metadata.galene_product_id)) {
+    const { data: byId } = await supabase
+      .from("store_products")
+      .select("id, status, stripe_product_id")
+      .eq("id", product.metadata.galene_product_id)
+      .maybeSingle();
+    existing = byId;
+  }
+
+  if (!existing && !isManaged) {
+    return;
+  }
+
+  const cleanName = (product.name || "Untitled product").trim().slice(0, 200);
+  const cleanDescription =
+    typeof product.description === "string" && product.description.trim().length > 0
+      ? product.description.trim().slice(0, 4000)
+      : null;
+
+  if (existing) {
+    const nextStatus = product.active
+      ? "active"
+      : existing.status === "active"
+        ? "archived"
+        : existing.status;
+
+    const { error } = await supabase
+      .from("store_products")
+      .update({
+        name: cleanName,
+        description: cleanDescription,
+        status: nextStatus,
+        stripe_product_id: product.id,
+        livemode: Boolean(product.livemode),
+      })
+      .eq("id", existing.id);
+
+    if (error) throw error;
+    return;
+  }
+
+  // Managed product not yet in Supabase (e.g. out-of-order webhook delivery)
+  const rawSlug = product.metadata?.galene_slug?.trim().toLowerCase() ?? "";
+  const slug =
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawSlug) && rawSlug.length <= 120
+      ? rawSlug
+      : slugifyFallback(cleanName, product.id);
+  const rawType = product.metadata?.galene_type ?? "access";
+  const type = ALLOWED_TYPES.has(rawType) ? rawType : "access";
+
+  const { error } = await supabase.from("store_products").upsert(
+    {
+      slug,
+      name: cleanName,
+      description: cleanDescription,
+      type,
+      status: product.active ? "active" : "draft",
+      requires_shipping: type === "physical",
+      stripe_product_id: product.id,
+      livemode: Boolean(product.livemode),
+    },
+    { onConflict: "stripe_product_id" }
+  );
+  if (error) throw error;
+}
+
+async function syncStripePrice(
+  supabase: SupabaseClient,
+  price: Stripe.Price
+): Promise<void> {
+  const stripeProductId =
+    typeof price.product === "string" ? price.product : price.product?.id ?? null;
+  if (!stripeProductId) return;
+
+  const { data: product } = await supabase
+    .from("store_products")
+    .select("id")
+    .eq("stripe_product_id", stripeProductId)
+    .maybeSingle();
+
+  // Ignore prices for products not managed in store_products.
+  if (!product) return;
+
+  const currency = price.currency.toLowerCase();
+  if (!ALLOWED_CURRENCIES.has(currency)) return;
+
+  const amount = price.unit_amount;
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) return;
+
+  const rawInterval = price.recurring?.interval ?? null;
+  const interval = rawInterval && ALLOWED_INTERVALS.has(rawInterval) ? rawInterval : null;
+
+  // Satisfy partial unique index (one active price per product + currency).
+  if (price.active) {
+    const { error: deactErr } = await supabase
+      .from("store_product_prices")
+      .update({ active: false })
+      .eq("product_id", product.id)
+      .eq("currency", currency)
+      .eq("active", true)
+      .neq("stripe_price_id", price.id);
+    if (deactErr) throw deactErr;
+  }
+
+  const { error } = await supabase.from("store_product_prices").upsert(
+    {
+      product_id: product.id,
+      stripe_price_id: price.id,
+      amount,
+      currency,
+      interval,
+      active: price.active,
+      livemode: Boolean(price.livemode),
+    },
+    { onConflict: "stripe_price_id" }
+  );
+  if (error) throw error;
 }
 
 async function upsertSubscriptionFromStripe(
@@ -92,56 +248,206 @@ async function upsertSubscriptionFromStripe(
   if (error) throw error;
 }
 
+async function tryRecordStoreOrder(
+  stripe: Stripe,
+  supabase: SupabaseClient,
+  session: Stripe.Checkout.Session
+): Promise<boolean> {
+  const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
+  const firstItem = lineItems.data[0];
+  const stripePriceId = firstItem?.price?.id ?? null;
+  if (!stripePriceId) return false;
+
+  const { data: priceRow } = await supabase
+    .from("store_product_prices")
+    .select("id, product_id, amount, currency")
+    .eq("stripe_price_id", stripePriceId)
+    .maybeSingle();
+
+  if (!priceRow) return false;
+
+  if (session.payment_status !== "paid") {
+    console.info(
+      JSON.stringify({
+        event: "store_order_skipped_unpaid",
+        payment_status: session.payment_status,
+      })
+    );
+    return true;
+  }
+
+  // Idempotency check before decrementing physical stock.
+  const { data: existingOrder } = await supabase
+    .from("store_orders")
+    .select("id")
+    .eq("stripe_checkout_session_id", session.id)
+    .maybeSingle();
+
+  if (existingOrder) return true;
+
+  const { data: product } = await supabase
+    .from("store_products")
+    .select("id, type")
+    .eq("id", priceRow.product_id)
+    .maybeSingle();
+
+  const quantity = Math.min(20, Math.max(1, firstItem?.quantity ?? 1));
+  let needsManualReview = false;
+  let reviewReason: string | null = null;
+
+  if (product?.type === "physical") {
+    const { data: stockResult, error: stockErr } = await supabase.rpc(
+      "decrement_store_product_stock",
+      { p_product_id: product.id, p_quantity: quantity }
+    );
+    if (stockErr) {
+      needsManualReview = true;
+      reviewReason = "stock_decrement_error";
+      console.error(JSON.stringify({ event: "store_stock_decrement_error" }));
+    } else if (stockResult === "out_of_stock") {
+      needsManualReview = true;
+      reviewReason = "out_of_stock";
+      console.info(
+        JSON.stringify({ event: "store_order_out_of_stock_manual_review", quantity })
+      );
+    }
+  }
+
+  const email = (
+    session.customer_details?.email ??
+    session.customer_email ??
+    ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id ?? null;
+
+  let userId: string | null = null;
+  if (session.client_reference_id && UUID_RE.test(session.client_reference_id)) {
+    const { data: userExists } = await supabase.rpc("auth_user_exists", {
+      p_user_id: session.client_reference_id,
+    });
+    if (userExists === true) {
+      userId = session.client_reference_id;
+    }
+  }
+
+  const sessionCurrency = (session.currency ?? priceRow.currency).toLowerCase();
+  const currency = ALLOWED_CURRENCIES.has(sessionCurrency) ? sessionCurrency : priceRow.currency;
+  const amount = session.amount_total ?? Number(priceRow.amount) * quantity;
+
+  const sessionWithShipping = session as Stripe.Checkout.Session & {
+    collected_information?: { shipping_details?: Record<string, unknown> | null } | null;
+    shipping_details?: Record<string, unknown> | null;
+  };
+  const shipping =
+    sessionWithShipping.collected_information?.shipping_details ??
+    sessionWithShipping.shipping_details ??
+    null;
+
+  const phDistinctId =
+    (typeof session.metadata?.ph_distinct_id === "string" &&
+      session.metadata.ph_distinct_id.slice(0, 128)) ||
+    (typeof session.metadata?.distinct_id === "string" &&
+      session.metadata.distinct_id.slice(0, 128)) ||
+    null;
+
+  const { error: insertErr } = await supabase.from("store_orders").upsert(
+    {
+      product_id: priceRow.product_id,
+      price_id: priceRow.id,
+      stripe_checkout_session_id: session.id,
+      stripe_payment_intent_id: paymentIntentId,
+      user_id: userId,
+      email,
+      quantity,
+      amount,
+      currency,
+      status: "paid",
+      needs_manual_review: needsManualReview,
+      review_reason: reviewReason,
+      shipping,
+      ph_distinct_id: phDistinctId,
+      livemode: Boolean(session.livemode),
+    },
+    { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true }
+  );
+
+  if (insertErr) throw insertErr;
+
+  await capturePostHog(phDistinctId ?? session.id, "store_order_paid", {
+    product_id: priceRow.product_id,
+    amount,
+    currency,
+    quantity,
+    needs_manual_review: needsManualReview,
+    ...pickUtm(session.metadata),
+  });
+
+  return true;
+}
+
 async function handleCheckoutSessionPaid(
   stripe: Stripe,
   supabase: SupabaseClient,
   session: Stripe.Checkout.Session
 ): Promise<void> {
-  if (session.mode === "payment" && session.metadata?.kind === "presale") {
-    if (session.payment_status !== "paid") {
-      console.info(
-        JSON.stringify({
-          event: "presale_skipped_unpaid",
-          payment_status: session.payment_status,
-        })
+  if (session.mode === "payment") {
+    const handledAsStoreOrder = await tryRecordStoreOrder(stripe, supabase, session);
+    if (handledAsStoreOrder) return;
+
+    if (session.metadata?.kind === "presale") {
+      if (session.payment_status !== "paid") {
+        console.info(
+          JSON.stringify({
+            event: "presale_skipped_unpaid",
+            payment_status: session.payment_status,
+          })
+        );
+        return;
+      }
+
+      const email = (
+        session.customer_details?.email ??
+        session.customer_email ??
+        ""
+      )
+        .trim()
+        .toLowerCase();
+      const utm = pickUtm(session.metadata);
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id ?? null;
+
+      const { error } = await supabase.from("presales").upsert(
+        {
+          stripe_session_id: session.id,
+          email,
+          amount_cents: session.amount_total ?? 0,
+          utm,
+          stripe_payment_intent_id: paymentIntentId,
+        },
+        { onConflict: "stripe_session_id" }
       );
-      return;
-    }
+      if (error) throw error;
 
-    const email = (
-      session.customer_details?.email ??
-      session.customer_email ??
-      ""
-    )
-      .trim()
-      .toLowerCase();
-    const utm = pickUtm(session.metadata);
-    const paymentIntentId =
-      typeof session.payment_intent === "string"
-        ? session.payment_intent
-        : session.payment_intent?.id ?? null;
+      const phDistinctId =
+        (typeof session.metadata?.ph_distinct_id === "string" &&
+          session.metadata.ph_distinct_id) ||
+        (typeof session.metadata?.distinct_id === "string" &&
+          session.metadata.distinct_id) ||
+        session.id;
 
-    const { error } = await supabase.from("presales").upsert(
-      {
-        stripe_session_id: session.id,
-        email,
+      await capturePostHog(phDistinctId, "presale_paid", {
         amount_cents: session.amount_total ?? 0,
-        utm,
-        stripe_payment_intent_id: paymentIntentId,
-      },
-      { onConflict: "stripe_session_id" }
-    );
-    if (error) throw error;
-
-    const phDistinctId =
-      (typeof session.metadata?.ph_distinct_id === "string" && session.metadata.ph_distinct_id) ||
-      (typeof session.metadata?.distinct_id === "string" && session.metadata.distinct_id) ||
-      session.id;
-
-    await capturePostHog(phDistinctId, "presale_paid", {
-      amount_cents: session.amount_total ?? 0,
-      ...utm,
-    });
+        ...utm,
+      });
+    }
   } else if (session.mode === "subscription") {
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
       return;
@@ -172,7 +478,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
   if (!stripeKey || !webhookSecret || !supabaseUrl || !serviceKey) {
-    console.error("[stripe-webhook] missing required environment variables");
+    console.error(JSON.stringify({ event: "webhook_missing_env" }));
     return new Response("Server not configured", { status: 500 });
   }
 
@@ -200,7 +506,7 @@ Deno.serve(async (req: Request) => {
     return new Response("Invalid signature", { status: 400 });
   }
 
-  console.log(`[stripe-webhook] ${event.type} ${event.id}`);
+  console.info(JSON.stringify({ event: "stripe_webhook_received", type: event.type, id: event.id }));
 
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false },
@@ -215,12 +521,26 @@ Deno.serve(async (req: Request) => {
     if (insertErr.code === "23505") {
       return Response.json({ received: true, duplicate: true }, { status: 200 });
     }
-    console.error(`[stripe-webhook] stripe_events insert failed ${event.id}`);
+    console.error(JSON.stringify({ event: "stripe_events_insert_failed", id: event.id }));
     return new Response("Database error", { status: 500 });
   }
 
   try {
     switch (event.type) {
+      case "product.created":
+      case "product.updated": {
+        const product = event.data.object as Stripe.Product;
+        await syncStripeProduct(supabase, product);
+        break;
+      }
+
+      case "price.created":
+      case "price.updated": {
+        const price = event.data.object as Stripe.Price;
+        await syncStripePrice(supabase, price);
+        break;
+      }
+
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
@@ -273,25 +593,49 @@ Deno.serve(async (req: Request) => {
 
         if (piId) {
           const refundedAt = new Date().toISOString();
-          const { data: updated, error } = await supabase
+
+          // 1) Update store_orders
+          const { data: updatedOrders, error: orderErr } = await supabase
+            .from("store_orders")
+            .update({ status: "refunded", refunded_at: refundedAt })
+            .eq("stripe_payment_intent_id", piId)
+            .select("id");
+          if (orderErr) throw orderErr;
+
+          // 2) Update legacy presales
+          const { data: updatedPresales, error: presaleErr } = await supabase
             .from("presales")
             .update({ refunded_at: refundedAt })
             .eq("stripe_payment_intent_id", piId)
             .select("stripe_session_id");
-          if (error) throw error;
+          if (presaleErr) throw presaleErr;
 
-          if (!updated || updated.length === 0) {
+          // Fallback lookup by checkout session if neither matched by payment_intent_id
+          if (
+            (!updatedOrders || updatedOrders.length === 0) &&
+            (!updatedPresales || updatedPresales.length === 0)
+          ) {
             const sessions = await stripe.checkout.sessions.list({
               payment_intent: piId,
               limit: 1,
             });
             const sessionId = sessions.data[0]?.id;
             if (sessionId) {
-              const { error: fallbackErr } = await supabase
+              const { error: orderFbErr } = await supabase
+                .from("store_orders")
+                .update({
+                  status: "refunded",
+                  refunded_at: refundedAt,
+                  stripe_payment_intent_id: piId,
+                })
+                .eq("stripe_checkout_session_id", sessionId);
+              if (orderFbErr) throw orderFbErr;
+
+              const { error: presaleFbErr } = await supabase
                 .from("presales")
                 .update({ refunded_at: refundedAt, stripe_payment_intent_id: piId })
                 .eq("stripe_session_id", sessionId);
-              if (fallbackErr) throw fallbackErr;
+              if (presaleFbErr) throw presaleFbErr;
             }
           }
         }
@@ -320,11 +664,18 @@ Deno.serve(async (req: Request) => {
 
         if (piId) {
           const disputedAt = new Date().toISOString();
-          const { error } = await supabase
+          const { error: orderErr } = await supabase
+            .from("store_orders")
+            .update({ status: "disputed", disputed_at: disputedAt })
+            .eq("stripe_payment_intent_id", piId);
+          if (orderErr) throw orderErr;
+
+          const { error: presaleErr } = await supabase
             .from("presales")
             .update({ disputed_at: disputedAt })
             .eq("stripe_payment_intent_id", piId);
-          if (error) throw error;
+          if (presaleErr) throw presaleErr;
+
           console.info(JSON.stringify({ event: "charge_dispute_created", status: dispute.status }));
         }
         break;
@@ -338,11 +689,18 @@ Deno.serve(async (req: Request) => {
             : dispute.payment_intent?.id ?? null;
 
         if (piId && dispute.status === "won") {
-          const { error } = await supabase
+          const { error: orderErr } = await supabase
+            .from("store_orders")
+            .update({ status: "paid", disputed_at: null })
+            .eq("stripe_payment_intent_id", piId)
+            .is("refunded_at", null);
+          if (orderErr) throw orderErr;
+
+          const { error: presaleErr } = await supabase
             .from("presales")
             .update({ disputed_at: null })
             .eq("stripe_payment_intent_id", piId);
-          if (error) throw error;
+          if (presaleErr) throw presaleErr;
         }
         console.info(JSON.stringify({ event: "charge_dispute_closed", status: dispute.status }));
         break;
@@ -359,7 +717,14 @@ Deno.serve(async (req: Request) => {
 
     return Response.json({ received: true }, { status: 200 });
   } catch (err) {
-    console.error(`[stripe-webhook] failed ${event.type} ${event.id}`, err);
+    console.error(
+      JSON.stringify({
+        event: "stripe_webhook_failed",
+        type: event.type,
+        id: event.id,
+        error: err instanceof Error ? err.name : "unknown",
+      })
+    );
     return new Response("Processing failed", { status: 500 });
   }
 });

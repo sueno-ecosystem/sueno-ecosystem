@@ -13,6 +13,7 @@ const PresignBodySchema = z
       "captions_en",
       "captions_es",
       "product",
+      "store_product_image",
       "bundle",
       "partner",
     ]),
