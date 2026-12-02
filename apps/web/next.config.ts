@@ -7,6 +7,28 @@ const posthogAssetsHost = posthogHost.includes(".eu.")
 
 const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
+  async headers() {
+    const noStore = [{ key: "Cache-Control", value: "private, no-store" }];
+    return [
+      { source: "/claim", headers: noStore },
+      { source: "/account", headers: noStore },
+      { source: "/auth/:path*", headers: noStore },
+      { source: "/api/auth/:path*", headers: noStore },
+      { source: "/api/claim", headers: noStore },
+      { source: "/api/account/:path*", headers: noStore },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

@@ -89,7 +89,7 @@ function extForImage(contentType: string): string {
 }
 
 export function getPublicBucket(): string | undefined {
-  return process.env.R2_BUCKET_PUBLIC || process.env.R2_BUCKET;
+  return process.env.R2_BUCKET_PUBLIC;
 }
 
 export function getMembersBucket(): string | undefined {

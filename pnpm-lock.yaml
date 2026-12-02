@@ -151,6 +151,9 @@ importers:
       '@galene/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@supabase/ssr':
+        specifier: ^0.8.0
+        version: 0.8.0(@supabase/supabase-js@2.119.2)
       '@supabase/supabase-js':
         specifier: ^2.119.2
         version: 2.119.2

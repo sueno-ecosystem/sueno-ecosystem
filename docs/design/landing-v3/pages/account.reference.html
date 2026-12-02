@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Galene — Mi cuenta (/account)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, adult — "acompaña, no diagnostica". No exclamation marks.
+   IDEA: the pages after the landing keep the same night: Noche grounds, Marfil type, two white lines, the gold bridge.
+   COLOUR: Marfil #F6F1E9 60% · Noche #1F2340 25% · Bruma #C9CFD6 / Marea #5A6B7E 5% each · Luna #B8893E accent only.
+   TYPE: Cormorant Garamond 500 for headlines (sentence case, ≥24px), Inter 400/500 for body, labels in spaced caps. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0}
+.pg{font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6;color:#1F2340;background:#F6F1E9;min-height:100%}
+.pg a{color:inherit}
+.serif{font-family:'Cormorant Garamond',serif;font-weight:500}
+.cap{font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.night{background:#1F2340;color:#F6F1E9}
+.top{display:flex;justify-content:space-between;align-items:center;padding:26px max(24px,4vw)}
+.mark{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px;letter-spacing:.38em;text-decoration:none}
+.top nav{display:flex;gap:22px;align-items:center;font-size:13px}
+.top nav a{text-decoration:none;opacity:.8}
+.btn-night,.btn-day{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 26px;border-radius:999px;font:inherit;font-size:14px;font-weight:500;letter-spacing:.01em;text-decoration:none;cursor:pointer;
+ background-image:linear-gradient(#B8893E,#B8893E);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),border-color .9s,box-shadow .9s}
+.pg .btn-night{background-color:transparent;border:1.5px solid #B8893E;color:#F6F1E9}
+.pg .btn-day{background-color:#1F2340;border:1.5px solid #1F2340;color:#F6F1E9}
+.btn-night:hover,.btn-night:focus-visible,.btn-day:hover,.btn-day:focus-visible,.btn-night:active,.btn-day:active{background-size:100% 100%;border-color:#B8893E;box-shadow:0 0 18px rgba(184,137,62,.25)}
+.btn-night:focus-visible,.btn-day:focus-visible{outline:2px solid #B8893E;outline-offset:3px}
+.link{background:none;border:0;padding:0;font:inherit;font-size:14px;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.field{display:block;margin-top:28px}
+.field span{display:block;font-size:13px;color:#5A6B7E;margin-bottom:8px}
+.field input{width:100%;height:52px;padding:0 18px;border-radius:14px;border:1px solid #C9CFD6;background:#fff;font:inherit;font-size:16px;color:#1F2340}
+.field input:focus{outline:2px solid #B8893E;outline-offset:1px;border-color:#B8893E}
+.turn{display:flex;align-items:center;gap:12px;margin-top:16px;height:64px;padding:0 16px;border:1px solid #C9CFD6;border-radius:10px;background:#fff;font-size:13px;color:#5A6B7E;max-width:300px}
+.turn i{width:22px;height:22px;border-radius:6px;border:2px solid #5A6B7E}
+.fine{font-size:13px;color:#5A6B7E}
+.card{background:#fff;border:1px solid #E6E0D6;border-radius:24px;padding:28px}
+.chip{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px}
+.ph{background:#EFE9DE;border-radius:6px;padding:0 6px;color:#5A6B7E}
+.lines{position:relative;height:2px;margin:0 auto}
+.lines i{position:absolute;top:0;height:2px;background:linear-gradient(90deg,rgba(246,241,233,0),#F6F1E9 40%)}
+.lines i+i{background:linear-gradient(90deg,#F6F1E9 60%,rgba(246,241,233,0))}
+.ringimg{display:block;width:100%;height:auto}
+@media (max-width:800px){.split{grid-template-columns:1fr!important}.hide-sm{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+<div class="pg" style="min-height:1320px">
+<header class="top"><a class="mark" href="#">GALENE</a><nav aria-label="Principal"><a href="#">ES · EN</a><a href="#">Mi cuenta</a></nav></header>
+<div class="split" style="display:grid; grid-template-columns:240px 1fr; gap:56px; max-width:1180px; margin:0 auto; padding:32px max(24px,4vw) 96px">
+<nav class="hide-sm" aria-label="Mi cuenta" style="position:sticky; top:24px; align-self:start; display:flex; flex-direction:column; gap:14px; font-size:15px">
+  <a href="#m" style="text-decoration:none; font-weight:500">Membresía</a>
+  <a href="#d" style="text-decoration:none; color:#5A6B7E">Mis datos</a>
+  <a href="#p" style="text-decoration:none; color:#5A6B7E">Privacidad</a>
+  <a href="#" style="text-decoration:none; color:#5A6B7E; margin-top:18px">Cerrar sesión</a>
+</nav>
+<main>
+<h1 class="serif" style="margin:0; font-size:clamp(40px,4.6vw,60px); line-height:1.04">Hola, <span class="ph">[Nombre]</span>.</h1>
+<section id="m" class="night" style="position:relative; overflow:hidden; margin-top:36px; border-radius:28px; padding:36px 40px 40px">
+  <div class="split" style="display:grid; grid-template-columns:1fr 260px; gap:24px; align-items:center">
+    <div>
+      <p class="cap" style="margin:0; color:#C9CFD6">Tu membresía</p>
+      <h2 class="serif" style="margin:10px 0 0; font-size:42px; line-height:1.05">Fundadora</h2>
+      <p style="margin:12px 0 0; color:#C9CFD6">Tu acceso empieza el día del lanzamiento y dura <span class="ph">[N] meses</span>. Te avisaremos por correo.</p>
+      <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:26px"><a class="btn-night" href="#">Descargar en App Store</a><a class="btn-night" href="#">Descargar en Google Play</a></div>
+    </div>
+    <div class="hide-sm"><div aria-hidden="true" style="position:relative; width:240px; max-width:100%; margin:0 auto"><img class="ringimg" alt="" src="../galene-ring.webp"><div style="position:absolute; left:-60%; right:84.4%; bottom:12.3%; height:2px; background:linear-gradient(90deg,rgba(246,241,233,0),#F6F1E9 60%,#e9cd92)"></div><div style="position:absolute; left:84.2%; right:-60%; bottom:12.3%; height:2px; background:linear-gradient(90deg,#e9cd92,#F6F1E9 40%,rgba(246,241,233,0))"></div></div></div>
+  </div>
+</section>
+<section class="card" style="margin-top:20px">
+  <div style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center">
+    <div><h2 class="serif" style="margin:0; font-size:28px">Pagos y recibos</h2><p style="margin:6px 0 0; font-size:15px; color:#5A6B7E">Tus pagos los gestiona Stripe. Ahí ves recibos, cambias tu tarjeta o cancelas.</p></div>
+    <a class="btn-day" href="#">Gestionar pagos</a>
+  </div>
+</section>
+<section id="d" class="card" style="margin-top:20px">
+  <h2 class="serif" style="margin:0; font-size:28px">Mis datos</h2>
+  <dl style="display:grid; grid-template-columns:180px 1fr; gap:18px 24px; margin:22px 0 0; font-size:15px; align-items:center">
+    <dt style="color:#5A6B7E">Correo</dt><dd style="margin:0"><span class="ph">ana@correo.com</span></dd>
+    <dt style="color:#5A6B7E">País</dt><dd style="margin:0">Estados Unidos <span class="fine">· define precios y medios de pago</span></dd>
+    <dt style="color:#5A6B7E">Idioma</dt><dd style="margin:0; display:flex; gap:8px"><button type="button" style="{{esStyle}}" onClick="{{es}}">Español</button><button type="button" style="{{enStyle}}" onClick="{{en}}">English</button></dd>
+    <dt style="color:#5A6B7E">Correos de Galene</dt><dd style="margin:0; display:flex; gap:12px; align-items:center"><button type="button" role="switch" aria-checked="{{consentPressed}}" aria-label="Recibir correos de Galene" style="{{track}}" onClick="{{toggle}}"><span style="{{knob}}"></span></button><span>{{consentLabel}}</span></dd>
+  </dl>
+</section>
+<section id="p" class="card" style="margin-top:20px">
+  <h2 class="serif" style="margin:0; font-size:28px">Privacidad</h2>
+  <p style="margin:10px 0 0; font-size:15px; color:#5A6B7E; max-width:640px">Tu Diario de las 4am vive solo en tu teléfono. No lo guardamos ni podemos leerlo.</p>
+  <div style="display:flex; gap:22px; flex-wrap:wrap; align-items:center; margin-top:22px">
+    <button type="button" class="link">Descargar mis datos</button>
+    <sc-if value="{{noConfirm}}" hint-placeholder-val="{{ true }}"><button type="button" class="link" style="color:#8a3a2a" onClick="{{askDelete}}">Eliminar mi cuenta</button></sc-if>
+  </div>
+  <sc-if value="{{confirm}}" hint-placeholder-val="{{ false }}">
+  <div style="margin-top:20px; padding:20px 22px; border-radius:16px; background:#F6F1E9; border:1px solid #E6E0D6">
+    <p style="margin:0; font-size:15px">Se borrarán tu cuenta y tus datos. Tus recibos se conservan de forma anónima por obligación contable. Esto no se puede deshacer.</p>
+    <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin-top:16px"><button type="button" class="btn-day" style="background-color:#8a3a2a; border-color:#8a3a2a">Eliminar definitivamente</button><button type="button" class="link" onClick="{{cancel}}">Cancelar</button></div>
+  </div>
+  </sc-if>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1320}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'es', consent: true, confirm: false };
+    this.es = () => this.setState({ lang: 'es' }); this.en = () => this.setState({ lang: 'en' });
+    this.toggle = () => this.setState({ consent: !this.state.consent });
+    this.askDelete = () => this.setState({ confirm: true }); this.cancel = () => this.setState({ confirm: false }); }
+  renderVals() {
+    const on = 'padding:8px 16px; border-radius:999px; border:1px solid #1F2340; background:#1F2340; color:#F6F1E9; font:inherit; font-size:13px; cursor:pointer';
+    const off = 'padding:8px 16px; border-radius:999px; border:1px solid #C9CFD6; background:transparent; color:#1F2340; font:inherit; font-size:13px; cursor:pointer';
+    return { esStyle: this.state.lang === 'es' ? on : off, enStyle: this.state.lang === 'en' ? on : off, es: this.es, en: this.en,
+      consentLabel: this.state.consent ? 'Sí' : 'No', consentPressed: this.state.consent ? 'true' : 'false',
+      knob: 'position:absolute; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .3s; left:' + (this.state.consent ? '23px' : '3px'),
+      track: 'position:relative; width:48px; height:28px; border-radius:999px; border:0; cursor:pointer; background:' + (this.state.consent ? '#1F2340' : '#C9CFD6'),
+      toggle: this.toggle, askDelete: this.askDelete, cancel: this.cancel, confirm: this.state.confirm, noConfirm: !this.state.confirm };
+  }
+}
+</script>
+</body>
+</html>

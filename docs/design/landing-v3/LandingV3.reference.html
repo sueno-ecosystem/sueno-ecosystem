@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Galene — Landing v3, editorial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F1E9}
+a{color:inherit}a:hover{opacity:.75}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+details[open] .plus{transform:rotate(45deg)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-family:Inter,sans-serif;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes drawO{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes breathe{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}
+@keyframes haloB{0%,100%{opacity:.22}40%{opacity:.62}}
+@keyframes fadein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sheen{0%{transform:translateX(-60%) rotate(18deg)}100%{transform:translateX(160%) rotate(18deg)}}
+@keyframes uncover{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.dl{transform-origin:left;animation:drawO 1.6s cubic-bezier(.3,.6,.2,1) .2s both}
+.dr{transform-origin:right;animation:drawO 1.6s cubic-bezier(.3,.6,.2,1) .2s both}
+.dc{transform-origin:center;animation:drawO 1.8s cubic-bezier(.3,.6,.2,1) .5s both}
+.moon{animation:rise 2.6s cubic-bezier(.2,.7,.2,1) 1.4s both}
+.breathe{animation:breathe 10s ease-in-out 4s infinite}
+.halo{animation:haloB 10s ease-in-out 4s infinite;opacity:.22}
+.swell{animation:drift 80s linear infinite}
+.textin{animation:fadein 1.8s ease-out 2.6s both}
+.silk{animation:sheen 9s ease-in-out infinite}
+.cover{transform-origin:right}.on .cover{animation:uncover 7s cubic-bezier(.5,0,.3,1) .2s both}
+.gen{opacity:0}.on .gen{animation:fadein 1.6s ease-out both}
+.lin{transform:scaleX(0);transform-origin:left}.on .lin{animation:drawO 4.2s cubic-bezier(.4,.1,.2,1) .3s both}
+@media (prefers-reduced-motion:reduce){.dl,.dr,.dc,.moon,.breathe,.halo,.swell,.textin,.silk,.on .cover,.on .gen,.on .lin{animation:none}.gen{opacity:1}.lin{transform:none}.cover{display:none}}
+@keyframes restless{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:.18}50%{opacity:.6}100%{transform:translate(calc(var(--dx) * -0.5),calc(var(--dy) * 0.6)) rotate(calc(var(--r) * -1));opacity:.25}}
+@keyframes gather{from{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:.3}to{transform:none;opacity:.85}}
+@keyframes bridge{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes haloIn{from{opacity:0}to{opacity:.22}}
+@keyframes cap{0%{opacity:0;transform:translateY(8px)}18%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
+.seg{opacity:.85}
+.bridge path{stroke-dasharray:1;stroke-dashoffset:1;animation:bridge 2.4s cubic-bezier(.45,.05,.2,1) 2.4s both}
+.halo{opacity:0;animation:haloIn 2s ease-out 3.7s both,haloB 10s ease-in-out 5.7s infinite}
+.breathe{animation:none}
+@keyframes flick{0%,100%{transform:scale(1,1);opacity:.95}30%{transform:scale(1.06,.9);opacity:.8}55%{transform:scale(.95,1.12);opacity:1}80%{transform:scale(1.03,.96);opacity:.85}}.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 3.4s ease-in-out infinite}.fR{animation-duration:4.1s;animation-delay:-1.3s}@keyframes jIn{from{opacity:0}to{opacity:1}}.joints{opacity:0;animation:jIn 1.8s ease-out 3.7s both}.ringIn{opacity:0;animation:haloIn 1.6s ease-out 3.7s both}.archDraw{stroke-dasharray:1;stroke-dashoffset:1;animation:bridge 2.4s cubic-bezier(.45,.05,.2,1) 2.4s both}.sea-rib{transform-box:fill-box;transform-origin:center;animation:drawO 2.2s cubic-bezier(.3,.6,.2,1) 3.9s both}.sea-line{transform-origin:center;animation:drawO 2.2s cubic-bezier(.3,.6,.2,1) 2.8s both}
+.swells{animation:fadein 2.4s ease-out 4.3s both}
+.cap{opacity:0}.cap1{animation:cap 2.8s ease-out .2s both}.cap2{animation:cap 3.2s ease-out 2.8s both}
+@keyframes textUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}.herotext h1{animation:textUp 1.6s cubic-bezier(.2,.7,.2,1) 3.9s both}.sub1,.sub2{display:none}.sub{opacity:0}.sub3{animation:fadein 1.4s ease-out 4.7s both}
+@media (prefers-reduced-motion:reduce){.seg{animation:none;opacity:.85}.bridge path{animation:none;stroke-dashoffset:0}.halo,.sea-line,.swells,.herotext{animation:none;opacity:1}.halo{opacity:.3}.flows,.traveler{display:none}.ringHD{animation:none;clip-path:none}.introReveal{animation:none;stroke-dashoffset:0}.herohead,.herotext h1{animation:none;opacity:1}.archDraw,.sea-rib,.joints,.flame{animation:none;opacity:1;stroke-dashoffset:0}.cap{display:none}.sub1,.sub2{display:none}.sub3{opacity:1;animation:none}}
+.lb{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.45,.05,.2,1)}.bridged .lb{stroke-dashoffset:0}.lg{fill:none;stroke:#B8893E;stroke-width:8;opacity:0;transition:opacity 1.6s ease-out}.bridged .lg{opacity:.45}.lifeYes{opacity:0;transition:opacity 1.2s ease-out 2.6s}.lifeNo{transition:opacity .8s ease-out}.bridged .lifeNo{opacity:0;transition-delay:0s}.bridged .lifeYes{opacity:1}.life-still .lifeYes,.life-still .lifeNo{transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.lb,.lg,.lifeYes,.lifeNo{transition:none!important}}
+.rroot>section,.rroot>footer{position:relative;z-index:1}
+@keyframes introDraw{to{stroke-dashoffset:0}}@keyframes introLight{to{stroke-dashoffset:-.95}}@keyframes tFade{to{opacity:0}}@keyframes fadeDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}.introReveal{stroke-dasharray:1;stroke-dashoffset:1;animation:introDraw 3.4s cubic-bezier(.55,.06,.42,.96) .5s both}.tLight{stroke-dasharray:.05 2;stroke-dashoffset:.05;animation:introLight 3.4s cubic-bezier(.55,.06,.42,.96) .5s both}.traveler{animation:tFade .9s ease-out 3.7s both}.herohead{animation:fadeDown 1.2s ease-out 5.2s both}
+@keyframes ringWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}.ringHD{clip-path:inset(0 100% 0 0);animation:ringWipe .55s linear 1.93s both}
+/* HERO B */
+/* Footer */
+.ft-grid{display:grid;grid-template-columns:1.3fr 1fr 1.3fr 1.2fr;gap:40px}
+.ft-grid nav{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.ft-grid nav a{color:#C9CFD6;text-decoration:none}.ft-grid nav a:hover{color:#F6F1E9}
+.ft-h{margin:0 0 14px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#5A6B7E}
+.ft-chan{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid transparent;text-decoration:none;color:#C9CFD6;font-size:14px;background-image:linear-gradient(rgba(184,137,62,.16),rgba(184,137,62,.16));background-repeat:no-repeat;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),border-color .9s}
+.ft-chan:hover,.ft-chan:focus-visible{background-size:100% 100%;border-color:#B8893E}
+.ft-logo{flex:none;width:36px;height:36px;border-radius:50%;border:1px dashed #5A6B7E}
+@media (max-width:900px){.ft-grid{grid-template-columns:1fr 1fr}}@media (max-width:560px){.ft-grid{grid-template-columns:1fr}}
+/* Gold light crossing the edges of the arch: glowing head + fading trail, driven by the arc loop. */
+@media (prefers-reduced-motion:reduce){[data-edge]{display:none}}
+/* The sea line draws left→right with a gold spark at its tip; below it, a plain of straight lines in perspective: thousands of nights to the horizon. */
+.hb-spark{position:absolute;top:82.8409%;left:calc(var(--f) * 100%);width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(closest-side,#fff8e6 0%,rgba(242,224,179,.95) 22%,rgba(184,137,62,.55) 50%,transparent 100%);filter:blur(.6px);opacity:calc(min(1, var(--f) * 8) * (1 - var(--f) * var(--f) * var(--f) * var(--f)));pointer-events:none}
+.hb-spark::after{content:"";position:absolute;right:50%;top:50%;width:140px;height:3px;margin-top:-1.5px;background:linear-gradient(90deg,transparent,rgba(233,205,146,.85));filter:blur(1px)}
+.hb-plain{position:absolute;inset:0;pointer-events:none}
+.hb-night{position:absolute;left:0;right:0;background:linear-gradient(90deg,rgba(201,207,214,.4),rgba(246,241,233,.9) 50%,rgba(201,207,214,.4));--rv:min(1, max(0, var(--n) * 17 - var(--i)));opacity:calc(var(--o) * var(--rv));clip-path:inset(0 calc((1 - var(--rv)) * 100%) 0 0)}
+/* Button on Marfil: Noche fill, Marfil text; on hover Luna sweeps in from left to right, text stays Marfil. */
+.btn-day{display:block;box-sizing:border-box;border:1.5px solid #1F2340;border-radius:999px;color:#F6F1E9;text-decoration:none;font-weight:500;background-color:#1F2340;background-image:linear-gradient(#B8893E,#B8893E);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),border-color .9s}
+.btn-day:hover,.btn-day:focus-visible{background-size:100% 100%;border-color:#B8893E;color:#F6F1E9;opacity:1}
+/* Buttons on Noche: no fill, Marfil text, Luna border; on hover Luna fills in slowly from left to right and the text stays Marfil. */
+.btn-night{display:inline-block;box-sizing:border-box;border:1.5px solid #B8893E;border-radius:999px;color:#F6F1E9;text-decoration:none;font-weight:500;letter-spacing:.01em;background-color:transparent;background-image:linear-gradient(#B8893E,#B8893E);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),box-shadow .9s}
+.btn-night:hover,.btn-night:focus-visible{background-size:100% 100%;color:#F6F1E9;box-shadow:0 0 18px rgba(184,137,62,.3);opacity:1}
+.btn-night:focus-visible{outline:2px solid #B8893E;outline-offset:3px}
+/* Hero controls stay hidden and unclickable until the animation reveals them. */
+.hb-pin header.hb-top a,.hb-pin .hb-cta{visibility:hidden;pointer-events:none}
+.hb-pin.hb-shown header.hb-top a,.hb-pin.hb-shown .hb-cta{visibility:visible}
+.hb-pin.hb-live header.hb-top a,.hb-pin.hb-live .hb-cta{pointer-events:auto}
+
+
+
+.hb-hs{--k:0;--t:0;--m:0;--r:0;--rl:0;--f:0;--n:0;position:relative;background:#1F2340;color:#F6F1E9;font-family:Inter,system-ui,sans-serif}
+.hb-pin{position:relative;height:880px;overflow:hidden}
+.hb-box{position:absolute;left:50%;top:50%;width:max(100cqw,calc(100cqh * 1440 / 880));aspect-ratio:1440/880;transform:translate(-50%,-50%)}
+.hb-art{position:absolute;inset:0;container-type:size;pointer-events:none}
+.hb-ln{position:absolute;height:2px;margin-top:-1px;top:78.1818%;background:linear-gradient(90deg,rgba(246,241,233,.25),#F6F1E9 30%,#F6F1E9 70%,rgba(246,241,233,.35));overflow:hidden}
+.hb-ln::after{content:"";position:absolute;top:-6px;bottom:-6px;width:180px;left:-200px;background:linear-gradient(90deg,transparent,rgba(255,246,228,.95) 80%,rgba(233,205,146,1) 92%,transparent);filter:blur(1px);animation:hbStreak 5.5s cubic-bezier(.45,0,.55,1) infinite}
+.hb-lnL{left:-2.7778%;width:39.5270%;box-shadow:0 0 12px rgba(246,241,233,.25)}
+.hb-lnL::before{content:"";position:absolute;right:0;top:0;bottom:0;width:150px;background:linear-gradient(90deg,transparent,#d4a95c);opacity:var(--r)}
+.hb-lnR{left:63.2508%;width:39.5270%;clip-path:inset(0 calc((1 - var(--rl)) * 100%) 0 0);box-shadow:0 0 12px rgba(246,241,233,.25)}
+.hb-lnR::before{content:"";position:absolute;left:0;top:0;bottom:0;width:150px;background:linear-gradient(90deg,#d4a95c,transparent)}
+.hb-lnR::after{animation-delay:-2.7s;animation-name:hbStreakr}
+.hb-head{position:absolute;top:78.1818%;width:120px;height:18px;margin:-9px 0 0 -110px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,248,232,.95),rgba(233,205,146,.5) 50%,transparent);filter:blur(2px)}
+.hb-headR{left:calc(63.2508% + 39.5270% * var(--rl));opacity:calc(var(--rl) * (1 - var(--f)) * 1.6)}
+.hb-ring{position:absolute;left:30.6944%;top:45.7955%;width:38.6806%;height:auto;display:block;clip-path:inset(0 calc((1 - var(--r)) * 100%) 0 0)}
+.hb-headRing{position:absolute;top:50.3409%;height:30.1136%;width:60px;margin-left:-40px;left:calc(30.6944% + 38.6806% * var(--r));background:radial-gradient(closest-side,rgba(243,223,178,.45),rgba(184,137,62,.15) 60%,transparent);filter:blur(8px);opacity:calc(var(--r) * (1 - var(--r)) * 3)}
+.hb-halo{position:absolute;left:50%;top:48.6364%;width:62.5000%;aspect-ratio:2/1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(184,137,62,.38),transparent 70%);opacity:calc(var(--r) * .7)}
+.hb-joint{position:absolute;top:78.1818%;width:4.8611%;aspect-ratio:1/2.2;transform:translate(-50%,-92%);opacity:calc(var(--rl) * var(--rl))}
+.hb-joint i{position:absolute;inset:0;border-radius:50% 50% 45% 45%;background:radial-gradient(ellipse at 50% 85%,rgba(255,243,214,.95),rgba(226,192,127,.55) 35%,rgba(184,137,62,0) 70%);filter:blur(5px);transform-origin:50% 100%;animation:hbFlick 3.4s ease-in-out infinite}
+.hb-jR i{animation-duration:4.1s;animation-delay:-1.3s}
+.hb-pool{position:absolute;top:78.1818%;width:9.7222%;height:14px;margin-top:-7px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(240,217,166,.7),transparent);filter:blur(3px);opacity:var(--rl)}
+.hb-sea{position:absolute;left:0;right:0;top:82.8409%;height:1.5px;background:rgba(246,241,233,.75);clip-path:inset(0 calc((1 - var(--f)) * 100%) 0 0)}
+
+.hb-kicker{position:absolute;left:max(32px,6vw);top:calc(78.18% - 132px);font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;line-height:1.15;max-width:420px;color:#F6F1E9;opacity:calc((1 - var(--t) * .4) * (1 - min(1, var(--r) * 3)));transform:translate(calc(min(1, var(--r) * 3) * -40px), calc(var(--t) * -6px))}
+.hb-kicker small{display:block;margin-top:10px;font-family:Inter,sans-serif;font-size:13px;letter-spacing:.04em;color:#C9CFD6;opacity:calc(1 - var(--t))}
+.hb-title{position:absolute;left:0;right:0;top:104px;text-align:center;padding:0 32px}
+.hb-title h1{margin:0 auto;max-width:1200px;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(44px,5.2vw,76px);line-height:1;letter-spacing:-.01em;text-wrap:balance;opacity:var(--t);transform:translateY(calc((1 - var(--t)) * 28px));filter:blur(calc((1 - var(--t)) * 6px))}
+.hb-title p{position:relative;margin:28px auto 0;height:28px;max-width:640px;font-size:17px;color:#C9CFD6}
+.hb-title p span{position:absolute;left:0;right:0}
+.hb-m1{opacity:calc(var(--m) * (1 - var(--f) * 2))}
+.hb-m2{opacity:var(--f);color:#F6F1E9}
+.hb-cta{display:inline-block;margin-top:18px;padding:12px 24px;font-size:14px;opacity:var(--f);transform:translateY(calc((1 - var(--f)) * 10px))}
+
+header.hb-top{position:absolute;left:0;right:0;top:0;z-index:3;max-width:1320px;margin:0 auto;padding:26px 32px;display:flex;justify-content:space-between;align-items:center;opacity:var(--f);transform:translateY(calc((1 - var(--f)) * -10px))}
+.hb-ctl{position:absolute;right:24px;bottom:22px;z-index:4;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid #5A6B7E;background:rgba(31,35,64,.7);color:#C9CFD6;font-size:12px}
+.hb-ctl button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:2px 4px}
+.hb-ctl input{width:160px;accent-color:#C9CFD6}
+@keyframes hbStreak{0%{left:-200px;opacity:0}12%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes hbStreakr{0%{left:-200px;opacity:0}12%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes hbFlick{0%,100%{transform:scale(1,1);opacity:.95}30%{transform:scale(1.06,.9);opacity:.8}55%{transform:scale(.95,1.12);opacity:1}80%{transform:scale(1.03,.96);opacity:.85}}
+@media (prefers-reduced-motion:reduce){.hb-ln::after,.hb-joint i{animation:none}}
+
+</style>
+</helmet>
+<div ref="{{setRoot}}" class="rroot" style="position:relative; overflow:hidden; font-family:Inter, system-ui, sans-serif; font-size:16px; line-height:1.6; color:#1F2340; background:#F6F1E9">
+<!-- RIBBON: one translucent Luna band through the whole page; visible on Marfil sections, passing behind the dark ones. Static, never floats. -->
+<svg aria-hidden="true" viewBox="{{ribbonVB}}" width="{{ribbonW}}" height="{{ribbonH}}" style="position:absolute; top:0; left:0; z-index:0; pointer-events:none">
+<defs>
+<linearGradient id="ribFill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8893E" stop-opacity=".06"/><stop offset=".45" stop-color="#B8893E" stop-opacity=".24"/><stop offset=".7" stop-color="#B8893E" stop-opacity=".14"/><stop offset="1" stop-color="#B8893E" stop-opacity=".05"/></linearGradient>
+<linearGradient id="ribEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8893E" stop-opacity=".15"/><stop offset=".5" stop-color="#B8893E" stop-opacity=".55"/><stop offset="1" stop-color="#B8893E" stop-opacity=".15"/></linearGradient>
+</defs>
+<path d="{{ribbonBand}}" fill="url(#ribFill)"/>
+<path d="{{ribbonTop}}" fill="none" stroke="url(#ribEdge)" stroke-width="1.4"/>
+<path d="{{ribbonBottom}}" fill="none" stroke="url(#ribEdge)" stroke-opacity=".5" stroke-width="1"/>
+</svg>
+<!-- ARC LAYER: only as tall as the sentence section, so its motion repaints a small area -->
+<svg aria-hidden="true" viewBox="{{arcVB}}" width="{{ribbonW}}" height="{{arcH}}" style="position:absolute; left:0; top:{{arcTop}}px; z-index:0; pointer-events:none; overflow:visible">
+<path id="arcTextPath" d="{{arcTextD}}" fill="none"/>
+<filter id="edgeGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter><radialGradient id="edgeHeadG"><stop offset="0" stop-color="#fffaf0"/><stop offset=".22" stop-color="#f6e3b4"/><stop offset=".5" stop-color="#d4a95c" stop-opacity=".65"/><stop offset="1" stop-color="#B8893E" stop-opacity="0"/></radialGradient><g fill="none" data-edge="in" opacity="0"><path pathLength="1" d="{{arcEdgeIn}}" stroke="none" data-len="0"/><g data-head="1"><circle r="9" fill="url(#edgeHeadG)" opacity=".55"/><circle r="1.4" fill="#fffaf0" opacity=".9"/></g></g>
+<text fill="#1F2340" style="font-family:'Cormorant Garamond', serif; font-weight:500; font-size:{{arcFont}}px; letter-spacing:.005em"><textPath ref="{{setArcText}}" href="#arcTextPath" startOffset="50%" text-anchor="middle" dominant-baseline="middle">El miedo no te deja dormir. La calma, sí.</textPath></text>
+</svg>
+
+<!-- 1 · HERO (B): one night, assembled. The left line alone, the question, the gold bridge, the whole line. Plays once; "Ver de nuevo" replays. -->
+<section id="v3top" class="hb-hs" style="position:relative; height:880px; overflow:hidden">
+<div ref="{{setHeroPin}}" class="hb-pin">
+<div class="hb-art"><div class="hb-box">
+<div class="hb-halo"></div>
+<img class="hb-ring" alt="" src="./galene-ring.webp">
+<div class="hb-headRing"></div>
+<div class="hb-ln hb-lnL"></div>
+<div class="hb-ln hb-lnR"></div>
+<div class="hb-headR hb-head"></div>
+<div class="hb-pool" style="left:36.7492%"></div><div class="hb-pool" style="left:63.2508%"></div>
+<div class="hb-joint" style="left:36.7492%"><i></i></div><div class="hb-joint hb-jR" style="left:63.2508%"><i></i></div>
+<div class="hb-sea"></div><div class="hb-spark"></div>
+<div class="hb-plain" aria-hidden="true"><div class="hb-night" style="top:82.995%; height:0.86px; --i:0; --o:0.135"></div><div class="hb-night" style="top:83.341%; height:0.91px; --i:1; --o:0.155"></div><div class="hb-night" style="top:83.838%; height:0.97px; --i:2; --o:0.176"></div><div class="hb-night" style="top:84.466%; height:1.03px; --i:3; --o:0.200"></div><div class="hb-night" style="top:85.216%; height:1.08px; --i:4; --o:0.224"></div><div class="hb-night" style="top:86.079%; height:1.14px; --i:5; --o:0.249"></div><div class="hb-night" style="top:87.050%; height:1.19px; --i:6; --o:0.276"></div><div class="hb-night" style="top:88.122%; height:1.25px; --i:7; --o:0.303"></div><div class="hb-night" style="top:89.293%; height:1.31px; --i:8; --o:0.331"></div><div class="hb-night" style="top:90.559%; height:1.36px; --i:9; --o:0.359"></div><div class="hb-night" style="top:91.916%; height:1.42px; --i:10; --o:0.388"></div><div class="hb-night" style="top:93.363%; height:1.48px; --i:11; --o:0.417"></div><div class="hb-night" style="top:94.897%; height:1.53px; --i:12; --o:0.447"></div><div class="hb-night" style="top:96.515%; height:1.59px; --i:13; --o:0.478"></div><div class="hb-night" style="top:98.217%; height:1.64px; --i:14; --o:0.509"></div><div class="hb-night" style="top:100.000%; height:1.70px; --i:15; --o:0.540"></div></div>
+</div></div>
+<header class="hb-top" style="position:absolute">
+<span style="font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px;letter-spacing:.38em">GALENE</span>
+<nav aria-label="Idioma y acción" style="display:flex;gap:22px;align-items:center;font-size:13px"><a href="#v3top" style="text-decoration:none;color:#C9CFD6">ES · EN</a><a class="btn-night" href="#v3offer" style="padding:10px 20px">Ser fundadora</a></nav>
+</header>
+<div class="hb-kicker">Otra vez despierta a las 4am.<small>Una noche rota. Otra más.</small></div>
+<div class="hb-title">
+<h1>{{hook}}</h1>
+<p><span class="hb-m1">La calma une lo que la noche rompe.</span><span class="hb-m2">Una vida larga son unas 30.000 noches. Galene te acompaña en cada una.</span></p>
+<a class="hb-cta btn-night" href="#v3offer">Ser fundadora</a>
+</div>
+</div>
+<button type="button" onClick="{{replay}}" style="position:absolute; right:28px; bottom:26px; z-index:4; padding:9px 16px; border-radius:999px; border:1px solid #5A6B7E; background:transparent; color:#C9CFD6; font:inherit; font-size:12px; cursor:pointer">Ver de nuevo ↺</button>
+</section>
+
+<!-- DAWN: Noche → Marea → Bruma → Marfil, from v2. The night turns into day. -->
+<div aria-hidden="true" style="height:280px; background:linear-gradient(180deg,#1F2340 0%, #5A6B7E 38%, #C9CFD6 68%, #F6F1E9 100%)"></div>
+
+<!-- 2 · ONE SENTENCE: the sentence rides the gold arch and travels along it as the page scrolls (left foot → crown → right foot). Readable at the crown when the section is centered. -->
+<section data-ribbon="1" data-arc-text="1" style="position:relative; max-width:1100px; margin:-40px auto 0; height:420px; padding:0 32px; text-align:center">
+<h2 style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0">El miedo no te deja dormir. La calma, sí.</h2>
+<p style="position:absolute; left:32px; right:32px; top:60%; margin:0; font-size:16px; color:#5A6B7E">A las 4am te dijeron que dormir poco te quita años.</p>
+</section>
+
+
+<!-- 3 · HER: full-bleed photo card -->
+<section style="padding:0 24px 96px">
+<div role="img" aria-label="Foto de la fundadora junto a la ventana al amanecer, placeholder" style="position:relative; max-width:1040px; margin:0 auto; height:600px; border-radius:28px; overflow:hidden; background:radial-gradient(ellipse at 75% 30%, #C9CFD6 0%, #5A6B7E 38%, #1F2340 85%)">
+<span class="pill" style="position:absolute; top:24px; left:24px; background:rgba(246,241,233,.9); color:#1F2340">Quién te acompaña</span>
+<span style="position:absolute; top:28px; right:28px; font-size:12px; color:#F6F1E9; opacity:.8">[Foto: ella junto a la ventana, 4am, luz baja]</span>
+<div style="position:absolute; left:48px; right:48px; bottom:52px; color:#F6F1E9; max-width:760px">
+<p style="margin:0; font-family:'Cormorant Garamond', serif; font-weight:500; font-style:italic; font-size:clamp(32px, 3.6vw, 52px); line-height:1.08">“Lo probé durante 21 noches. Te cuento qué cambió y qué no.”</p>
+<p style="margin:20px 0 0; font-size:14px; color:#C9CFD6">[Nombre], fundadora · Escúchala en el podcast →</p>
+</div>
+</div>
+</section>
+
+<!-- 4 · GENERATIONS: three tall cards, one line through them -->
+<section data-ribbon="1" ref="{{setGen}}" class="{{genCls}}" style="max-width:1320px; margin:0 auto; padding:180px 32px 160px">
+<h2 style="margin:0; text-align:center; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(46px, 6vw, 88px); line-height:1">La calma también se hereda.</h2>
+<p style="margin:22px auto 0; max-width:520px; text-align:center; color:#5A6B7E">Galene es el mar en calma. Su historia honra a tres generaciones de mujeres.</p>
+<div style="margin-top:72px; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px">
+<sc-for list="{{gens}}" as="g" hint-placeholder-count="3">
+<div class="gen" role="img" aria-label="{{g.alt}}" style="{{g.card}}">
+<span class="pill" style="position:absolute; top:18px; left:18px; background:rgba(246,241,233,.9); color:#1F2340">{{g.name}}</span>
+<span style="position:absolute; left:20px; bottom:18px; font-size:12px; color:#F6F1E9; opacity:.85">{{g.note}}</span>
+</div>
+</sc-for>
+</div>
+<div aria-hidden="true" style="position:relative; height:30px; margin-top:28px">
+<div class="lin" style="position:absolute; left:0; right:140px; top:14px; height:2px; background:#1F2340"></div>
+<div style="position:absolute; right:0; width:140px; top:14px; height:2px; background:repeating-linear-gradient(90deg,#5A6B7E 0 8px,transparent 8px 16px)"></div>
+</div>
+<p class="pill" style="margin:4px 0 0; padding:0; float:right; color:#5A6B7E">Y las que vienen</p>
+</section>
+
+<!-- 5 · A LIFETIME OF NIGHTS — one long line, like the logo. It breaks at the stages that break sleep; with Galene the gold arc bridges each one -->
+<section ref="{{setNights}}" class="{{nightsCls}}" style="background:#1F2340; color:#F6F1E9; padding:180px 32px 170px">
+<div style="max-width:1320px; margin:0 auto">
+<div style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:32px">
+<div>
+<h2 style="margin:0; max-width:900px; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(46px, 6vw, 88px); line-height:1">Una vida larga son unas 30.000 noches.</h2>
+<p style="margin:22px 0 0; max-width:520px; color:#C9CFD6">Algunas etapas rompen el sueño. Galene es el puente para volver a la calma, en cada una.</p>
+</div>
+<div role="group" aria-label="Comparar" style="display:flex; gap:6px; padding:6px; border-radius:999px; border:1px solid #5A6B7E">
+<button type="button" onClick="{{showBefore}}" aria-pressed="{{beforePressed}}" style="{{beforeStyle}}">Sin calma</button>
+<button type="button" onClick="{{showAfter}}" aria-pressed="{{afterPressed}}" style="{{afterStyle}}">Con Galene</button>
+</div>
+</div>
+<div class="{{lifeCls}}" style="position:relative; margin-top:110px">
+<div style="display:flex; justify-content:space-between; padding:0 3.3%; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#5A6B7E"><span>Primera noche</span><span>Noche 30.000</span></div>
+<svg viewBox="0 0 1200 170" aria-hidden="true" style="display:block; width:100%; height:auto; margin-top:6px">
+<defs><filter id="lifeGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<g filter="url(#lifeGlow)"><path class="lg" style="transition-delay:0.90s" d="M196.7 110A30 30 0 0 1 256.7 110"/><path class="lg" style="transition-delay:1.45s" d="M395.8 110A30 30 0 0 1 455.8 110"/><path class="lg" style="transition-delay:2.00s" d="M594.9 110A30 30 0 0 1 654.9 110"/><path class="lg" style="transition-delay:2.55s" d="M794.0 110A30 30 0 0 1 854.0 110"/><path class="lg" style="transition-delay:3.10s" d="M993.1 110A30 30 0 0 1 1053.1 110"/></g>
+<path d="M40.0 110H196.7M256.7 110H395.8M455.8 110H594.9M654.9 110H794.0M854.0 110H993.1M1053.1 110H1160.0" stroke="#F6F1E9" stroke-opacity=".85" stroke-width="2" stroke-linecap="round" fill="none"/>
+<g fill="none" stroke="#B8893E" stroke-width="2" stroke-linecap="round"><path class="lb" pathLength="1" style="transition-delay:0.00s" d="M196.7 110A30 30 0 0 1 256.7 110"/><path class="lb" pathLength="1" style="transition-delay:0.55s" d="M395.8 110A30 30 0 0 1 455.8 110"/><path class="lb" pathLength="1" style="transition-delay:1.10s" d="M594.9 110A30 30 0 0 1 654.9 110"/><path class="lb" pathLength="1" style="transition-delay:1.65s" d="M794.0 110A30 30 0 0 1 854.0 110"/><path class="lb" pathLength="1" style="transition-delay:2.20s" d="M993.1 110A30 30 0 0 1 1053.1 110"/></g>
+<path d="M40 144H1160" stroke="#C9CFD6" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
+<div style="position:relative; height:20px; margin-top:4px; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#C9CFD6"><span style="position:absolute; top:0; left:18.889%; transform:translateX(-50%); white-space:nowrap">Adolescencia</span><span style="position:absolute; top:0; left:35.481%; transform:translateX(-50%); white-space:nowrap">Embarazo</span><span style="position:absolute; top:0; left:52.074%; transform:translateX(-50%); white-space:nowrap">Perimenopausia</span><span style="position:absolute; top:0; left:68.667%; transform:translateX(-50%); white-space:nowrap">Menopausia</span><span style="position:absolute; top:0; left:85.259%; transform:translateX(-50%); white-space:nowrap">Los 80</span></div>
+<p style="position:relative; height:28px; margin:64px 0 0; text-align:center; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:26px">
+<span class="lifeNo" style="position:absolute; left:0; right:0; color:#C9CFD6">Cada etapa deja un corte.</span>
+<span class="lifeYes" style="position:absolute; left:0; right:0; color:#F6F1E9">La línea sigue. Noche a noche.</span>
+</p>
+</div>
+</div>
+</section>
+
+<!-- 6 · THE APP: one phone, three words -->
+<section data-ribbon="1" style="max-width:1320px; margin:0 auto; padding:180px 32px; text-align:center">
+<p class="pill" style="margin:0; padding:0; color:#5A6B7E; justify-content:center">Diario de las 4am · un diario de Galene</p>
+<h2 style="margin:18px auto 0; max-width:900px; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(46px, 6vw, 88px); line-height:1">Para cuando te despiertas.</h2>
+<div style="margin:72px auto 0; width:300px; border-radius:46px; background:#1F2340; padding:12px">
+<div style="border-radius:36px; border:1px solid #5A6B7E; height:600px; padding:70px 26px 28px; box-sizing:border-box; display:flex; flex-direction:column; gap:16px; color:#C9CFD6; text-align:center">
+<svg width="56" height="32" viewBox="0 0 34 20" aria-hidden="true" style="align-self:center"><path d="M1 12h8M25 12h8" stroke="#C9CFD6" stroke-width="1.4" stroke-linecap="round"/><path d="M9 12a8 8 0 0 1 16 0" fill="none" stroke="#B8893E" stroke-width="1.4"/><path d="M1 17h32" stroke="#C9CFD6" stroke-width="1.4" stroke-linecap="round"/></svg>
+<p style="margin:10px 0 0; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:32px; line-height:1.12; color:#F6F1E9">Estás despierta. Está bien.</p>
+<p style="margin:0; font-size:13px">Despertarte no te está quitando años.</p>
+<div style="margin-top:auto; display:flex; flex-direction:column; gap:10px; font-size:14px; text-align:left">
+<span style="border:1px solid #5A6B7E; border-radius:16px; padding:14px">Escribir lo que cargo</span><span style="border:1px solid #5A6B7E; border-radius:16px; padding:14px">Respirar un minuto</span><span style="border:1px solid #5A6B7E; border-radius:16px; padding:14px">Escuchar algo en calma</span>
+</div>
+</div>
+</div>
+<div style="margin-top:40px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap">
+<span class="pill" style="background:rgba(201,207,214,.45)">Diario</span><span class="pill" style="background:rgba(201,207,214,.45)">Aprender</span><span class="pill" style="background:rgba(201,207,214,.45)">La Selección</span>
+</div>
+</section>
+
+<!-- 7 · THE MASK, shot like jewelry -->
+<section style="padding:0 24px 24px">
+<div role="img" aria-label="Macro del antifaz de seda, placeholder" style="position:relative; height:860px; border-radius:28px; overflow:hidden; background:radial-gradient(ellipse at 60% 55%, #5A6B7E 0%, #1F2340 62%)">
+<div class="silk" aria-hidden="true" style="position:absolute; top:-30%; left:0; width:38%; height:160%; background:linear-gradient(90deg, rgba(246,241,233,0), rgba(246,241,233,.14), rgba(246,241,233,0))"></div>
+<span class="pill" style="position:absolute; top:24px; left:24px; background:rgba(246,241,233,.9); color:#1F2340">Galene Atelier</span>
+<span style="position:absolute; top:28px; right:28px; font-size:12px; color:#F6F1E9; opacity:.8">[Video macro: seda en movimiento, luz de amanecer]</span>
+<div style="position:absolute; left:48px; bottom:52px; color:#F6F1E9">
+<p style="margin:0; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(56px, 8vw, 120px); line-height:.95">Antifaz de seda</p>
+<p class="pill" style="margin:18px 0 0; padding:0; color:#C9CFD6">Hecho a mano en Colombia</p>
+</div>
+<a class="btn-night" href="#v3offer" style="position:absolute; right:48px; bottom:60px; padding:14px 26px">Reservar el mío</a>
+</div>
+</section>
+
+<!-- 8 · OFFER -->
+<section data-ribbon="1" id="v3offer" style="max-width:1100px; margin:0 auto; padding:180px 32px 140px; text-align:center">
+<h2 style="margin:0; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(46px, 6vw, 88px); line-height:1">Sé de las primeras.</h2>
+<p style="margin:20px auto 0; max-width:480px; color:#5A6B7E">Las fundadoras entran antes que nadie y nos ayudan a darle forma a Galene.</p>
+<div role="group" aria-label="País" style="margin:36px auto 0; display:inline-flex; border-radius:999px; padding:4px; background:rgba(201,207,214,.45)">
+<button type="button" onClick="{{pickUS}}" aria-pressed="{{isUS}}" style="{{usStyle}}">EE. UU. · USD</button>
+<button type="button" onClick="{{pickCO}}" aria-pressed="{{isCO}}" style="{{coStyle}}">Colombia · COP</button>
+</div>
+<div style="margin-top:44px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; text-align:left">
+<div style="border-radius:28px; background:rgba(201,207,214,.32); padding:40px; display:flex; flex-direction:column; gap:14px">
+<span class="pill" style="padding:0; color:#5A6B7E">Membresía fundadora</span>
+<span style="font-weight:500; font-size:56px; line-height:1; font-variant-numeric:tabular-nums">{{priceMember}}</span>
+<span style="color:#5A6B7E">[N] meses de Galene desde el lanzamiento.</span>
+<a class="btn-day" href="#v3offer" style="margin-top:18px; text-align:center; padding:16px">Ser fundadora</a>
+</div>
+<div style="border-radius:28px; background:#1F2340; color:#F6F1E9; padding:40px; display:flex; flex-direction:column; gap:14px">
+<span class="pill" style="padding:0; color:#B8893E">Fundadora + antifaz</span>
+<span style="font-weight:500; font-size:56px; line-height:1; font-variant-numeric:tabular-nums">{{priceBundle}}</span>
+<span style="color:#C9CFD6">La membresía y el antifaz de seda. Envío desde [mes].</span>
+<a class="btn-night" href="#v3offer" style="margin-top:18px; text-align:center; padding:15px">Quiero las dos</a>
+</div>
+</div>
+<p style="margin:24px 0 0; font-size:13px; color:#5A6B7E">Reembolso completo antes del lanzamiento. [Confirmar política]</p>
+</section>
+
+<!-- 9 · FAQ -->
+<section data-ribbon="1" style="max-width:820px; margin:0 auto; padding:0 32px 160px">
+<sc-for list="{{faqs}}" as="q" hint-placeholder-count="5">
+<details style="padding:18px 24px; margin-bottom:10px; border-radius:20px; background:rgba(201,207,214,.32)">
+<summary style="display:flex; justify-content:space-between; gap:16px; font-size:17px; font-weight:500">{{q.q}}<span class="plus" aria-hidden="true" style="color:#5A6B7E; transition:transform .3s">+</span></summary>
+<p style="margin:10px 0 0; color:#5A6B7E">{{q.a}}</p>
+</details>
+</sc-for>
+</section>
+
+<!-- DUSK: Marfil → Bruma → Marea → Noche. The next night. -->
+<div aria-hidden="true" style="height:300px; background:linear-gradient(180deg,#F6F1E9 0%, #C9CFD6 32%, #5A6B7E 62%, #1F2340 100%)"></div>
+
+<!-- 10 · FOOTER: the next night. Waitlist, the logo as a horizon, channels (official platform logos go in the .ft-logo slots), help, legal. -->
+<footer style="background:#1F2340; color:#C9CFD6; padding:120px max(24px,4vw) 40px">
+<div style="max-width:1180px; margin:0 auto">
+<div style="text-align:center">
+<p style="margin:0; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:clamp(40px, 5vw, 72px); color:#F6F1E9; line-height:1">Noches en calma. Días enteros.</p>
+<p style="margin:18px auto 0; max-width:460px; font-size:15px">Te avisamos cuando abra la app. Un correo, sin ruido.</p>
+<form style="margin:28px auto 0; display:flex; flex-wrap:wrap; gap:10px; max-width:520px; justify-content:center">
+<label for="v3wl" style="position:absolute; left:-9999px">Correo</label>
+<input id="v3wl" type="email" autocomplete="email" placeholder="tu@correo.com" style="flex:1 1 260px; min-height:48px; padding:0 22px; border-radius:999px; border:1px solid #5A6B7E; background:transparent; color:#F6F1E9; font:inherit; font-size:16px">
+<button type="button" class="btn-night" style="min-height:48px; padding:0 26px; font:inherit; font-weight:500; cursor:pointer">Avisarme</button>
+</form>
+</div>
+<!-- the logo as a horizon: two lines, the gold bridge in the middle -->
+<div aria-hidden="true" style="position:relative; height:46px; margin:96px 0 72px">
+<div style="position:absolute; left:0; right:calc(50% + 34px); bottom:8px; height:1px; background:linear-gradient(90deg,rgba(246,241,233,0),#F6F1E9)"></div>
+<div style="position:absolute; right:0; left:calc(50% + 34px); bottom:8px; height:1px; background:linear-gradient(90deg,#F6F1E9,rgba(246,241,233,0))"></div>
+<svg width="68" height="40" viewBox="0 0 68 40" style="position:absolute; left:50%; bottom:8px; margin-left:-34px; overflow:visible"><path d="M1 39.5A33 33 0 0 1 67 39.5" fill="none" stroke="#B8893E" stroke-width="1.5"/></svg>
+<div style="position:absolute; left:0; right:0; bottom:0; height:1px; background:rgba(201,207,214,.25)"></div>
+</div>
+<div class="ft-grid">
+<div>
+<p style="margin:0; font-family:'Cormorant Garamond', serif; font-weight:500; font-size:22px; letter-spacing:.38em; color:#F6F1E9">GALENE</p>
+<p style="margin:14px 0 0; font-size:14px; max-width:260px">Una vida larga se construye noche a noche, en calma.</p>
+</div>
+<nav aria-label="Explora"><p class="ft-h">Explora</p><a href="#v3top">Inicio</a><a href="#v3offer">Preventa fundadora</a><a href="#v3top">La app</a><a href="#v3top">Preguntas</a></nav>
+<div><p class="ft-h">Escúchala</p><a class="ft-chan" href="#" aria-label="YouTube"><span class="ft-logo" aria-hidden="true" title="Logo oficial de YouTube"></span><span><span style="display:block; color:#F6F1E9">YouTube</span><span style="display:block; font-size:12px; color:#5A6B7E">[@galene]</span></span></a><a class="ft-chan" href="#" aria-label="Apple Podcasts"><span class="ft-logo" aria-hidden="true" title="Logo oficial de Apple Podcasts"></span><span><span style="display:block; color:#F6F1E9">Apple Podcasts</span><span style="display:block; font-size:12px; color:#5A6B7E">[Nombre del podcast]</span></span></a><a class="ft-chan" href="#" aria-label="Instagram"><span class="ft-logo" aria-hidden="true" title="Logo oficial de Instagram"></span><span><span style="display:block; color:#F6F1E9">Instagram</span><span style="display:block; font-size:12px; color:#5A6B7E">[@galene]</span></span></a></div>
+<nav aria-label="Ayuda"><p class="ft-h">Ayuda</p><a href="#">hola@galenerituals.com</a><a href="#">soporte@galenerituals.com</a><a href="#">Privacidad</a><a href="#">Términos</a><a href="#">Reembolsos</a></nav>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:12px 28px; justify-content:space-between; align-items:center; margin-top:72px; padding-top:24px; border-top:1px solid rgba(201,207,214,.18); font-size:12px; color:#5A6B7E">
+<p style="margin:0">© 2026 [Razón social de la LLC]. Galene acompaña, no diagnostica. Si tomas medicamentos para dormir, habla con tu médica antes de cambiar algo.</p>
+<p style="margin:0"><a href="#" style="color:#C9CFD6; text-decoration:none">ES</a> · <a href="#" style="color:#5A6B7E; text-decoration:none">EN</a></p>
+</div>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hook":{"editor":"enum","options":["No es miedo a morir. Es querer vivir muchos años, y bien.","Dormir mal no te quita la vida. Te quita los años buenos.","Cada noche cuenta para los años que vienen.","Despertarte a las 4am no es una emergencia."],"default":"No es miedo a morir. Es querer vivir muchos años, y bien.","section":"A/B hook"},"$preview":{"width":1440,"height":8700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { country: 'US', genOn: false, nightsOn: false };
+    this.setGen = (el) => { this.genEl = el; };
+    this.setNights = (el) => { this.nightsEl = el; };
+    this.state.showHero = true;
+    this.heroT0 = 0; this.heroP = 0;
+    this.setHeroPin = (el) => { this.heroPin = el; if (el) this.heroT0 = performance.now(); };
+    this.state.bridged = false; this.touched = false;
+    this.state.rib = { w: 1440, h: 100, band: '', top: '', bottom: '', arc: '', arcTop: 0, arcH: 10, font: 56 };
+    this.setArcText = (el) => { this.arcEl = el; };
+    this.setArcSpark = (el) => { this.arcSpark = el; };
+    this.arcOff = 50; this.arcScroll = false;
+    this.onArcScroll = () => { this.arcScroll = true; };
+    this.setRoot = (el) => { this.rootEl = el; };
+    this.layoutRibbon = () => {
+      const root = this.rootEl; if (!root) return;
+      const W = root.offsetWidth, Hh = root.offsetHeight;
+      const secs = Array.from(root.querySelectorAll('[data-ribbon]'));
+      const band = [], top = [], bot = []; let arcD = '', arcOut = '', arcIn = '', arcTop = 0, arcH = 10;
+      const f = (n) => n.toFixed(1);
+      secs.forEach((sec) => {
+        // the bridge: a half circle that rises from one side and lands on the other
+        const y0 = sec.offsetTop, h = sec.offsetHeight;
+        const cx = W / 2, rx = W * 0.54, base = y0 + h * 0.97, ry = Math.min(h * 0.7, rx * 0.62);
+        const O = [], I = [];
+        for (let k = 0; k <= 72; k++) {
+          const th = Math.PI - (Math.PI * k) / 72;
+          const c = Math.cos(th), sn = Math.sin(th);
+          const x = cx + rx * c, y = base - ry * sn;
+          let nx = -c / rx, ny = sn / ry; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+          const w = 34 + 46 * Math.pow(sn, 0.6);
+          O.push([x, y]); I.push([x + nx * w, y + ny * w]);
+        }
+        const line = (pts) => 'M' + pts.map((q) => f(q[0]) + ' ' + f(q[1])).join('L');
+        band.push(line(O) + 'L' + I.slice().reverse().map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z');
+        if (sec.dataset.arcText) {
+          arcTop = Math.max(0, Math.round(y0 - 40)); arcH = Math.round(h + 80);
+          const loc = (pts) => pts.map((q) => [q[0], q[1] - arcTop]);
+          arcD = line(loc(O.map((q, k) => [(q[0] + I[k][0]) / 2, (q[1] + I[k][1]) / 2]))); arcOut = line(loc(O)); arcIn = line(loc(I));
+        }
+        top.push(line(O)); bot.push(line(I));
+      });
+      this.setState({ rib: { w: W, h: Hh, band: band.join(''), top: top.join(''), bottom: bot.join(''), arc: arcD, out: arcOut, inn: arcIn, arcTop: arcTop, arcH: arcH, font: Math.round(Math.max(38, Math.min(60, W * 0.04))) } });
+    };
+    this.showBefore = () => { this.touched = true; this.setState({ bridged: false }); };
+    this.showAfter = () => { this.touched = true; this.setState({ bridged: true }); };
+    const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const make = (side) => Array.from({ length: 12 }, (_, i) => {
+      const n = side === 'L' ? i : i + 40;
+      const dx = Math.round((rnd(n, 1) - 0.5) * 90);
+      const dy = Math.round((rnd(n, 2) - 0.5) * 70);
+      const r = Math.round((rnd(n, 3) - 0.5) * 24);
+      return { st: 'left:' + (i * 100 / 12).toFixed(3) + '%; width:' + (100 / 12 + 0.6).toFixed(3) + '%; --dx:' + dx + 'px; --dy:' + dy + 'px; --r:' + r + 'deg' };
+    });
+    this.segL = make('L'); this.segR = make('R');
+    this.replay = () => { this.heroT0 = performance.now(); this.heroP = 0; this.nightsAt = 0; if (!this.heroRaf && this.heroTick) this.heroRaf = requestAnimationFrame(this.heroTick); };
+  }
+  componentDidMount() {
+    const watch = (el, key, then) => {
+      if (!el) return;
+      if (typeof IntersectionObserver === 'undefined') { this.setState({ [key]: true }); if (then) then(); return; }
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { this.setState({ [key]: true }); io.disconnect(); if (then) then(); } }, { threshold: 0.35 });
+      io.observe(el); (this.obs = this.obs || []).push(io);
+    };
+    const bridgeSoon = () => { this.t = setTimeout(() => { if (!this.touched) this.setState({ bridged: true }); }, 1600); };
+    {
+      const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+      const ease = (x) => x * x * (3 - 2 * x);
+      const tick = (now) => {
+        const target = still ? 1 : Math.min(1, (now - this.heroT0) / 8500);
+        this.heroP += (target - this.heroP) * (still ? 1 : 0.08);
+        const p = this.heroP, el = this.heroPin;
+        if (el) {
+          el.style.setProperty('--t', ease(seg(p, 0.12, 0.32)).toFixed(4));
+          el.style.setProperty('--m', ease(seg(p, 0.36, 0.48)).toFixed(4));
+          el.style.setProperty('--r', ease(seg(p, 0.40, 0.62)).toFixed(4));
+          el.style.setProperty('--rl', ease(seg(p, 0.62, 0.80)).toFixed(4));
+          el.style.setProperty('--f', ease(seg(p, 0.82, 0.96)).toFixed(4));
+          const f = ease(seg(p, 0.82, 0.96)); el.classList.toggle('hb-shown', f > 0.01); el.classList.toggle('hb-live', f > 0.6);
+          if (f >= 0.999 && !this.nightsAt) this.nightsAt = now;
+          if (f < 0.5) this.nightsAt = 0;
+          const n = still ? 1 : (this.nightsAt ? Math.min(1, (now - this.nightsAt) / 2600) : 0);
+          el.style.setProperty('--n', n.toFixed(4));
+        }
+        const done = p > 0.999 && (still || (this.nightsAt && now - this.nightsAt > 2700));
+        this.heroRaf = done ? 0 : requestAnimationFrame(tick);
+      };
+      this.heroTick = tick;
+      this.heroRaf = requestAnimationFrame(tick);
+    }
+    {
+      const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.addEventListener('scroll', this.onArcScroll, { passive: true });
+      const t0 = performance.now();
+      const arcTick = (now) => {
+        let target = 50;
+        if (!this.arcSec && this.rootEl) this.arcSec = this.rootEl.querySelector('[data-arc-text]');
+        const sec = this.arcSec;
+        if (sec) { const rr = sec.getBoundingClientRect(); const vh0 = window.innerHeight || 800; if (vh0 < 1800 && (rr.bottom < -200 || rr.top > vh0 + 200)) { this.arcRaf = requestAnimationFrame(arcTick); return; } }
+        const vh = window.innerHeight || 800;
+        if (!still && sec) {
+          if (vh < 1800) {
+            // real page: position follows where the section sits in the viewport, every frame (no scroll events needed)
+            const r = sec.getBoundingClientRect();
+            const c = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
+            const u = 2 * c - 1;
+            target = 50 + 40 * Math.sign(u) * Math.pow(Math.abs(u), 1.8); // lingers at the crown, where it reads
+          } else {
+            // design canvas (no viewport scroll): slow back-and-forth preview
+            target = 50 + 30 * Math.sin(((now - t0) / 1000) * (2 * Math.PI / 16));
+          }
+        }
+        this.arcOff += (target - this.arcOff) * (still ? 1 : 0.08);
+        if (!still) {
+          const svgA = this.arcEl && this.arcEl.ownerSVGElement;
+          if (svgA) {
+            if (!this.edges) this.edges = Array.from(svgA.querySelectorAll('[data-edge]')).map((g) => ({ g, ps: Array.from(g.querySelectorAll('path')), head: g.querySelector('[data-head]'), period: 11000, phase: 0 }));
+            this.edges.forEach((e) => {
+              const raw = (((now - t0) / e.period) + e.phase) % 1;
+              const h = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2; // ease in-out
+              const p0 = e.ps[0]; if (!p0 || !p0.getTotalLength) return;
+              let L = 0; try { L = p0.getTotalLength(); } catch (err) { return; }
+              if (!L) return;
+              e.ps.forEach((p) => { const len = parseFloat(p.dataset.len); p.setAttribute('stroke-dasharray', len + ' 2'); p.setAttribute('stroke-dashoffset', (len - h).toFixed(4)); });
+              const pt = p0.getPointAtLength(h * L);
+              e.head.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ')');
+              e.g.setAttribute('opacity', (0.7 * Math.min(1, raw / 0.15, (1 - raw) / 0.15)).toFixed(3));
+            });
+          }
+        }
+        const tp = this.arcEl;
+        if (tp) {
+          tp.setAttribute('startOffset', this.arcOff.toFixed(2) + '%');
+        }
+        this.arcRaf = requestAnimationFrame(arcTick);
+      };
+      this.arcRaf = requestAnimationFrame(arcTick);
+    }
+    setTimeout(() => { watch(this.genEl, 'genOn'); watch(this.nightsEl, 'nightsOn', bridgeSoon); this.layoutRibbon(); }, 0);
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.layoutRibbon()); setTimeout(() => { if (this.rootEl) this.ro.observe(this.rootEl); }, 0); }
+  }
+  componentWillUnmount() { (this.obs || []).forEach((io) => io.disconnect()); if (this.t) clearTimeout(this.t); if (this.ro) this.ro.disconnect(); if (this.heroRaf) cancelAnimationFrame(this.heroRaf); if (this.arcRaf) cancelAnimationFrame(this.arcRaf); window.removeEventListener('scroll', this.onArcScroll); }
+  renderVals() {
+    const us = this.state.country === 'US';
+    const on = 'padding:10px 18px; border-radius:999px; border:none; background:#1F2340; color:#F6F1E9; font:inherit; font-size:13px; font-weight:500; cursor:pointer';
+    const off = 'padding:10px 18px; border-radius:999px; border:none; background:transparent; color:#1F2340; font:inherit; font-size:13px; cursor:pointer';
+    const lifeOn = 'padding:10px 20px; border-radius:999px; border:none; background:#F6F1E9; color:#1F2340; font:inherit; font-size:13px; font-weight:500; cursor:pointer';
+    const lifeOff = 'padding:10px 20px; border-radius:999px; border:none; background:transparent; color:#C9CFD6; font:inherit; font-size:13px; cursor:pointer';
+    const card = (bg, d) => 'position:relative; height:560px; border-radius:24px; overflow:hidden; background:' + bg + '; animation-delay:' + d;
+    return {
+      hook: this.props.hook ?? 'Despertarte a las 4am no es una emergencia.',
+      setGen: this.setGen, setNights: this.setNights,
+      segL: this.segL, segR: this.segR, showHero: this.state.showHero, replay: this.replay,
+      setRoot: this.setRoot, setHeroPin: this.setHeroPin,
+      ribbonVB: '0 0 ' + this.state.rib.w + ' ' + this.state.rib.h, ribbonW: this.state.rib.w, ribbonH: this.state.rib.h,
+      arcVB: '0 0 ' + this.state.rib.w + ' ' + this.state.rib.arcH, arcTop: this.state.rib.arcTop, arcH: this.state.rib.arcH,
+      arcEdgeOut: this.state.rib.out, arcEdgeIn: this.state.rib.inn,
+      arcTextD: this.state.rib.arc, arcFont: this.state.rib.font, setArcText: this.setArcText, setArcSpark: this.setArcSpark,
+      ribbonBand: this.state.rib.band, ribbonTop: this.state.rib.top, ribbonBottom: this.state.rib.bottom,
+      lifeCls: (this.state.bridged ? 'bridged' : '') + (this.touched ? ' life-still' : ''),
+      showBefore: this.showBefore, showAfter: this.showAfter,
+      beforePressed: this.state.bridged ? 'false' : 'true', afterPressed: this.state.bridged ? 'true' : 'false',
+      beforeStyle: this.state.bridged ? lifeOff : lifeOn, afterStyle: this.state.bridged ? lifeOn : lifeOff,
+      genCls: this.state.genOn ? 'on' : '', nightsCls: this.state.nightsOn ? 'on' : '',
+      isUS: us, isCO: !us, usStyle: us ? on : off, coStyle: us ? off : on,
+      pickUS: () => this.setState({ country: 'US' }), pickCO: () => this.setState({ country: 'CO' }),
+      priceMember: us ? '[$__]' : '[$__ COP]', priceBundle: us ? '[$__]' : '[$__ COP]',
+      gens: [
+        { name: 'Aura', note: '[Foto archivo: sus manos]', alt: 'Retrato de Aura, placeholder', card: card('radial-gradient(ellipse at 40% 30%, #5A6B7E, #1F2340 75%)', '0.2s') },
+        { name: 'Claudia Clemencia', note: '[Foto: al amanecer]', alt: 'Retrato de Claudia Clemencia, placeholder', card: card('radial-gradient(ellipse at 50% 30%, #C9CFD6, #5A6B7E 60%, #1F2340 100%)', '1.6s') },
+        { name: 'Natalia', note: '[Foto: seda y lino]', alt: 'Retrato de Natalia, placeholder', card: card('radial-gradient(ellipse at 60% 30%, #F6F1E9, #C9CFD6 45%, #5A6B7E 100%)', '3s') }
+      ],
+      faqs: [
+        { q: '¿Cuándo abre Galene?', a: 'Estamos construyéndola ahora. Las fundadoras entran primero.' },
+        { q: '¿Mi diario es privado?', a: 'Sí. Lo que escribes se queda en tu teléfono.' },
+        { q: '¿Es un tratamiento médico?', a: 'No. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar un medicamento.' },
+        { q: '¿Envían a Colombia?', a: '[Confirmar países y tiempos de envío.]' },
+        { q: '¿Y si cambio de opinión?', a: 'Te devolvemos todo antes del lanzamiento. [Confirmar política.]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

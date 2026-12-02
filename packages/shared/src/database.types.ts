@@ -781,6 +781,26 @@ export type Database = {
       admin_role: { Args: never; Returns: string }
       approve_video: { Args: { p_video: string }; Returns: undefined }
       can_edit: { Args: never; Returns: boolean }
+      claim_my_presale: {
+        Args: never
+        Returns: {
+          amount_cents: number
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          stripe_session_id: string
+        }[]
+      }
+      get_my_claimable_presale: {
+        Args: never
+        Returns: {
+          amount_cents: number
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          stripe_session_id: string
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       is_member: { Args: never; Returns: boolean }
       recompute_recommendations: {
