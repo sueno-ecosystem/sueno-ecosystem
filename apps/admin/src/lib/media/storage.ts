@@ -29,9 +29,19 @@ export interface MediaStorage {
   createPresignedPut(req: PresignRequest): Promise<PresignResponse>;
 }
 
-const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_CAPTIONS_BYTES = 2 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 3_500 * 1024 * 1024; // 3.5 GB
+export const MULTIPART_PART_SIZE = 16 * 1024 * 1024; // 16 MB (equal-size parts required by R2)
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_CAPTIONS_BYTES = 2 * 1024 * 1024;
+
+export function computePlaybackTtlSeconds(durationSeconds: number | null | undefined): number {
+  const dur =
+    typeof durationSeconds === "number" && Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.ceil(durationSeconds)
+      : 0;
+  // TTL = duration + 30 min, minimum 30 min, maximum 4 hours
+  return Math.min(4 * 3600, Math.max(1800, dur + 1800));
+}
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -44,8 +54,8 @@ export function validateMediaUpload(req: PresignRequest): string | null {
   }
 
   if (req.kind === "video") {
-    if (req.contentType !== "video/mp4") return "Only MP4 (H.264) video is accepted.";
-    if (req.sizeBytes > MAX_VIDEO_BYTES) return "Video exceeds 500 MB limit.";
+    if (req.contentType !== "video/mp4") return "Only MP4 (H.264 + AAC) video is accepted.";
+    if (req.sizeBytes > MAX_VIDEO_BYTES) return "Video exceeds 3.5 GB limit.";
     return null;
   }
 

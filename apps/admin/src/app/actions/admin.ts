@@ -59,7 +59,6 @@ const VideoPatchSchema = z
     slug: SlugSchema.optional(),
     summary: z.string().trim().max(2000).nullable().optional(),
     pillar: z.string().trim().min(1).max(60).optional(),
-    access: z.enum(["free", "members"]).optional(),
     sort: z.number().int().min(0).max(100_000).optional(),
     title_es: z.string().trim().max(200).nullable().optional(),
     summary_es: z.string().trim().max(2000).nullable().optional(),

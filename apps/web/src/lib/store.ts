@@ -38,7 +38,7 @@ export function getWebStripeLivemode(): boolean {
 export function publicMediaUrl(key: string | null | undefined): string | null {
   if (!key) return null;
   const base = (
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://media.galenerituals.com"
+    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://media.galenesleep.com"
   ).replace(/\/+$/, "");
   return `${base}/${key.replace(/^\/+/, "")}`;
 }

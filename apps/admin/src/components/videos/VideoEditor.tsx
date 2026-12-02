@@ -18,6 +18,7 @@ import { formatDateTime, formatDuration, publicMediaUrl, slugify } from "@/lib/f
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaUploadField } from "@/components/MediaUploadField";
+import { VideoUploadField } from "@/components/videos/VideoUploadField";
 import { StatusBadge } from "@/components/StatusBadge";
 
 type VideoRow = Database["public"]["Tables"]["videos"]["Row"];
@@ -63,9 +64,14 @@ export function VideoEditor({
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [toast, setToast] = useState<string | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [makePublicOpen, setMakePublicOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
   const [capturingFrame, setCapturingFrame] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewRefreshCount, setPreviewRefreshCount] = useState(0);
   const videoElRef = useRef<HTMLVideoElement>(null);
+  const isOwner = role === "owner";
 
   const form = useForm<VideoFormValues>({
     resolver: zodResolver(videoFormSchema) as never,
@@ -93,8 +99,38 @@ export function VideoEditor({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isDirty]);
 
-  const videoUrl = publicMediaUrl(video.video_key);
   const posterUrl = publicMediaUrl(video.poster_key);
+
+  useEffect(() => {
+    let active = true;
+    async function loadPreview() {
+      if (!video.video_key) {
+        setPreviewUrl(null);
+        setPreviewError(null);
+        return;
+      }
+      setPreviewError(null);
+      try {
+        const res = await fetch(`/api/media/preview?videoId=${encodeURIComponent(video.id)}`, {
+          cache: "no-store",
+        });
+        const data = (await res.json()) as { url?: string; error?: string };
+        if (!active) return;
+        if (!res.ok || !data.url) {
+          setPreviewUrl(null);
+          setPreviewError(data.error ?? "Preview unavailable.");
+          return;
+        }
+        setPreviewUrl(data.url);
+      } catch {
+        if (active) setPreviewError("Failed to load preview URL.");
+      }
+    }
+    void loadPreview();
+    return () => {
+      active = false;
+    };
+  }, [video.id, video.video_key, video.access, previewRefreshCount]);
 
   const hasVideo = Boolean(video.video_key);
   const hasPoster = Boolean(video.poster_key);
@@ -134,12 +170,43 @@ export function VideoEditor({
       slug: slugify(values.slug) || values.slug.trim(),
       summary: values.summary?.trim() || null,
       pillar: values.pillar,
-      access: values.access,
       sort: values.sort,
       title_es: values.title_es?.trim() || null,
       summary_es: values.summary_es?.trim() || null,
     });
-    form.reset(values);
+    form.reset({ ...values, access: video.access === "free" ? "free" : "members" });
+  }
+
+  async function applyAccessChange(nextAccess: "free" | "members") {
+    if (!canEdit || nextAccess === video.access) return;
+    setBusyAction(true);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/videos/${video.id}/access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ access: nextAccess }),
+      });
+      const data = (await res.json()) as { video?: VideoRow; moved?: boolean; error?: string };
+      if (!res.ok || !data.video) {
+        throw new Error(data.error ?? "Failed to update video access.");
+      }
+      setVideo(data.video);
+      form.setValue("access", nextAccess, { shouldDirty: false });
+      setPreviewRefreshCount((c) => c + 1);
+      setToast(
+        data.moved
+          ? `Access changed to ${nextAccess} and video moved to ${nextAccess === "members" ? "galene-members" : "galene-media"}.`
+          : `Access changed to ${nextAccess}.`
+      );
+      router.refresh();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Failed to update video access.");
+      form.setValue("access", video.access === "free" ? "free" : "members", { shouldDirty: false });
+    } finally {
+      setBusyAction(false);
+      setMakePublicOpen(false);
+    }
   }
 
   async function toggleTag(slug: string) {
@@ -430,14 +497,25 @@ export function VideoEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-medium text-fg">Access</label>
+                    <label className="block text-xs font-medium text-fg">Access &amp; bucket</label>
                     <select
-                      {...form.register("access")}
-                      disabled={!canEdit}
+                      value={video.access === "free" ? "free" : "members"}
+                      disabled={!canEdit || busyAction || (video.access === "members" && !isOwner)}
+                      onChange={(e) => {
+                        const next = e.target.value as "free" | "members";
+                        if (next === video.access) return;
+                        if (video.access === "members" && next === "free") {
+                          setMakePublicOpen(true);
+                        } else {
+                          void applyAccessChange(next);
+                        }
+                      }}
                       className="h-10 w-full rounded-md border border-border bg-bg px-3.5 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
                     >
-                      <option value="members">Members only</option>
-                      <option value="free">Free preview</option>
+                      <option value="members">Members only (galene-members)</option>
+                      <option value="free" disabled={video.access === "members" && !isOwner}>
+                        Free preview (galene-media){video.access === "members" && !isOwner ? " — owner only" : ""}
+                      </option>
                     </select>
                   </div>
 
@@ -505,45 +583,46 @@ export function VideoEditor({
 
       {tab === "Media" && (
         <div className="space-y-6 rounded-lg border border-border bg-bg-subtle p-5">
-          <MediaUploadField
-            kind="video"
-            entityId={video.id}
-            visibility={video.access === "free" ? "free" : "members"}
-            accept="video/mp4"
-            label="Video (MP4 H.264)"
-            hint="Max 500 MB · stored at videos/{id}/main.mp4"
+          <VideoUploadField
+            videoId={video.id}
+            access={video.access === "free" ? "free" : "members"}
             currentKey={video.video_key}
             disabled={!canEdit}
-            onUploaded={async (res, file) => {
-              const objectUrl = URL.createObjectURL(file);
-              const duration = await new Promise<number | null>((resolve) => {
-                const v = document.createElement("video");
-                v.preload = "metadata";
-                v.onloadedmetadata = () => {
-                  const d = Number.isFinite(v.duration) ? Math.round(v.duration) : null;
-                  URL.revokeObjectURL(objectUrl);
-                  resolve(d && d > 0 ? d : null);
-                };
-                v.onerror = () => {
-                  URL.revokeObjectURL(objectUrl);
-                  resolve(null);
-                };
-                v.src = objectUrl;
-              });
+            onUploaded={async ({ key, durationSeconds }) => {
               await saveFields({
-                video_key: res.key,
-                ...(duration ? { duration_seconds: duration } : {}),
+                video_key: key,
+                ...(durationSeconds ? { duration_seconds: durationSeconds } : {}),
               });
+              setPreviewRefreshCount((c) => c + 1);
+            }}
+            onPosterCaptured={async (posterKey) => {
+              await saveFields({ poster_key: posterKey });
+              setToast("Poster captured from selected frame.");
             }}
           />
 
-          {videoUrl && (
+          {previewError && (
+            <p className="text-xs text-amber-600 dark:text-amber-400">{previewError}</p>
+          )}
+
+          {previewUrl && (
             <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-fg-muted">
+                <span>
+                  Admin preview ({video.access === "members" ? "signed private URL" : "public URL"})
+                </span>
+              </div>
               <video
                 ref={videoElRef}
-                src={videoUrl}
+                src={previewUrl}
                 controls
                 crossOrigin="anonymous"
+                onError={() => {
+                  // Refresh signed URL once if expired (403)
+                  if (video.access === "members" && previewRefreshCount < 2) {
+                    setPreviewRefreshCount((c) => c + 1);
+                  }
+                }}
                 className="max-h-72 w-full rounded-md border border-border bg-black"
               />
               {canEdit && (
@@ -554,7 +633,7 @@ export function VideoEditor({
                   className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted disabled:opacity-60"
                 >
                   <Camera className="h-3.5 w-3.5" />
-                  <span>{capturingFrame ? "Capturing…" : "Capture frame from video as poster"}</span>
+                  <span>{capturingFrame ? "Capturing…" : "Capture frame from preview as poster"}</span>
                 </button>
               )}
             </div>
@@ -707,6 +786,17 @@ export function VideoEditor({
         loading={busyAction}
         onCancel={() => setArchiveOpen(false)}
         onConfirm={() => void changeStatus("archived")}
+      />
+
+      <ConfirmDialog
+        open={makePublicOpen}
+        title="Make paid video public?"
+        description="This makes a paid video public by copying it to the public galene-media bucket and removing it from private galene-members."
+        confirmLabel="Make public"
+        destructive
+        loading={busyAction}
+        onCancel={() => setMakePublicOpen(false)}
+        onConfirm={() => void applyAccessChange("free")}
       />
     </div>
   );
