@@ -1,0 +1,66 @@
+import "server-only";
+
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import type { Database } from "@galene/shared";
+
+export interface MemberContext {
+  userId: string | null;
+  isMember: boolean;
+  firstName: string | null;
+  commentsEnabled: boolean;
+}
+
+export async function createWebServerSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) return null;
+
+  const cookieStore = await cookies();
+  return createServerClient<Database>(url, anon, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll() {
+        // Read-only in Server Components
+      },
+    },
+  });
+}
+
+export async function getMemberContext(): Promise<MemberContext> {
+  const supabase = await createWebServerSupabase();
+  if (!supabase) {
+    return { userId: null, isMember: false, firstName: null, commentsEnabled: true };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { userId: null, isMember: false, firstName: null, commentsEnabled: true };
+  }
+
+  const [{ data: active }, { data: profile }, { data: setting }] = await Promise.all([
+    supabase.rpc("is_active_member"),
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "comments_enabled")
+      .maybeSingle(),
+  ]);
+
+  const firstName =
+    profile?.display_name?.trim().split(/\s+/)[0] || null;
+  const commentsEnabled = setting?.value === false ? false : true;
+
+  return {
+    userId: user.id,
+    isMember: Boolean(active),
+    firstName,
+    commentsEnabled,
+  };
+}
