@@ -16,11 +16,13 @@ const STATUS_FILTERS = ["all", "draft", "scheduled", "published", "archived"] as
 
 export function PostsTable({
   initialPosts,
+  likesByPostId,
   pillars,
   canEdit,
   openNewOnMount = false,
 }: {
   initialPosts: PostRow[];
+  likesByPostId: Record<string, number>;
   pillars: PillarRow[];
   canEdit: boolean;
   openNewOnMount?: boolean;
@@ -150,6 +152,7 @@ export function PostsTable({
               <th className="px-4 py-2.5 font-medium">Type</th>
               <th className="px-4 py-2.5 font-medium">Pillar</th>
               <th className="px-4 py-2.5 font-medium">Access</th>
+              <th className="px-4 py-2.5 font-medium">Likes</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
               <th className="px-4 py-2.5 font-medium">Publish date</th>
             </tr>
@@ -157,7 +160,7 @@ export function PostsTable({
           <tbody className="divide-y divide-border">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-fg-muted">
+                <td colSpan={7} className="px-4 py-10 text-center text-sm text-fg-muted">
                   No posts match the current filters.
                 </td>
               </tr>
@@ -203,6 +206,9 @@ export function PostsTable({
                       {p.pillar ? pillarMap.get(p.pillar) ?? p.pillar : "—"}
                     </td>
                     <td className="px-4 py-3 text-xs capitalize text-fg-muted">{p.access}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-fg-muted">
+                      {likesByPostId[p.id] ?? 0}
+                    </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
                     </td>

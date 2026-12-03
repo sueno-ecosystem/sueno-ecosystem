@@ -15,7 +15,7 @@ export default async function PostsPage({
     searchParams,
   ]);
 
-  const [{ data: posts }, { data: pillars }] = await Promise.all([
+  const [{ data: posts }, { data: pillars }, { data: likeCounts }] = await Promise.all([
     supabase
       .from("posts")
       .select("*")
@@ -23,7 +23,13 @@ export default async function PostsPage({
       .order("updated_at", { ascending: false })
       .limit(100),
     supabase.from("pillars").select("*").order("sort", { ascending: true }),
+    supabase.from("post_like_counts").select("post_id, likes_count"),
   ]);
+
+  const likesByPostId: Record<string, number> = {};
+  for (const row of likeCounts ?? []) {
+    likesByPostId[row.post_id] = row.likes_count;
+  }
 
   const canEdit =
     session.status === "ok" && (session.role === "owner" || session.role === "editor");
@@ -31,6 +37,7 @@ export default async function PostsPage({
   return (
     <PostsTable
       initialPosts={posts ?? []}
+      likesByPostId={likesByPostId}
       pillars={pillars ?? []}
       canEdit={canEdit}
       openNewOnMount={params.new === "1"}

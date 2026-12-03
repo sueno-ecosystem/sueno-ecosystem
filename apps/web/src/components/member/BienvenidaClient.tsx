@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const TOPICS = [
-  { id: "routines", title: "Rutinas para la noche", sub: "Cómo cerrar el día con calma" },
+  { id: "routines", title: "Antes de dormir", sub: "Cómo cerrar el día con calma" },
   { id: "hormones", title: "Hormonas y descanso", sub: "Perimenopausia, ciclos, cambios" },
   { id: "mind", title: "Mente tranquila", sub: "Cuando la cabeza no se apaga" },
   { id: "movement", title: "Movimiento", sub: "Respirar, estirar, soltar" },

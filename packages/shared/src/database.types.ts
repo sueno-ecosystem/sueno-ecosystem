@@ -507,6 +507,57 @@ export type Database = {
         }
         Relationships: []
       }
+      post_like_counts: {
+        Row: {
+          likes_count: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          likes_count?: number
+          post_id: string
+        }
+        Update: {
+          likes_count?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_like_counts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           access: string
@@ -1403,6 +1454,7 @@ export type Database = {
           excerpt: string
           excerpt_es: string
           id: string
+          likes_count: number
           pillar: string
           pinned_this_week: boolean
           published_at: string
