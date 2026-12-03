@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><title>Galene — /tienda (reference)</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet"><style>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galene — tienda (reference)</title><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet"><style>
 /* VOICE: calm, adult — "acompaña, no diagnostica". No exclamation marks.
    IDEA: the pages after the landing keep the same night: Noche grounds, Marfil type, two white lines, the gold bridge.
    COLOUR: Marfil #F6F1E9 60% · Noche #1F2340 25% · Bruma #C9CFD6 / Marea #5A6B7E 5% each · Luna #B8893E accent only.
@@ -59,25 +59,34 @@ body{margin:0}
 .oauth-google{background:#fff;color:#1f1f1f;border:1px solid #dadce0;margin-top:12px}
 .or{display:flex;align-items:center;gap:14px;margin:26px 0 0;font-size:13px;color:#5A6B7E}
 .or::before,.or::after{content:"";flex:1;height:1px;background:#E0D9CC}
-@media (max-width:800px){.split{grid-template-columns:1fr!important}.hide-sm{display:none!important}}
+@media (max-width:800px){.split{grid-template-columns:1fr!important}.hide-sm{display:none!important}.join-art{order:-1;padding:36px 24px 34px!important}.join-art>div{max-width:250px!important}.join-art .serif{margin-top:30px!important;font-size:24px!important}.join-art .cap{margin-top:8px!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* MEMBER AREA — after login + payment. Same night, now a home. */
-.mh{display:flex;align-items:center;gap:36px;padding:20px max(24px,4vw);border-bottom:1px solid #E6E0D6;background:#F6F1E9}
-.mh .mark{font-size:20px}
-.mh nav{display:flex;gap:26px;font-size:14px;flex:1}
-.mh nav a{text-decoration:none;color:#5A6B7E;padding:6px 0;border-bottom:1.5px solid transparent}
+.mh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:18px max(24px,4vw);border-bottom:1px solid #E6E0D6;background:#F6F1E9}
+.mh .mark{font-size:20px;justify-self:start}
+.mh nav{display:flex;gap:34px;font-size:14px;justify-self:center}
+.mh nav a{text-decoration:none;color:#5A6B7E;padding:6px 0;border-bottom:1.5px solid transparent;transition:color .3s,border-color .3s}
+.mh nav a:hover{color:#1F2340}
 .mh nav a.on{color:#1F2340;border-bottom-color:#B8893E}
 .av{width:36px;height:36px;border-radius:50%;background:#1F2340;color:#F6F1E9;display:grid;place-items:center;font-size:14px;font-weight:500}
+a.avlink{justify-self:end;display:block;border-radius:50%;text-decoration:none;box-shadow:0 0 0 0 rgba(184,137,62,0);transition:box-shadow .5s}
+a.avlink:hover,a.avlink:focus-visible,a.avlink.on{box-shadow:0 0 0 2px #F6F1E9,0 0 0 3.5px #B8893E;outline:none}
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(24px,4vw)}
+/* image frames: t1 night · t2 marea/bruma dusk · t3 marfil dawn */
 .thumb{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(120% 90% at 70% 110%,#3a3f63 0%,#1F2340 55%,#161a31 100%)}
+.thumb.t2{background:linear-gradient(165deg,#3d4a5c 0%,#5A6B7E 45%,#C9CFD6 100%)}
+.thumb.t3{background:radial-gradient(110% 90% at 30% 0%,#fffdf8 0%,#EFE9DE 55%,#E0D6C4 100%)}
 .thumb::before{content:"";position:absolute;left:-10%;right:52%;bottom:22%;height:1.5px;background:linear-gradient(90deg,rgba(246,241,233,0),rgba(246,241,233,.7))}
 .thumb::after{content:"";position:absolute;left:50%;right:-10%;bottom:22%;height:1.5px;background:linear-gradient(90deg,rgba(246,241,233,.7),rgba(246,241,233,0))}
+.thumb.t3::before{background:linear-gradient(90deg,rgba(31,35,64,0),rgba(31,35,64,.35))}
+.thumb.t3::after{background:linear-gradient(90deg,rgba(31,35,64,.35),rgba(31,35,64,0))}
 .thumb .moon{position:absolute;left:calc(50% - 7px);bottom:calc(22% - 6px);width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#f3dca6,#B8893E 60%,rgba(184,137,62,0) 72%)}
 .thumb .tl{position:absolute;left:16px;top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#C9CFD6}
+.thumb.t3 .tl{color:#5A6B7E}
 .thumb .dur{position:absolute;right:12px;bottom:12px;padding:3px 9px;border-radius:999px;background:rgba(22,26,49,.75);color:#F6F1E9;font-size:12px}
-.thumb .play{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(246,241,233,.8);display:grid;place-items:center}
-.thumb .lockov{position:absolute;inset:0;background:rgba(22,26,49,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#F6F1E9;font-size:13px}
+.thumb .play{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(246,241,233,.8);display:grid;place-items:center;background:rgba(22,26,49,.25);backdrop-filter:blur(2px)}
+.thumb .lockov{position:absolute;inset:0;background:rgba(22,26,49,.62);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#F6F1E9;font-size:13px;text-align:center;padding:20px}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .b-gal{background:#1F2340;color:#F6F1E9}
 .b-sel{background:#fff;color:#5A6B7E;border:1px solid #C9CFD6}
@@ -85,10 +94,9 @@ body{margin:0}
 .pill{padding:7px 15px;border-radius:999px;border:1px solid #C9CFD6;background:transparent;font:inherit;font-size:13px;color:#1F2340;cursor:pointer}
 .pill.on{background:#1F2340;border-color:#1F2340;color:#F6F1E9}
 .meta{font-size:13px;color:#5A6B7E}
-.viewsw{position:absolute;right:18px;top:84px;z-index:5;display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;border:1px dashed #B8893E;font-size:11px;color:#8a6a2f;letter-spacing:.06em}
+.viewsw{position:absolute;right:18px;top:84px;z-index:30;display:flex;gap:6px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;border:1px dashed #B8893E;font-size:11px;color:#8a6a2f;letter-spacing:.06em}
 .viewsw button{padding:5px 11px;border-radius:999px;border:0;background:transparent;font:inherit;font-size:12px;color:#5A6B7E;cursor:pointer}
 .viewsw button.on{background:#1F2340;color:#F6F1E9}
-.post h2 a{text-decoration:none}
 .cm{display:grid;grid-template-columns:40px 1fr;gap:14px;padding:20px 0;border-top:1px solid #E6E0D6}
 .cm .av{width:40px;height:40px;background:#C9CFD6;color:#1F2340}
 .cm.her .av{background:#B8893E;color:#fff}
@@ -110,34 +118,154 @@ textarea.box:focus{outline:2px solid #B8893E;outline-offset:1px}
 .st-ref{background:#EFE9DE;color:#5A6B7E}
 .card.night{background:#1F2340;color:#F6F1E9;border-color:#1F2340}
 .slot{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 18px;border-radius:10px;border:1px dashed #5A6B7E;font-size:12px;color:#5A6B7E}
-@media (max-width:800px){.mh nav{display:none}.grid3{grid-template-columns:1fr!important}.grid2{grid-template-columns:1fr!important}.grid4{grid-template-columns:1fr 1fr!important}.viewsw{top:76px}}
+
+/* DROPDOWN FILTER — standard everywhere: outline pill, gold fills left→right on hover/open */
+.dd{position:relative;display:inline-block}
+.dd-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px 10px 20px;border-radius:999px;border:1.5px solid #1F2340;background-color:transparent;background-image:linear-gradient(#B8893E,#B8893E);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;transition:background-size .9s cubic-bezier(.4,0,.2,1),border-color .9s,box-shadow .9s;font:inherit;font-size:14px;color:#1F2340;cursor:pointer}
+.dd-btn:hover,.dd-btn:focus-visible,.dd-btn.on{background-size:100% 100%;border-color:#B8893E;box-shadow:0 0 18px rgba(184,137,62,.22);outline:none}
+.dd-t{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+.dd-v{font-weight:500}
+.dd-btn svg{transition:transform .35s}
+.dd-btn.on svg{transform:rotate(180deg)}
+.dd-menu{position:absolute;z-index:25;top:calc(100% + 8px);left:0;min-width:240px;padding:8px;border-radius:18px;background:#fff;border:1px solid #E6E0D6;box-shadow:0 22px 48px rgba(31,35,64,.16);display:grid;gap:2px;animation:ddIn .25s ease-out}
+.dd-menu.right{left:auto;right:0}
+@keyframes ddIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.dd-opt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 14px;border-radius:12px;border:0;background:none;font:inherit;font-size:14px;color:#1F2340;text-align:left;cursor:pointer}
+.dd-opt:hover{background:#F6F1E9}
+.dd-opt.on{font-weight:500}
+.dd-opt.on::after{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#B8893E}
+.dd-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+/* SOCIAL FEED (Comunidad) */
+.feed{display:grid;gap:26px}
+.fp{background:#fff;border:1px solid #E6E0D6;border-radius:24px;overflow:hidden}
+.fp-h{display:flex;align-items:center;gap:12px;padding:16px 18px}
+.fp-h .who{font-size:14px;font-weight:500;line-height:1.3}
+.fp-h .when{font-size:12px;color:#5A6B7E}
+.fp-h .more{margin-left:auto;color:#5A6B7E;font-size:20px;line-height:1}
+.ring-av{width:42px;height:42px;border-radius:50%;padding:2px;background:conic-gradient(#B8893E,#e9cd92,#B8893E)}
+.ring-av span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:#1F2340;color:#F6F1E9;font-family:'Cormorant Garamond',serif;font-size:18px;border:2px solid #fff}
+.fp-txt{padding:0 18px 16px;font-size:15.5px;line-height:1.65}
+.fp-txt .more-l{color:#5A6B7E}
+.fp-media{position:relative}
+.fp-media .thumb{border-radius:0}
+.fp-a{display:flex;align-items:center;gap:20px;padding:14px 18px;font-size:13px;color:#1F2340;border-top:1px solid #F0EAE0}
+.fp-a span{display:inline-flex;align-items:center;gap:7px}
+.fp-a .sv{margin-left:auto}
+.fp-cap{padding:14px 18px 18px;font-size:14px}
+.fp-cap b{font-weight:500}
+.fp-cap .ttl{font-family:'Cormorant Garamond',serif;font-size:24px;line-height:1.15;display:block;margin:2px 0 6px}
+.mute{position:absolute;right:14px;bottom:14px;width:32px;height:32px;border-radius:50%;background:rgba(22,26,49,.6);display:grid;place-items:center}
+.prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(246,241,233,.2)}
+.prog i{display:block;height:3px;width:34%;background:#B8893E}
+.audio{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;padding:18px;background:#1F2340;color:#F6F1E9}
+.wave{display:flex;align-items:center;gap:3px;height:38px;margin-top:12px}
+.wave i{flex:1;border-radius:2px;background:rgba(246,241,233,.35)}
+.wave i.p{background:#B8893E}
+.pbtn{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid #B8893E;display:grid;place-items:center;background:transparent}
+.prof{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.prof .big{width:96px;height:96px;padding:3px}
+.prof .big span{font-size:40px;border-width:3px}
+.stats{display:flex;gap:28px;margin-top:12px;font-size:14px}
+.stats b{font-weight:500;font-size:17px;margin-right:4px}
+.chan{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;border:1px dashed #5A6B7E;font-size:12px;color:#5A6B7E}
+
+/* PRODUCT CARD — the one standard card for products everywhere (store, home, posts) */
+.pc{position:relative}
+.pc-frame{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/5;background:#EFE9DE;box-shadow:0 1px 0 #E6E0D6;transition:box-shadow .5s,transform .5s}
+.pc:hover .pc-frame{box-shadow:0 22px 44px rgba(31,35,64,.16);transform:translateY(-3px)}
+.pc-frame .thumb{position:absolute;inset:0;height:auto!important;border-radius:0;transition:opacity .7s ease,transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.pc-frame .i2{opacity:0}
+.pc:hover .pc-frame .i1{opacity:0;transform:scale(1.04)}
+.pc:hover .pc-frame .i2{opacity:1;transform:scale(1.06)}
+.pc-badge{position:absolute;left:14px;top:14px;z-index:2}
+.pc-dots{position:absolute;left:0;right:0;top:16px;z-index:2;display:flex;justify-content:flex-end;gap:5px;padding-right:16px;opacity:0;transition:opacity .4s}
+.pc-dots i{width:6px;height:6px;border-radius:50%;background:rgba(246,241,233,.55)}
+.pc-dots i:first-child{background:#F6F1E9}
+.pc:hover .pc-dots{opacity:1}
+.pc:hover .pc-dots i:first-child{background:rgba(246,241,233,.55)}
+.pc:hover .pc-dots i:nth-child(2){background:#F6F1E9}
+.pc-cta{position:absolute;left:12px;right:12px;bottom:12px;z-index:2;transform:translateY(calc(100% + 16px));transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.pc:hover .pc-cta,.pc:focus-within .pc-cta{transform:none}
+.pc-cta a{width:100%;min-height:44px;padding:10px 18px;font-size:13px;backdrop-filter:blur(6px)}
+.pc .pc-cta .btn-day{background-color:rgba(31,35,64,.92)}
+.pc-info{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.pc-info p{margin:0}
+.pc-name{font-weight:500}
+.pc-price{font-family:'Cormorant Garamond',serif;font-size:20px;white-space:nowrap}
+.pc-sub{font-size:13px;color:#5A6B7E;margin-top:2px!important}
+.gal-main{position:relative;border-radius:26px;overflow:hidden;aspect-ratio:1/1.05;cursor:zoom-in}
+.gal-main .thumb{position:absolute;inset:0;height:auto!important;border-radius:0;transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.gal-main:hover .thumb{transform:scale(1.12)}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(246,241,233,.88);color:#1F2340;font-size:18px;cursor:pointer;z-index:2}
+.gal-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.gal-thumbs button{padding:0;border:2px solid transparent;border-radius:16px;overflow:hidden;cursor:pointer;background:none;transition:border-color .4s}
+.gal-thumbs button.on{border-color:#B8893E}
+.gal-thumbs .thumb{border-radius:13px}
+
+/* gold light that travels around the product frame on hover (same light as the landing intro) */
+@property --pa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pc-frame::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:2px;pointer-events:none;
+ background:conic-gradient(from var(--pa),rgba(184,137,62,0) 0deg,rgba(184,137,62,0) 250deg,rgba(184,137,62,.55) 300deg,#e9cd92 336deg,#fff8e8 352deg,rgba(255,248,232,0) 360deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+ opacity:0;transition:opacity .6s;filter:drop-shadow(0 0 6px rgba(233,205,146,.75))}
+.pc:hover .pc-frame::after,.pc:focus-within .pc-frame::after{opacity:1;animation:pcLight 3.2s linear infinite}
+@keyframes pcLight{to{--pa:360deg}}
+@media (prefers-reduced-motion:reduce){.pc:hover .pc-frame::after{animation:none}}
+/* filters: always one row on small screens */
+@media (max-width:800px){
+ .dd-row{flex-wrap:nowrap!important;gap:8px}
+ .dd-row>span:not(.dd){display:none}
+ .dd-row>.dd{flex:1 1 0;min-width:0}
+ .dd-btn{width:100%;justify-content:space-between;gap:6px;min-height:40px;padding:8px 12px 8px 14px;font-size:13px}
+ .dd-t{font-size:13px;letter-spacing:0;text-transform:none;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .dd-v{display:none}
+ .dd-btn.set{border-color:#B8893E}
+ .dd-btn.set .dd-t::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#B8893E;vertical-align:2px}
+ .pc-info{flex-direction:column;gap:2px}
+ .dd-menu{min-width:210px}
+ .dd-row>.dd:nth-last-child(1) .dd-menu,.dd-row>.dd:nth-last-child(2) .dd-menu{left:auto;right:0}
+}
+@media (max-width:800px){.mh{grid-template-columns:1fr auto}.mh nav{display:none}.grid3{grid-template-columns:1fr!important}.grid2{grid-template-columns:1fr!important}.grid4{grid-template-columns:1fr 1fr!important}.viewsw{top:76px}.audio{grid-template-columns:1fr}}
 </style></head><body>
-<div class="pg" style="position:relative;min-height:1800px">
-<header class="mh"><a class="mark" href="#">GALENE</a><nav aria-label="Principal"><a href="#" class="">Inicio</a><a href="#" class="">Comunidad</a><a href="#" class="">Aprende</a><a href="#" class="on">Tienda</a></nav><a href="#" style="font-size:14px;text-decoration:none;color:#5A6B7E">Mi cuenta</a><span class="av" aria-hidden="true">A</span></header>
+<div class="pg" style="position:relative;min-height:2050px">
+<header class="mh"><a class="mark" href="#">GALENE</a><nav aria-label="Principal"><a href="#" class="">Inicio</a><a href="#" class="">Comunidad</a><a href="#" class="">Aprende</a><a href="#" class="on">Tienda</a></nav><a href="#" class="avlink" aria-label="Mi cuenta" title="Mi cuenta"><span class="av" aria-hidden="true">A</span></a></header>
 <div class="viewsw" aria-label="Solo para revisar el diseño">VISTA DE DISEÑO<button type="button" class="on" onClick="">Miembro</button><button type="button" class="" onClick="">Sin membresía</button></div>
 <main class="wrap" style="padding-top:44px">
 <h1 class="serif" style="margin:0;font-size:clamp(44px,5vw,68px);line-height:1.02">Tienda</h1>
 <p style="margin:12px 0 0;color:#5A6B7E;max-width:600px">Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:26px"><button type="button" class="pill on">Todo</button><button type="button" class="pill">Galene Atelier</button><button type="button" class="pill">La Selección</button><span style="width:14px"></span><button type="button" class="pill">Para el cuarto</button><button type="button" class="pill">Para el cuerpo</button><button type="button" class="pill">Para regalar</button></div>
-<div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:30px">
-<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-gal">Galene Atelier</span></p><p style="margin:8px 0 0;font-weight:500">Antifaz de seda</p><p class="meta" style="margin:2px 0 0"><span class="ph">[$__]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px">Comprar</a></div>
-<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-sel">La Selección · [marca]</span></p><p style="margin:8px 0 0;font-weight:500">Infusión de noche</p><p class="meta" style="margin:2px 0 0">En <span class="ph">[marca aliada]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px;background-color:transparent;color:#1F2340">Ver en [marca] ↗</a></div>
-<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-gal">Galene Atelier</span></p><p style="margin:8px 0 0;font-weight:500">Funda de almohada de seda</p><p class="meta" style="margin:2px 0 0"><span class="ph">[$__]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px">Comprar</a></div>
-<div><div class="thumb" style="height:260px"><span class="moon"></span></div><p style="margin:14px 0 0"><span class="badge b-sel">La Selección · [marca]</span></p><p style="margin:8px 0 0;font-weight:500">Magnesio en polvo</p><p class="meta" style="margin:2px 0 0">En <span class="ph">[marca aliada]</span></p><a href="#" class="btn-day" style="width:100%;margin-top:14px;min-height:42px;padding:9px 18px;font-size:13px;background-color:transparent;color:#1F2340">Ver en [marca] ↗</a></div>
+<div class="dd-row" style="margin-top:28px">
+<div class="dd"><button type="button" class="dd-btn" onClick="" aria-haspopup="listbox"><span class="dd-t">Colección</span><span class="dd-v">Todo</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+<div class="dd"><button type="button" class="dd-btn" onClick="" aria-haspopup="listbox"><span class="dd-t">Categoría</span><span class="dd-v">Todo</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+<span class="meta" style="margin-left:6px">8 productos</span>
+<span style="flex:1"></span>
+<div class="dd"><button type="button" class="dd-btn" onClick="" aria-haspopup="listbox"><span class="dd-t">Ordenar</span><span class="dd-v">Destacados</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
 </div>
-<p class="meta" style="margin:22px 0 0">Los productos de La Selección se compran en la tienda de cada marca. Si compras desde aquí, Galene puede recibir una comisión.</p>
+<div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px 22px;margin-top:30px">
+<article class="pc"><div class="pc-frame"><div class="thumb t1 i1" style=""><span class="moon"></span></div><div class="thumb t3 i2" style=""><span class="moon"></span></div><span class="badge b-gal pc-badge">Galene Atelier</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Comprar</a></div></div><div class="pc-info"><div><p class="pc-name">Antifaz de seda</p><p class="pc-sub">Hecho en Colombia</p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t3 i1" style=""><span class="moon"></span></div><div class="thumb t2 i2" style=""><span class="moon"></span></div><span class="badge b-sel pc-badge">La Selección</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Ver en [marca] ↗</a></div></div><div class="pc-info"><div><p class="pc-name">Infusión de noche</p><p class="pc-sub">En <span class="ph">[marca]</span></p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t2 i1" style=""><span class="moon"></span></div><div class="thumb t1 i2" style=""><span class="moon"></span></div><span class="badge b-gal pc-badge">Galene Atelier</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Comprar</a></div></div><div class="pc-info"><div><p class="pc-name">Funda de almohada de seda</p><p class="pc-sub">Hecho en Colombia</p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t3 i1" style=""><span class="moon"></span></div><div class="thumb t1 i2" style=""><span class="moon"></span></div><span class="badge b-sel pc-badge">La Selección</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Ver en [marca] ↗</a></div></div><div class="pc-info"><div><p class="pc-name">Magnesio en polvo</p><p class="pc-sub">En <span class="ph">[marca]</span></p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+</div>
+<p class="meta" style="margin:22px 0 0">Pasa el cursor por un producto para ver otra foto y comprar. Los de La Selección se compran en la tienda de cada marca; Galene puede recibir una comisión.</p>
 
 <section style="margin-top:80px;padding-top:56px;border-top:1px solid #E6E0D6">
 <p class="cap" style="margin:0;color:#5A6B7E">Detalle de producto · /tienda/antifaz-de-seda</p>
-<div class="split" style="display:grid;grid-template-columns:1.1fr 1fr;gap:48px;margin-top:22px">
-<div><div class="thumb" style="height:520px"><span class="moon"></span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px"><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div><div class="thumb" style="height:90px"><span class="moon"></span></div></div></div>
+<div class="split" style="display:grid;grid-template-columns:1.1fr 1fr;gap:56px;margin-top:22px">
+<div>
+<div class="gal-main"><div class="thumb t1"><span class="moon"></span></div>
+<button type="button" class="gal-nav" style="left:14px" onClick="" aria-label="Foto anterior">‹</button><button type="button" class="gal-nav" style="right:14px" onClick="" aria-label="Foto siguiente">›</button>
+<span class="dur" style="position:absolute;right:16px;bottom:16px;padding:4px 11px;border-radius:999px;background:rgba(22,26,49,.7);color:#F6F1E9;font-size:12px">1 / 4</span></div>
+<div class="gal-thumbs"><button type="button" class="on" onClick="" aria-label="Foto 1"><div class="thumb t1 " style="height:96px"><span class="moon"></span></div></button><button type="button" class="" onClick="" aria-label="Foto 2"><div class="thumb t2 " style="height:96px"><span class="moon"></span></div></button><button type="button" class="" onClick="" aria-label="Foto 3"><div class="thumb t3 " style="height:96px"><span class="moon"></span></div></button><button type="button" class="" onClick="" aria-label="Foto 4"><div class="thumb t1 " style="height:96px"><span class="moon"></span></div></button></div>
+</div>
 <div>
 <span class="badge b-gal">Galene Atelier</span>
 <h2 class="serif" style="margin:14px 0 0;font-size:46px;line-height:1.05">Antifaz de seda</h2>
 <p class="serif" style="margin:10px 0 0;font-size:28px"><span class="ph">[$__ USD]</span></p>
 <p style="margin:16px 0 0;color:#5A6B7E">Seda de morera, hecho a mano en <span class="ph">[ciudad]</span>. Bloquea la luz sin apretar. Se lava a mano.</p>
-<div style="display:flex;gap:12px;align-items:center;margin-top:26px">
-<div style="display:flex;align-items:center;border:1px solid #C9CFD6;border-radius:999px;height:46px"><button type="button" class="link" style="padding:0 16px;text-decoration:none">−</button><span style="min-width:20px;text-align:center">1</span><button type="button" class="link" style="padding:0 16px;text-decoration:none">+</button></div>
+<div class="dd-row" style="margin-top:24px"><div class="dd"><button type="button" class="dd-btn" onClick="" aria-haspopup="listbox"><span class="dd-t">Color</span><span class="dd-v">Noche</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>
+<div style="display:flex;gap:12px;align-items:center;margin-top:16px">
+<div style="display:flex;align-items:center;border:1.5px solid #1F2340;border-radius:999px;height:46px"><button type="button" class="link" style="padding:0 16px;text-decoration:none">−</button><span style="min-width:20px;text-align:center">1</span><button type="button" class="link" style="padding:0 16px;text-decoration:none">+</button></div>
 <a class="btn-day" href="#" style="flex:1">Comprar</a></div>
 <p class="meta" style="margin:12px 0 0">Pago seguro con Stripe · Apple Pay y Google Pay · envío a EE. UU. y Colombia</p>
 <p class="meta" style="margin:6px 0 0;color:#8a6a2f">Quedan <span class="ph">[N]</span> · si se agota, te avisamos</p>
@@ -148,6 +276,13 @@ textarea.box:focus{outline:2px solid #B8893E;outline-offset:1px}
 </div>
 
 </div></div>
+<h3 class="serif" style="margin:72px 0 0;font-size:30px">También para la noche</h3>
+<div class="grid4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:18px">
+<article class="pc"><div class="pc-frame"><div class="thumb t2 i1" style=""><span class="moon"></span></div><div class="thumb t1 i2" style=""><span class="moon"></span></div><span class="badge b-gal pc-badge">Galene Atelier</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Comprar</a></div></div><div class="pc-info"><div><p class="pc-name">Funda de almohada de seda</p><p class="pc-sub">Hecho en Colombia</p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t3 i1" style=""><span class="moon"></span></div><div class="thumb t2 i2" style=""><span class="moon"></span></div><span class="badge b-sel pc-badge">La Selección</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Ver en [marca] ↗</a></div></div><div class="pc-info"><div><p class="pc-name">Infusión de noche</p><p class="pc-sub">En <span class="ph">[marca]</span></p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t3 i1" style=""><span class="moon"></span></div><div class="thumb t1 i2" style=""><span class="moon"></span></div><span class="badge b-gal pc-badge">Galene Atelier</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Comprar</a></div></div><div class="pc-info"><div><p class="pc-name">Vela de lavanda</p><p class="pc-sub">Hecho en Colombia</p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+<article class="pc"><div class="pc-frame"><div class="thumb t1 i1" style=""><span class="moon"></span></div><div class="thumb t3 i2" style=""><span class="moon"></span></div><span class="badge b-sel pc-badge">La Selección</span><div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="pc-cta"><a href="#" class="btn-day">Ver en [marca] ↗</a></div></div><div class="pc-info"><div><p class="pc-name">Magnesio en polvo</p><p class="pc-sub">En <span class="ph">[marca]</span></p></div><p class="pc-price"><span class="ph">[$__]</span></p></div></article>
+</div>
 </section>
 </main>
 <footer style="margin-top:96px;padding:28px max(24px,4vw);border-top:1px solid #E6E0D6;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap" class="meta"><span>© <span class="ph">[LLC]</span> · Galene acompaña, no diagnostica. Si algo te preocupa, habla con tu médica.</span><span>Privacidad · Términos · soporte@galenesleep.com</span></footer>
