@@ -41,3 +41,10 @@ All new code MUST follow [docs/security.md](docs/security.md). Summary:
 - **Payments:** Prices/currency from DB/server in integer cents; activate only in signature-verified `stripe-webhook` (`payment_status = paid`) with DB idempotency; refunds/disputes revoke access.
 - **Redirects, Limits & Leaks:** Safe relative/allowlisted redirects; `Cache-Control: private, no-store` on authenticated responses; Turnstile + rate limits on public endpoints; max-100 pagination; identical responses on waitlist/login; `crypto.timingSafeEqual` for secret comparisons; strict CSP + security headers.
 - **PR requirement:** Any PR touching APIs, auth, payments, uploads, or rendering of user content MUST include a `## Security` section in its description listing which rules apply and how they are met.
+
+## Responsive (mandatory for apps/web)
+All public pages in `apps/web` (`/`, `/privacy`, `/thanks`, and future `/join`, `/claim`, `/account`) MUST be fully responsive across `360`, `390`, `430`, `768`, `1024`, `1280`, `1440`, `1920`, and phone landscape without losing the v3 visual identity (details in [docs/design/landing-v3/README.md](docs/design/landing-v3/README.md#6-responsive)). `apps/admin` stays desktop-first.
+- **No horizontal overflow:** `document.documentElement.scrollWidth <= window.innerWidth` at every target width; `min-width: 0` on all `vw`/`cqw` containers.
+- **Fluid scale & touch:** `clamp()` typography (body 16–17px, never <15px; labels ≥13px; 45–70 ch), `100svh` for mobile hero, `>=44x44px` touch targets, `16px` inputs, `env(safe-area-inset-*)` for fixed elements, and touch/focus support on interactive states (no hover-only UX).
+- **Performance:** `next/image` with explicit dimensions, reduced blurs on mobile, `transform`/`opacity`/`clip-path` animations, stop idle `rAF` loops; Lighthouse Mobile targets: Performance ≥90, Accessibility ≥95, SEO ≥95, CLS <0.05.
+- **PR requirement:** Every PR in `apps/web` MUST include Playwright screenshots at `390`, `768`, and `1440`, plus a horizontal-overflow check and mobile Lighthouse report.
