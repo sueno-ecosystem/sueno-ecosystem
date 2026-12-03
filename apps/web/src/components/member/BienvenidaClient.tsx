@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const TOPICS = [
   { id: "routines", title: "Rutinas para la noche", sub: "Cómo cerrar el día con calma" },
@@ -12,11 +12,22 @@ const TOPICS = [
   { id: "podcast", title: "El podcast", sub: "Episodios nuevos primero" },
 ];
 
-export function BienvenidaClient() {
+export function BienvenidaClient({
+  initialDisplayName = "",
+  initialLocale = "es",
+  initialMarketingOptIn = false,
+}: {
+  initialDisplayName?: string;
+  initialLocale?: "es" | "en";
+  initialMarketingOptIn?: boolean;
+}) {
+  const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedTopics, setSelectedTopics] = useState<string[]>(["routines", "mind"]);
-  const [weeklyEmail, setWeeklyEmail] = useState(true);
-  const [language, setLanguage] = useState<"es" | "en">("es");
+  const [displayName, setDisplayName] = useState(initialDisplayName);
+  const [weeklyEmail, setWeeklyEmail] = useState(initialMarketingOptIn);
+  const [language, setLanguage] = useState<"es" | "en">(initialLocale);
+  const [saving, setSaving] = useState(false);
 
   function toggleTopic(id: string) {
     setSelectedTopics((prev) =>
@@ -28,11 +39,43 @@ export function BienvenidaClient() {
     try {
       localStorage.setItem(
         "galene_onboarding_prefs",
-        JSON.stringify({ topics: selectedTopics, weeklyEmail, language })
+        JSON.stringify({ topics: selectedTopics, language })
       );
     } catch {
       // ignore storage errors
     }
+  }
+
+  async function saveProfile(completeOnboarding: boolean) {
+    saveLocalPrefs();
+    setSaving(true);
+    try {
+      await fetch("/api/profile/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          display_name: displayName.trim().slice(0, 40) || null,
+          locale: language,
+          marketing_opt_in: weeklyEmail,
+          complete_onboarding: completeOnboarding,
+        }),
+      });
+    } catch {
+      // non-blocking for onboarding navigation
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleStep2Continue() {
+    await saveProfile(false);
+    setStep(3);
+  }
+
+  async function handleFinish() {
+    await saveProfile(true);
+    router.push("/inicio");
+    router.refresh();
   }
 
   return (
@@ -104,12 +147,36 @@ export function BienvenidaClient() {
       {step === 2 && (
         <div>
           <p className="ma-cap mt-6 text-[#5A6B7E]">Paso 2 de 3</p>
-          <h2 className="ma-serif mt-2 text-[38px] leading-[1.1]">Correo semanal e idioma</h2>
+          <h2 className="ma-serif mt-2 text-[38px] leading-[1.1]">
+            Tu nombre, correo semanal e idioma
+          </h2>
           <p className="mt-2.5 text-[#5A6B7E]">
-            Un solo correo a la semana cuando salga algo nuevo. Puedes cambiarlo cuando quieras.
+            Todo es opcional y puedes cambiarlo después en Mi cuenta.
           </p>
 
           <div className="mt-7 space-y-4">
+            <div className="ma-card">
+              <label
+                htmlFor="bienvenida-name"
+                className="block font-medium text-[#1F2340]"
+              >
+                ¿Cómo te llamamos?
+              </label>
+              <p className="ma-meta mt-1">
+                Opcional. Si comentas en la comunidad, solo mostramos tu primer nombre.
+              </p>
+              <input
+                id="bienvenida-name"
+                type="text"
+                maxLength={40}
+                autoComplete="given-name"
+                placeholder="Tu nombre"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="mt-3 w-full max-w-sm rounded-xl border border-[#D9D2C5] bg-white px-3.5 py-2.5 text-sm text-[#1F2340] outline-none focus:border-[#B8893E]"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => setWeeklyEmail(!weeklyEmail)}
@@ -123,7 +190,9 @@ export function BienvenidaClient() {
               <span>
                 <strong className="font-medium">Recibir el resumen semanal</strong>
                 <br />
-                <span className="ma-meta">Nuevos escritos, episodios del podcast y videos.</span>
+                <span className="ma-meta">
+                  Un solo correo a la semana cuando salga algo nuevo.
+                </span>
               </span>
             </button>
 
@@ -161,13 +230,11 @@ export function BienvenidaClient() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                saveLocalPrefs();
-                setStep(3);
-              }}
+              disabled={saving}
+              onClick={() => void handleStep2Continue()}
               className="ma-btn-day"
             >
-              Continuar
+              {saving ? "Guardando…" : "Continuar"}
             </button>
           </div>
         </div>
@@ -199,13 +266,14 @@ export function BienvenidaClient() {
             >
               Atrás
             </button>
-            <Link
-              href="/inicio"
-              onClick={saveLocalPrefs}
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleFinish()}
               className="ma-btn-day"
             >
-              Entrar a mi inicio
-            </Link>
+              {saving ? "Entrando…" : "Entrar a mi inicio"}
+            </button>
           </div>
         </div>
       )}

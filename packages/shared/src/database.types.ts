@@ -746,26 +746,38 @@ export type Database = {
       }
       profiles: {
         Row: {
+          country: string | null
           created_at: string
           display_name: string | null
           id: string
+          locale: string
+          marketing_opt_in: boolean
+          onboarding_completed_at: string | null
           tags_sync_consent: boolean
           tags_sync_consent_at: string | null
           timezone: string | null
         }
         ComputedFields: never
         Insert: {
+          country?: string | null
           created_at?: string
           display_name?: string | null
           id: string
+          locale?: string
+          marketing_opt_in?: boolean
+          onboarding_completed_at?: string | null
           tags_sync_consent?: boolean
           tags_sync_consent_at?: string | null
           timezone?: string | null
         }
         Update: {
+          country?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
+          locale?: string
+          marketing_opt_in?: boolean
+          onboarding_completed_at?: string | null
           tags_sync_consent?: boolean
           tags_sync_consent_at?: string | null
           timezone?: string | null
@@ -1307,11 +1319,58 @@ export type Database = {
       approve_video: { Args: { p_video: string }; Returns: undefined }
       auth_user_exists: { Args: { p_user_id: string }; Returns: boolean }
       can_edit: { Args: Record<PropertyKey, never>; Returns: boolean }
+      claim_my_presale: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_cents: number
+          claimed_at: string
+          claimed_by: string
+          created_at: string
+          stripe_session_id: string
+        }[]
+      }
+      claim_my_store_order: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          currency: string
+          order_id: string
+          user_id: string
+        }[]
+      }
       decrement_store_product_stock: {
         Args: { p_product_id: string; p_quantity?: number }
         Returns: string
       }
       delete_my_comment: { Args: { p_comment_id: string }; Returns: boolean }
+      get_my_claimable_presale: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_cents: number
+          claimed_at: string
+          claimed_by: string
+          created_at: string
+          stripe_session_id: string
+        }[]
+      }
+      get_my_claimable_store_order: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          access_months: number
+          amount: number
+          created_at: string
+          currency: string
+          order_id: string
+          product_name: string
+          product_type: string
+          user_id: string
+        }[]
+      }
+      has_unclaimed_purchase: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean }

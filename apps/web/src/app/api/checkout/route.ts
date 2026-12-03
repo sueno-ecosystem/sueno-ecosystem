@@ -7,6 +7,7 @@ import {
   createPublicSupabase,
   getWebStripeLivemode,
 } from "@/lib/store";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const MAX_BODY_BYTES = 10_240;
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -45,10 +46,23 @@ export async function POST(req: Request) {
   }
 
   const supabase = createPublicSupabase();
-  if (!supabase) {
+  if (!supabase || !isSupabaseConfigured()) {
     return Response.json(
       { error: "Store catalog not configured." },
       { status: 503, headers: NO_STORE }
+    );
+  }
+
+  const authSupabase = await createClient();
+  const {
+    data: { user },
+    error: authErr,
+  } = await authSupabase.auth.getUser();
+
+  if (authErr || !user) {
+    return Response.json(
+      { error: "Inicia sesión para continuar con tu compra.", loginRequired: true },
+      { status: 401, headers: NO_STORE }
     );
   }
 
@@ -174,6 +188,8 @@ export async function POST(req: Request) {
     const stripe = new Stripe(secret);
     const session = await stripe.checkout.sessions.create({
       mode,
+      client_reference_id: user.id,
+      ...(user.email ? { customer_email: user.email } : {}),
       line_items: [{ price: selectedPrice.stripe_price_id, quantity }],
       ...(mode === "payment" ? { customer_creation: "always" } : {}),
       ...(product.requires_shipping

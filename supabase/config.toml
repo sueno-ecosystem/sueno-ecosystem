@@ -1,4 +1,29 @@
 project_id = "nysjjoesskchjxznjuor"
 
+[auth]
+site_url = "https://galenerituals.com"
+enable_signup = false
+additional_redirect_urls = [
+  "http://localhost:3000/**",
+  "http://localhost:3002/**",
+  "https://*-luis200410s-projects.vercel.app/**",
+  "https://galenerituals.com/**",
+  "https://admin.galenerituals.com/auth/callback",
+  "https://galenesleep.com/**",
+  "https://admin.galenesleep.com/auth/callback",
+]
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+otp_expiry = 3600
+
 [functions.stripe-webhook]
 verify_jwt = false

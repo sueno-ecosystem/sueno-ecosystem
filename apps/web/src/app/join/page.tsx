@@ -1,0 +1,43 @@
+import { connection } from "next/server";
+import { JoinClient } from "@/components/v3/JoinClient";
+import { safeRedirectPath } from "@/lib/redirects";
+import "../pages.css";
+
+export const instant = false;
+
+export const metadata = {
+  title: "Entrar · Galene",
+  alternates: { canonical: "/join" },
+};
+
+export default async function JoinPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+}) {
+  await connection();
+  const params = await searchParams;
+  const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
+  const rawError = Array.isArray(params.error) ? params.error[0] : params.error;
+
+  const nextPath = rawNext ? safeRedirectPath(rawNext, "") || null : null;
+  const initialError = rawError === "auth";
+
+  const appleEnabled = process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === "true";
+  const googleEnabled = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true";
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null;
+  const isProduction =
+    process.env.VERCEL_ENV === "production" ||
+    (process.env.NODE_ENV === "production" && !process.env.VERCEL_ENV);
+
+  return (
+    <JoinClient
+      nextPath={nextPath}
+      initialError={initialError}
+      appleEnabled={appleEnabled}
+      googleEnabled={googleEnabled}
+      turnstileSiteKey={turnstileSiteKey}
+      isProduction={isProduction}
+    />
+  );
+}

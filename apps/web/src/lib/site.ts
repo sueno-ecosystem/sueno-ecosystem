@@ -5,7 +5,14 @@ function isAllowedOrigin(origin: string): boolean {
     const url = new URL(origin);
     if (url.protocol !== "https:" && url.protocol !== "http:") return false;
     const host = url.hostname.toLowerCase();
-    if (host === "galenerituals.com" || host === "www.galenerituals.com") return true;
+    if (
+      host === "galenerituals.com" ||
+      host === "www.galenerituals.com" ||
+      host === "galenesleep.com" ||
+      host === "www.galenesleep.com"
+    ) {
+      return true;
+    }
     if (host === "localhost" || host === "127.0.0.1") return true;
     if (
       host.endsWith(".vercel.app") &&

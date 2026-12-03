@@ -37,7 +37,7 @@ export function MemberShell({
           )}
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/" className="text-sm text-[#5A6B7E] no-underline hover:text-[#1F2340]">
+          <Link href="/account" className="text-sm text-[#5A6B7E] no-underline hover:text-[#1F2340]">
             Mi cuenta
           </Link>
           <span className="ma-av" aria-hidden="true">

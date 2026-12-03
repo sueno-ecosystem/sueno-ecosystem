@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
 
 interface PriceOption {
@@ -34,6 +35,7 @@ export function StoreBuyButton({
   prices: PriceOption[];
   stripeConfigured: boolean;
 }) {
+  const router = useRouter();
   const [selectedCurrency, setSelectedCurrency] = useState<string>(
     prices.find((p) => p.currency === "usd")?.currency ?? prices[0]?.currency ?? "usd"
   );
@@ -80,7 +82,16 @@ export function StoreBuyButton({
           distinct_id: getDistinctId(),
         }),
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        error?: string;
+        loginRequired?: boolean;
+      };
+      if (res.status === 401 || data.loginRequired) {
+        const next = encodeURIComponent(window.location.pathname);
+        router.push(`/join?next=${next}`);
+        return;
+      }
       if (!res.ok || !data.url) {
         throw new Error(data.error ?? "No pudimos iniciar el pago. Intenta de nuevo.");
       }
