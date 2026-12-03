@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { FilterDropdown } from "@/components/shared/FilterDropdown";
 
 interface PublicComment {
   id: string;
@@ -46,6 +47,7 @@ export function PostComments({
 
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
+  const [sortOrder, setSortOrder] = useState<"recent" | "oldest">("recent");
 
   useEffect(() => {
     if (!isMember) return;
@@ -181,7 +183,13 @@ export function PostComments({
   }
 
   // Group 1-level replies under root comments
-  const roots = comments.filter((c) => !c.parent_id);
+  const rawRoots = comments.filter((c) => !c.parent_id);
+  const roots =
+    sortOrder === "oldest"
+      ? [...rawRoots].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        )
+      : rawRoots;
   const repliesByParent = new Map<string, PublicComment[]>();
   for (const c of comments) {
     if (!c.parent_id) continue;
@@ -193,10 +201,23 @@ export function PostComments({
   const displayName = firstName || "Miembro";
 
   return (
-    <section className="mt-14 pb-6">
-      <h2 className="ma-serif text-[32px] text-[#1F2340]">
-        {comments.length} {comments.length === 1 ? "comentario" : "comentarios"}
-      </h2>
+    <section id="comentarios" className="mt-14 pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="ma-serif m-0 text-[32px] text-[#1F2340]">
+          {comments.length} {comments.length === 1 ? "comentario" : "comentarios"}
+        </h2>
+        <FilterDropdown
+          title="Ordenar"
+          value={sortOrder}
+          defaultValue="recent"
+          align="right"
+          onChange={(v) => setSortOrder(v as "recent" | "oldest")}
+          options={[
+            { value: "recent", label: "Más recientes" },
+            { value: "oldest", label: "Más antiguos" },
+          ]}
+        />
+      </div>
 
       {!commentsEnabled ? (
         <div className="mt-5 rounded-2xl border border-[#E6E0D6] bg-[#F3EBDD] px-5 py-4 text-sm text-[#5A6B7E]">

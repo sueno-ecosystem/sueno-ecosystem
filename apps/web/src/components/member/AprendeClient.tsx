@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { FilterDropdown } from "@/components/shared/FilterDropdown";
 
 export interface VideoItem {
   id: string;
@@ -24,6 +25,8 @@ interface PillarItem {
   title_es: string | null;
 }
 
+const LAST_VIDEO_KEY = "galene_last_video_id";
+
 function formatDuration(sec: number | null): string {
   if (!sec || sec <= 0) return "";
   const mins = Math.floor(sec / 60);
@@ -43,8 +46,24 @@ export function AprendeClient({
   mediaBaseUrl: string;
 }) {
   const [pillarFilter, setPillarFilter] = useState<string>("all");
-  const [freeOnly, setFreeOnly] = useState(false);
+  const [accessFilter, setAccessFilter] = useState<"all" | "free" | "members">("all");
+  const [sortBy, setSortBy] = useState<"topic" | "shortest" | "longest">("topic");
   const [selectedId, setSelectedId] = useState<string | null>(videos[0]?.id ?? null);
+  const [resumedFromStorage, setResumedFromStorage] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LAST_VIDEO_KEY);
+      if (saved && videos.some((v) => v.id === saved)) {
+        queueMicrotask(() => {
+          setSelectedId(saved);
+          setResumedFromStorage(true);
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [videos]);
 
   const pillarMap = useMemo(
     () => new Map(pillars.map((p) => [p.slug, p.title_es || p.title])),
@@ -59,13 +78,35 @@ export function AprendeClient({
     [videos, selectedId]
   );
 
+  const featuredLessonMeta = useMemo(() => {
+    if (!featured) return null;
+    const samePillar = videos.filter((v) => v.pillar === featured.pillar);
+    const pos = samePillar.findIndex((v) => v.id === featured.id);
+    return {
+      index: pos >= 0 ? pos + 1 : 1,
+      total: samePillar.length,
+      pillarLabel: pillarMap.get(featured.pillar) ?? featured.pillar,
+    };
+  }, [featured, videos, pillarMap]);
+
   const filtered = useMemo(() => {
-    return videos.filter((v) => {
+    const base = videos.filter((v) => {
       if (pillarFilter !== "all" && v.pillar !== pillarFilter) return false;
-      if (freeOnly && v.access !== "free") return false;
+      if (accessFilter !== "all" && v.access !== accessFilter) return false;
       return true;
     });
-  }, [videos, pillarFilter, freeOnly]);
+    if (sortBy === "shortest") {
+      return [...base].sort(
+        (a, b) => (a.duration_seconds ?? 9999) - (b.duration_seconds ?? 9999)
+      );
+    }
+    if (sortBy === "longest") {
+      return [...base].sort(
+        (a, b) => (b.duration_seconds ?? 0) - (a.duration_seconds ?? 0)
+      );
+    }
+    return base;
+  }, [videos, pillarFilter, accessFilter, sortBy]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, VideoItem[]>();
@@ -77,15 +118,27 @@ export function AprendeClient({
     return Array.from(map.entries());
   }, [filtered]);
 
+  function selectVideo(id: string) {
+    setSelectedId(id);
+    setResumedFromStorage(false);
+    try {
+      localStorage.setItem(LAST_VIDEO_KEY, id);
+    } catch {
+      // ignore storage errors
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <div>
       <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">Aprende</h1>
-      <p className="mt-3 max-w-[560px] text-[#5A6B7E]">
-        Videos cortos para entender tu noche. Algunos son gratis; el resto es para miembros.
+      <p className="mt-3 max-w-[600px] text-[#5A6B7E]">
+        La biblioteca. Lecciones cortas, ordenadas por tema, para entender tu noche paso a paso.
+        Algunas son gratis; el resto es para miembros.
       </p>
 
       {featured ? (
-        <div className="mt-8 grid items-center gap-7 lg:grid-cols-[1.55fr_1fr]">
+        <div className="mt-8 grid items-center gap-7 lg:grid-cols-[1.6fr_1fr]">
           <VideoPlayer
             videoId={featured.id}
             title={featured.title_es || featured.title}
@@ -95,9 +148,12 @@ export function AprendeClient({
           />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="ma-badge ma-b-sel">
-                {pillarMap.get(featured.pillar) ?? featured.pillar}
-              </span>
+              {featuredLessonMeta && (
+                <span className="ma-badge ma-b-sel">
+                  {featuredLessonMeta.pillarLabel} · lección {featuredLessonMeta.index} de{" "}
+                  {featuredLessonMeta.total}
+                </span>
+              )}
               {featured.access === "members" && (
                 <span className="ma-badge ma-b-mem">Solo miembros</span>
               )}
@@ -111,9 +167,10 @@ export function AprendeClient({
               </p>
             )}
             <p className="ma-meta mt-4">
+              {resumedFromStorage ? "Continuar viendo · " : ""}
               {formatDuration(featured.duration_seconds)}
               {featured.captions_es_key || featured.captions_key
-                ? " · Subtítulos disponibles"
+                ? " · Subtítulos ES · EN"
                 : ""}
             </p>
           </div>
@@ -124,32 +181,45 @@ export function AprendeClient({
         </div>
       )}
 
-      <div className="mt-14 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setPillarFilter("all")}
-          className={`ma-pill ${pillarFilter === "all" ? "on" : ""}`}
-        >
-          Todo
-        </button>
-        {pillars.map((pl) => (
-          <button
-            key={pl.slug}
-            type="button"
-            onClick={() => setPillarFilter(pl.slug)}
-            className={`ma-pill ${pillarFilter === pl.slug ? "on" : ""}`}
-          >
-            {pl.title_es || pl.title}
-          </button>
-        ))}
-        <span className="w-3" />
-        <button
-          type="button"
-          onClick={() => setFreeOnly(!freeOnly)}
-          className={`ma-pill ${freeOnly ? "on" : ""}`}
-        >
-          Solo gratis
-        </button>
+      {/* FilterDropdown row */}
+      <div className="dd-row mt-14">
+        <FilterDropdown
+          title="Tema"
+          value={pillarFilter}
+          defaultValue="all"
+          onChange={setPillarFilter}
+          options={[
+            { value: "all", label: "Todos los temas" },
+            ...pillars.map((pl) => ({
+              value: pl.slug,
+              label: pl.title_es || pl.title,
+            })),
+          ]}
+        />
+        <FilterDropdown
+          title="Acceso"
+          value={accessFilter}
+          defaultValue="all"
+          onChange={(v) => setAccessFilter(v as "all" | "free" | "members")}
+          options={[
+            { value: "all", label: "Todo" },
+            { value: "free", label: "Gratis" },
+            { value: "members", label: "Solo miembros" },
+          ]}
+        />
+        <span className="dd-desktop-only flex-1" />
+        <FilterDropdown
+          title="Ordenar"
+          value={sortBy}
+          defaultValue="topic"
+          align="right"
+          onChange={(v) => setSortBy(v as "topic" | "shortest" | "longest")}
+          options={[
+            { value: "topic", label: "Por tema" },
+            { value: "shortest", label: "Más cortos" },
+            { value: "longest", label: "Más largos" },
+          ]}
+        />
       </div>
 
       {grouped.length === 0 ? (
@@ -160,10 +230,13 @@ export function AprendeClient({
         grouped.map(([pillarSlug, list]) => (
           <section key={pillarSlug} className="mt-10">
             <h2 className="ma-serif m-0 text-[30px]">
-              {pillarMap.get(pillarSlug) ?? pillarSlug}
+              {pillarMap.get(pillarSlug) ?? pillarSlug}{" "}
+              <span className="ma-meta font-sans text-sm font-normal">
+                · {list.length} {list.length === 1 ? "lección" : "lecciones"}
+              </span>
             </h2>
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {list.map((v) => {
+              {list.map((v, idx) => {
                 const locked = v.access === "members" && !isMember;
                 const poster = mediaUrl(v.poster_key);
                 const title = v.title_es || v.title;
@@ -173,31 +246,39 @@ export function AprendeClient({
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedId(v.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    onClick={() => selectVideo(v.id)}
                     className={`group text-left transition ${
                       isSelected ? "opacity-100" : "opacity-95 hover:opacity-100"
                     }`}
                   >
                     <div
                       className={`ma-thumb ma-thumb-art h-[170px] ${
-                        isSelected ? "ring-2 ring-[#B8893E]" : ""
-                      }`}
+                        idx % 3 === 1 ? "t2" : idx % 3 === 2 ? "t3" : ""
+                      } ${isSelected ? "ring-2 ring-[#B8893E]" : ""}`}
                     >
-                      {poster && (
+                      {poster ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={poster}
                           alt={title}
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                         />
+                      ) : (
+                        <span className="ma-thumb-moon" aria-hidden="true" />
                       )}
-                      {locked && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161A31]/55 text-xs text-[#F6F1E9]">
+                      {locked ? (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161A31]/60 text-xs text-[#F6F1E9] backdrop-blur-sm">
                           <span>Solo miembros</span>
                         </div>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-1/2 top-[44%] grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[1.5px] border-[#F6F1E9]/80 bg-[#161A31]/25"
+                        >
+                          <svg width="14" height="16" viewBox="0 0 16 18">
+                            <path d="M2 1.5v15L15 9z" fill="#F6F1E9" />
+                          </svg>
+                        </span>
                       )}
                       {v.duration_seconds && (
                         <span className="absolute bottom-3 right-3 rounded-full bg-[#161A31]/75 px-2.5 py-0.5 text-xs text-[#F6F1E9]">
@@ -207,6 +288,7 @@ export function AprendeClient({
                     </div>
                     <p className="mt-2.5 text-[15px] font-medium text-[#1F2340]">{title}</p>
                     <p className="ma-meta mt-0.5">
+                      Lección {idx + 1} de {list.length} ·{" "}
                       {v.access === "free" ? "Gratis" : "Miembros"}
                     </p>
                   </button>

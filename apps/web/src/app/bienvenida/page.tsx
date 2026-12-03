@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import { BienvenidaClient } from "@/components/member/BienvenidaClient";
+import { RingIntro } from "@/components/shared/RingIntro";
 import "@/app/member-area.css";
 
 export const instant = false;
@@ -46,16 +47,10 @@ export default async function BienvenidaPage() {
         </header>
 
         <div className="ma-wrap text-center">
-          <div className="mx-auto mt-2 max-w-[280px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/galene-ring.webp"
-              alt=""
-              aria-hidden="true"
-              className="block w-full"
-            />
+          <div className="mx-auto mt-2 max-w-[300px]">
+            <RingIntro maxWidth={300} priority />
           </div>
-          <p className="ma-cap mt-8 text-[#C9CFD6]">Tu cuenta está lista</p>
+          <p className="ma-cap jx-quote mt-10 text-[#C9CFD6]">Tu cuenta está lista</p>
           <h1 className="ma-serif mt-3 text-[clamp(44px,5.4vw,72px)] leading-[1.02] text-[#F6F1E9]">
             {member.firstName
               ? `Bienvenida a Galene, ${member.firstName}.`

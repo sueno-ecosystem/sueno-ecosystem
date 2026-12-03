@@ -683,6 +683,13 @@
   padding: 64px;
 }
 
+@media (max-width: 800px) {
+  .pg-join-aside {
+    order: -1;
+    padding: 36px 24px 34px;
+  }
+}
+
 .pg-join-art {
   width: 100%;
   max-width: 420px;

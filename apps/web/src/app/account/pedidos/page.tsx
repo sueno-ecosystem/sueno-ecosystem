@@ -1,0 +1,105 @@
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { getMemberContext } from "@/lib/member-server";
+import { formatMinorPrice, isStoreEnabled } from "@/lib/store";
+import { MemberShell } from "@/components/member/MemberShell";
+import {
+  PedidosClient,
+  type UserOrderItem,
+} from "@/components/member/PedidosClient";
+
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Pedidos · Mi cuenta · Galene",
+  robots: { index: false, follow: false },
+};
+
+function formatDateShort(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+}
+
+function summarizeShipping(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const name = typeof obj.name === "string" ? obj.name : null;
+  const addr = obj.address && typeof obj.address === "object"
+    ? (obj.address as Record<string, unknown>)
+    : null;
+  const parts = [
+    name,
+    typeof addr?.line1 === "string" ? addr.line1 : null,
+    typeof addr?.city === "string" ? addr.city : null,
+    typeof addr?.country === "string" ? addr.country : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export default async function AccountPedidosPage() {
+  await connection();
+  if (!isSupabaseConfigured()) {
+    redirect("/join?next=/account/pedidos");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    redirect("/join?next=/account/pedidos");
+  }
+
+  const [member, { data: rows }] = await Promise.all([
+    getMemberContext(),
+    supabase
+      .from("store_orders")
+      .select(
+        "id, quantity, amount, currency, status, shipping, created_at, refunded_at, store_products(name)"
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+
+  type RawOrder = {
+    id: string;
+    quantity: number;
+    amount: number;
+    currency: string;
+    status: string;
+    shipping: unknown;
+    created_at: string;
+    refunded_at: string | null;
+    store_products: { name: string } | null;
+  };
+
+  const orders: UserOrderItem[] = ((rows ?? []) as unknown as RawOrder[]).map((r) => ({
+    id: r.id,
+    shortCode: r.id.slice(0, 6).toUpperCase(),
+    productName: r.store_products?.name || "Pedido Galene",
+    quantity: r.quantity,
+    amountLabel: formatMinorPrice(r.amount, r.currency),
+    status: r.status,
+    createdAtLabel: formatDateShort(r.created_at),
+    refundedAtLabel: r.refunded_at ? formatDateShort(r.refunded_at) : null,
+    shippingSummary: summarizeShipping(r.shipping),
+  }));
+
+  return (
+    <MemberShell
+      active="account"
+      firstName={member.firstName}
+      storeEnabled={isStoreEnabled()}
+      isSignedIn
+    >
+      <PedidosClient orders={orders} />
+    </MemberShell>
+  );
+}

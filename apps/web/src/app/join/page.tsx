@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { JoinClient } from "@/components/v3/JoinClient";
 import { safeRedirectPath } from "@/lib/redirects";
+import "../member-area.css";
 import "../pages.css";
 
 export const instant = false;

@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppleLogoIcon, GoogleGIcon } from "@/components/v3/PlatformIcons";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { TurnstileWidget } from "@/components/v3/TurnstileWidget";
+import { RingIntro } from "@/components/shared/RingIntro";
 import { createClient } from "@/lib/supabase/client";
 
 export function JoinClient({
@@ -267,28 +267,15 @@ export function JoinClient({
         </div>
       </section>
 
-      <aside className="pg-night pg-hide-sm pg-join-aside">
-        <div className="pg-join-art">
-          <div aria-hidden="true" className="jx">
-            <Image
-              src="/galene-ring.webp"
-              alt=""
-              width={1670}
-              height={975}
-              priority
-              unoptimized
-              className="pg-ring-img jx-ring"
-            />
-            <div className="jx-ln jx-l" />
-            <div className="jx-ln jx-r" />
-            <div className="jx-head jx-hl" />
-            <div className="jx-head jx-hr" />
-            <div className="jx-flame jx-flame-l" />
-            <div className="jx-flame jx-flame-r" />
-          </div>
+      <aside className="pg-night pg-join-aside">
+        <div className="w-full max-w-[250px] md:max-w-[420px]">
+          <RingIntro
+            maxWidth={420}
+            priority
+            quote="“Una noche a la vez.”"
+            caption="Galene acompaña, no diagnostica"
+          />
         </div>
-        <p className="pg-serif jx-quote">“Una noche a la vez.”</p>
-        <p className="pg-cap jx-sub">Galene acompaña, no diagnostica</p>
       </aside>
     </div>
   );

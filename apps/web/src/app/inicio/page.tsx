@@ -2,8 +2,18 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
-import { isStoreEnabled, publicMediaUrl } from "@/lib/store";
+import {
+  formatMinorPrice,
+  getWebStripeLivemode,
+  isStoreEnabled,
+  publicMediaUrl,
+} from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
+import { RingIntro } from "@/components/shared/RingIntro";
+import {
+  ProductCard,
+  type ProductCardItem,
+} from "@/components/shared/ProductCard";
 import type { PostTeaser } from "@/components/member/ComunidadFeedClient";
 
 export const instant = false;
@@ -12,6 +22,11 @@ export const metadata: Metadata = {
   title: "Inicio — Galene",
   robots: { index: false, follow: false },
 };
+
+const WAVE_HEIGHTS = [
+  30, 55, 40, 70, 90, 60, 45, 80, 100, 65, 50, 75, 40, 60, 85, 55, 35, 70, 95,
+  60, 45, 30, 55, 75, 40, 65, 50, 35, 60, 45,
+];
 
 function formatDuration(sec: number | null): string {
   if (!sec || sec <= 0) return "";
@@ -22,12 +37,15 @@ function formatDuration(sec: number | null): string {
 
 export default async function InicioPage() {
   await connection();
+  const storeEnabled = isStoreEnabled();
   const [member, supabase] = await Promise.all([
     getMemberContext(),
     createWebServerSupabase(),
   ]);
 
-  const [{ data: teasers }, { data: videos }] = supabase
+  const livemode = getWebStripeLivemode();
+
+  const [teasersRes, videosRes, storeRes, partnerRes] = supabase
     ? await Promise.all([
         supabase.rpc("list_post_teasers", { p_limit: 12 }),
         supabase
@@ -36,21 +54,111 @@ export default async function InicioPage() {
           .eq("status", "published")
           .order("sort", { ascending: true })
           .limit(3),
+        storeEnabled
+          ? supabase
+              .from("store_products")
+              .select(
+                "id, slug, name, description, store_product_prices(amount, currency, active, livemode), store_product_images(r2_key, sort)"
+              )
+              .eq("status", "active")
+              .eq("livemode", livemode)
+              .order("sort", { ascending: true })
+              .limit(4)
+          : Promise.resolve({ data: [] }),
+        storeEnabled
+          ? supabase
+              .from("products")
+              .select("id, title, title_es, partner_name, price_display, image_key, url")
+              .eq("status", "published")
+              .order("sort", { ascending: true })
+              .limit(4)
+          : Promise.resolve({ data: [] }),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
-  const list = (teasers ?? []) as PostTeaser[];
+  const list = (teasersRes.data ?? []) as PostTeaser[];
+  const videos = videosRes.data ?? [];
   const pinnedPost =
     list.find((p) => p.pinned_this_week && p.type !== "episode") ??
     list.find((p) => p.type !== "episode") ??
     null;
   const latestEpisode = list.find((p) => p.type === "episode") ?? null;
 
+  // Build up to 4 unified ProductCards for "De la tienda"
+  const storeCards: ProductCardItem[] = [];
+  if (storeEnabled) {
+    type RawStore = {
+      id: string;
+      slug: string;
+      name: string;
+      description: string | null;
+      store_product_prices: Array<{
+        amount: number;
+        currency: string;
+        active: boolean;
+        livemode: boolean;
+      }> | null;
+      store_product_images: Array<{ r2_key: string; sort: number }> | null;
+    };
+    for (const sp of (storeRes.data ?? []) as unknown as RawStore[]) {
+      const activePrice =
+        sp.store_product_prices?.find((p) => p.active && p.livemode && p.currency === "usd") ??
+        sp.store_product_prices?.find((p) => p.active && p.livemode) ??
+        null;
+      const imgs = [...(sp.store_product_images ?? [])]
+        .sort((a, b) => a.sort - b.sort)
+        .map((i) => publicMediaUrl(i.r2_key))
+        .filter((u): u is string => Boolean(u));
+      storeCards.push({
+        id: sp.id,
+        name: sp.name,
+        subline: "Hecho en Colombia",
+        priceLabel: activePrice
+          ? formatMinorPrice(activePrice.amount, activePrice.currency)
+          : "[$__]",
+        badge: "atelier",
+        href: `/tienda/${sp.slug}`,
+        ctaLabel: "Comprar",
+        images: imgs,
+        tone: "t1",
+        secondaryTone: "t3",
+      });
+    }
+    type RawPartner = {
+      id: string;
+      title: string;
+      title_es: string | null;
+      partner_name: string | null;
+      price_display: string | null;
+      image_key: string | null;
+      url: string | null;
+    };
+    for (const pp of (partnerRes.data ?? []) as unknown as RawPartner[]) {
+      if (storeCards.length >= 4) break;
+      const img = publicMediaUrl(pp.image_key);
+      const brand = pp.partner_name || "[marca]";
+      storeCards.push({
+        id: pp.id,
+        name: pp.title_es || pp.title,
+        subline: `En ${brand}`,
+        priceLabel: pp.price_display || "[$__]",
+        badge: "seleccion",
+        href: pp.url || "/tienda",
+        external: Boolean(pp.url),
+        ctaLabel: `Ver en ${brand} ↗`,
+        images: img ? [img] : [],
+        tone: "t3",
+        secondaryTone: "t2",
+      });
+    }
+  }
+
   return (
     <MemberShell
       active="inicio"
       firstName={member.firstName}
-      storeEnabled={isStoreEnabled()}
+      storeEnabled={storeEnabled}
+      isSignedIn={Boolean(member.userId)}
     >
       <main className="ma-wrap pt-11">
         <p className="ma-cap m-0 text-[#5A6B7E]">Tu espacio en Galene</p>
@@ -58,7 +166,7 @@ export default async function InicioPage() {
           Buenas noches, {member.firstName || "[Nombre]"}.
         </h1>
 
-        <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_260px] sm:px-9">
+        <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_280px] sm:px-9">
           <div>
             <p className="ma-cap m-0 text-[#C9CFD6]">
               {member.isMember ? "Tu membresía · Activa" : "Membresía Galene"}
@@ -75,20 +183,14 @@ export default async function InicioPage() {
             </p>
             {!member.isMember && (
               <div className="mt-5">
-                <Link href="/#founding" className="ma-btn-night">
+                <Link href="/join" className="ma-btn-night">
                   Conocer la membresía
                 </Link>
               </div>
             )}
           </div>
           <div className="hidden sm:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/galene-ring.webp"
-              alt=""
-              aria-hidden="true"
-              className="mx-auto block w-[240px] max-w-full"
-            />
+            <RingIntro maxWidth={260} />
           </div>
         </section>
 
@@ -99,14 +201,16 @@ export default async function InicioPage() {
               href={`/comunidad/${pinnedPost.slug}`}
               className="ma-card block overflow-hidden p-0 no-underline transition hover:border-[#B8893E]"
             >
-              <div className="ma-thumb ma-thumb-art h-[260px] rounded-none">
-                {pinnedPost.cover_key && (
+              <div className="ma-thumb ma-thumb-art h-[280px] rounded-none">
+                {pinnedPost.cover_key ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={publicMediaUrl(pinnedPost.cover_key) ?? ""}
                     alt={pinnedPost.title_es || pinnedPost.title}
                     className="h-full w-full object-cover"
                   />
+                ) : (
+                  <span className="ma-thumb-moon" aria-hidden="true" />
                 )}
                 <span className="absolute left-4 top-3.5 text-[10px] uppercase tracking-[0.22em] text-[#C9CFD6]">
                   Escrito por [Fundadora]
@@ -129,6 +233,7 @@ export default async function InicioPage() {
                     {pinnedPost.excerpt_es || pinnedPost.excerpt}
                   </p>
                 )}
+                <p className="ma-meta mt-4">♡ {pinnedPost.likes_count ?? 0}</p>
               </div>
             </Link>
           ) : (
@@ -155,7 +260,30 @@ export default async function InicioPage() {
                 )}
               </div>
               <div className="mt-6">
-                <span className="ma-btn-night">Escuchar episodio</span>
+                <div className="flex items-center gap-3.5">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] border-[#B8893E]">
+                    <svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true">
+                      <path d="M2 1.5v15L15 9z" fill="#F6F1E9" />
+                    </svg>
+                  </span>
+                  <div className="flex h-9 flex-1 items-center gap-[3px]" aria-hidden="true">
+                    {WAVE_HEIGHTS.map((h, i) => (
+                      <i
+                        key={i}
+                        className="flex-1 rounded-[2px]"
+                        style={{
+                          height: `${h}%`,
+                          background: i < 12 ? "#B8893E" : "rgba(246,241,233,0.35)",
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {latestEpisode.duration_seconds ? (
+                  <p className="ma-meta mt-2 text-[#C9CFD6]">
+                    {formatDuration(latestEpisode.duration_seconds)}
+                  </p>
+                ) : null}
               </div>
             </Link>
           ) : (
@@ -186,25 +314,39 @@ export default async function InicioPage() {
         </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-3">
-          {(videos ?? []).length === 0 ? (
-            <div className="ma-card sm:col-span-3 text-center text-sm text-[#5A6B7E]">
+          {videos.length === 0 ? (
+            <div className="ma-card text-center text-sm text-[#5A6B7E] sm:col-span-3">
               Próximamente videos cortos para tu rutina nocturna.
             </div>
           ) : (
-            (videos ?? []).map((v) => {
+            videos.map((v, idx) => {
               const poster = publicMediaUrl(v.poster_key);
               const title = v.title_es || v.title;
               return (
                 <Link key={v.id} href="/aprende" className="group block no-underline">
-                  <div className="ma-thumb ma-thumb-art h-[200px]">
-                    {poster && (
+                  <div
+                    className={`ma-thumb ma-thumb-art h-[200px] ${
+                      idx === 1 ? "t2" : ""
+                    }`}
+                  >
+                    {poster ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={poster}
                         alt={title}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
+                    ) : (
+                      <span className="ma-thumb-moon" aria-hidden="true" />
                     )}
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-1/2 top-[44%] grid h-[54px] w-[54px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[1.5px] border-[#F6F1E9]/80 bg-[#161A31]/25 backdrop-blur-[2px]"
+                    >
+                      <svg width="16" height="18" viewBox="0 0 16 18">
+                        <path d="M2 1.5v15L15 9z" fill="#F6F1E9" />
+                      </svg>
+                    </span>
                     {v.duration_seconds && (
                       <span className="absolute bottom-3 right-3 rounded-full bg-[#161A31]/75 px-2.5 py-0.5 text-xs text-[#F6F1E9]">
                         {formatDuration(v.duration_seconds)}
@@ -221,19 +363,60 @@ export default async function InicioPage() {
           )}
         </div>
 
-        <section className="ma-card-night mt-16 grid items-center gap-6 sm:grid-cols-[1fr_auto]">
-          <div>
-            <p className="ma-cap m-0 text-[#C9CFD6]">Solo en la app</p>
-            <h2 className="ma-serif mt-2.5 text-[30px] leading-[1.12]">El Diario de las 4am</h2>
-            <p className="mt-2 max-w-xl text-sm text-[#C9CFD6]">
-              Lo que escribes de madrugada se queda solo en tu teléfono. Nunca sube a la web ni a
-              nuestros servidores.
+        <div className="mt-16 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <section className="ma-card">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="ma-serif m-0 text-[30px]">En la comunidad</h2>
+              <Link href="/comunidad" className="ma-meta no-underline hover:underline">
+                Ir a Comunidad
+              </Link>
+            </div>
+            <p className="mt-3 text-[15px] text-[#5A6B7E]">
+              Escritos semanales, episodios del podcast y conversación privada entre miembros.
             </p>
-          </div>
-          <Link href="/bienvenida" className="ma-btn-night">
-            Ver cómo funciona
-          </Link>
-        </section>
+            <div className="mt-5">
+              <Link href="/comunidad" className="ma-btn-day">
+                Ver publicaciones recientes
+              </Link>
+            </div>
+          </section>
+
+          <section className="ma-card-night flex flex-col justify-between">
+            <div>
+              <p className="ma-cap m-0 text-[#C9CFD6]">Solo en la app</p>
+              <h2 className="ma-serif mt-2.5 text-[30px] leading-[1.12]">
+                El Diario de las 4am
+              </h2>
+              <p className="mt-2 text-sm text-[#C9CFD6]">
+                Escribe lo que te despierta. Se queda en tu teléfono, cifrado, y nadie más lo lee.
+              </p>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <span className="inline-flex h-11 items-center rounded-[10px] border border-dashed border-[#C9CFD6]/70 px-4 text-xs text-[#C9CFD6]">
+                App Store · Próximamente
+              </span>
+              <span className="inline-flex h-11 items-center rounded-[10px] border border-dashed border-[#C9CFD6]/70 px-4 text-xs text-[#C9CFD6]">
+                Google Play · Próximamente
+              </span>
+            </div>
+          </section>
+        </div>
+
+        {storeEnabled && storeCards.length > 0 && (
+          <section className="mt-16">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="ma-serif m-0 text-[34px]">De la tienda</h2>
+              <Link href="/tienda" className="ma-meta no-underline hover:underline">
+                Ver la tienda
+              </Link>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
+              {storeCards.slice(0, 4).map((item) => (
+                <ProductCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </MemberShell>
   );

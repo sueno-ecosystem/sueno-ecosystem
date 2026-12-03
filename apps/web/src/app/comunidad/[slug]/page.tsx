@@ -8,6 +8,7 @@ import { createPublicSupabase, isSafeExternalUrl, isStoreEnabled, publicMediaUrl
 import { MemberShell } from "@/components/member/MemberShell";
 import { RichTextRenderer } from "@/components/member/RichTextRenderer";
 import { PostComments } from "@/components/member/PostComments";
+import { LikeButton } from "@/components/shared/LikeButton";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import type { PostTeaser } from "@/components/member/ComunidadFeedClient";
 
@@ -118,15 +119,35 @@ export default async function ComunidadPostPage({
   const access = fullPost ? fullPost.access : teaser!.access;
   const coverUrl = publicMediaUrl(coverKey);
 
-  // Optional linked video metadata for VideoPlayer
+  // Optional linked video metadata + likes count + own like status
+  const postId = fullPost ? fullPost.id : teaser!.id;
   const linkedVideoId = fullPost?.video_id ?? null;
-  const { data: linkedVideo } = linkedVideoId
-    ? await supabase
-        .from("videos")
-        .select("id, title, title_es, poster_key, captions_key, captions_es_key")
-        .eq("id", linkedVideoId)
-        .maybeSingle()
-    : { data: null };
+  const [{ data: linkedVideo }, { data: likeCountRow }, { data: myLikeRow }] =
+    await Promise.all([
+      linkedVideoId
+        ? supabase
+            .from("videos")
+            .select("id, title, title_es, poster_key, captions_key, captions_es_key")
+            .eq("id", linkedVideoId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("post_like_counts")
+        .select("likes_count")
+        .eq("post_id", postId)
+        .maybeSingle(),
+      member.userId
+        ? supabase
+            .from("post_likes")
+            .select("post_id")
+            .eq("post_id", postId)
+            .eq("user_id", member.userId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const initialLikesCount = likeCountRow?.likes_count ?? teaser?.likes_count ?? 0;
+  const initialLiked = Boolean(myLikeRow);
 
   const episodeJsonLd =
     fullPost && fullPost.type === "episode" && fullPost.access === "free"
@@ -155,6 +176,7 @@ export default async function ComunidadPostPage({
       active="comunidad"
       firstName={member.firstName}
       storeEnabled={isStoreEnabled()}
+      isSignedIn={Boolean(member.userId)}
     >
       {episodeJsonLd && (
         <script type="application/ld+json">
@@ -265,8 +287,20 @@ export default async function ComunidadPostPage({
           </div>
         )}
 
+        <div className="mt-8 flex items-center gap-4 border-y border-[#E6E0D6] py-3">
+          <LikeButton
+            postId={postId}
+            initialCount={initialLikesCount}
+            initialLiked={initialLiked}
+            canLike={member.isMember}
+          />
+          <a href="#comentarios" className="ma-meta no-underline hover:text-[#1F2340]">
+            Ir a comentarios
+          </a>
+        </div>
+
         <PostComments
-          postId={fullPost ? fullPost.id : teaser!.id}
+          postId={postId}
           isMember={member.isMember}
           firstName={member.firstName}
           commentsEnabled={member.commentsEnabled}

@@ -88,6 +88,7 @@ export function AccountClient({
       <div className="pg-account-grid">
         <nav className="pg-hide-sm pg-account-nav" aria-label="Mi cuenta">
           <a href="#m">Membresía</a>
+          <Link href="/account/pedidos">Pedidos</Link>
           <a href="#d">Mis datos</a>
           <a href="#p">Privacidad</a>
           <button

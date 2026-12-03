@@ -42,6 +42,7 @@ export default async function AprendePage() {
       active="aprende"
       firstName={member.firstName}
       storeEnabled={isStoreEnabled()}
+      isSignedIn={Boolean(member.userId)}
     >
       <main className="ma-wrap pt-11">
         <AprendeClient
