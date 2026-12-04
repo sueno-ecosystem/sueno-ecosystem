@@ -86,24 +86,27 @@ export function RichTextBlocksEditor({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => move(idx, -1)}
-                      className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
+                      aria-label="Move block up"
+                      className="flex h-10 w-10 items-center justify-center rounded border border-border text-fg-muted hover:text-fg disabled:opacity-30 sm:h-7 sm:w-7"
                     >
-                      <ArrowUp className="h-3 w-3" />
+                      <ArrowUp className="h-4 w-4 sm:h-3 sm:w-3" />
                     </button>
                     <button
                       type="button"
                       disabled={idx === blocks.length - 1}
                       onClick={() => move(idx, 1)}
-                      className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
+                      aria-label="Move block down"
+                      className="flex h-10 w-10 items-center justify-center rounded border border-border text-fg-muted hover:text-fg disabled:opacity-30 sm:h-7 sm:w-7"
                     >
-                      <ArrowDown className="h-3 w-3" />
+                      <ArrowDown className="h-4 w-4 sm:h-3 sm:w-3" />
                     </button>
                     <button
                       type="button"
                       onClick={() => removeAt(idx)}
-                      className="rounded border border-border p-1 text-fg-muted hover:text-red-500"
+                      aria-label="Remove block"
+                      className="flex h-10 w-10 items-center justify-center rounded border border-border text-fg-muted hover:text-red-500 sm:h-7 sm:w-7"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-4 w-4 sm:h-3 sm:w-3" />
                     </button>
                   </div>
                 )}

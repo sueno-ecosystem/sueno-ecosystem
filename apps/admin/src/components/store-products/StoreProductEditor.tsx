@@ -303,7 +303,7 @@ export function StoreProductEditor({
         </div>
       )}
 
-      <div className="flex gap-1 border-b border-border">
+      <div className="admin-tabs-scroll gap-1 border-b border-border">
         {(
           [
             ["details", "Details & SEO"],
@@ -316,7 +316,7 @@ export function StoreProductEditor({
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors sm:px-3 sm:py-2 sm:text-xs ${
               tab === id
                 ? "border-accent text-fg"
                 : "border-transparent text-fg-muted hover:text-fg"
@@ -666,24 +666,26 @@ export function StoreProductEditor({
 
                     {canEdit && (
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => void moveImage(idx, -1)}
-                            className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-border text-fg-muted hover:text-fg disabled:opacity-30 sm:h-7 sm:w-7"
                             title="Move left"
+                            aria-label="Move image left"
                           >
-                            <ArrowLeft className="h-3.5 w-3.5" />
+                            <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           </button>
                           <button
                             type="button"
                             disabled={idx === images.length - 1}
                             onClick={() => void moveImage(idx, 1)}
-                            className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-border text-fg-muted hover:text-fg disabled:opacity-30 sm:h-7 sm:w-7"
                             title="Move right"
+                            aria-label="Move image right"
                           >
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <ArrowRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           </button>
                         </div>
 
@@ -691,10 +693,11 @@ export function StoreProductEditor({
                           type="button"
                           disabled={busyImage}
                           onClick={() => void deleteImage(img.id)}
-                          className="rounded border border-border p-1 text-fg-muted hover:text-red-500 disabled:opacity-40"
+                          className="flex h-11 w-11 items-center justify-center rounded border border-border text-fg-muted hover:text-red-500 disabled:opacity-40 sm:h-7 sm:w-7"
                           title="Remove image"
+                          aria-label="Remove image"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                         </button>
                       </div>
                     )}

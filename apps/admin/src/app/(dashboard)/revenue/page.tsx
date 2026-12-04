@@ -58,7 +58,7 @@ export default async function RevenueOverviewPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <div className="rounded-lg border border-border bg-bg-subtle p-4">
           <p className="text-xs text-fg-muted">Active members</p>
           <p className="mt-2 text-2xl font-semibold tracking-tight">{activeMembers}</p>

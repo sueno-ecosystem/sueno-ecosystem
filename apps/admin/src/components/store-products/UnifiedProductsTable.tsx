@@ -351,7 +351,41 @@ export function UnifiedProductsTable({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Mobile filters: single row of dropdowns + full-width search */}
+      <div className="space-y-2 md:hidden">
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            aria-label="Filter by source"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value as (typeof SOURCE_FILTERS)[number])}
+            className="h-11 w-full rounded-md border border-border bg-bg-subtle px-3 text-sm text-fg"
+          >
+            <option value="all">All types</option>
+            <option value="galene">Galene</option>
+            <option value="partner">Partner</option>
+          </select>
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as (typeof STATUS_FILTERS)[number])}
+            className="h-11 w-full rounded-md border border-border bg-bg-subtle px-3 text-sm text-fg"
+          >
+            <option value="all">All statuses</option>
+            <option value="draft">Draft</option>
+            <option value="active">Active / Published</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name or slug…"
+          className="h-11 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+        />
+      </div>
+
+      {/* Desktop filters */}
+      <div className="hidden flex-wrap items-center justify-between gap-2 md:flex">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
             {SOURCE_FILTERS.map((f) => (
@@ -396,7 +430,80 @@ export function UnifiedProductsTable({
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-bg">
+      {/* Mobile Cards (< 768px) */}
+      <div className="space-y-2.5 md:hidden">
+        {filtered.length === 0 ? (
+          <div className="rounded-lg border border-border bg-bg px-4 py-10 text-center text-sm text-fg-muted">
+            No products match the current filters.
+          </div>
+        ) : (
+          filtered.map((item) => {
+            const thumb = publicMediaUrl(item.thumbKey);
+            const href =
+              item.kind === "galene"
+                ? `/products/${item.id}`
+                : `/partner-products/${item.id}`;
+            const priceText =
+              item.kind === "galene"
+                ? item.product.activePrices.length > 0
+                  ? item.product.activePrices
+                      .map((pr) => formatMinorCurrency(pr.amount, pr.currency))
+                      .join(" · ")
+                  : "—"
+                : item.product.price_cents !== null
+                  ? formatMinorCurrency(item.product.price_cents, item.product.currency)
+                  : "—";
+            const detailText =
+              item.kind === "galene"
+                ? item.product.type === "physical"
+                  ? item.product.stock === null
+                    ? "Physical · Unlimited"
+                    : `Physical · ${item.product.stock} in stock`
+                  : item.product.type === "access"
+                    ? `Access · ${item.product.access_months ?? "—"} mo`
+                    : "Subscription"
+                : item.partnerName;
+
+            return (
+              <div
+                key={`card-${item.kind}-${item.id}`}
+                onClick={() => router.push(href)}
+                className="cursor-pointer rounded-lg border border-border bg-bg p-3.5 active:bg-bg-subtle"
+              >
+                <div className="flex items-start gap-3">
+                  {thumb ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={thumb}
+                      alt={item.name}
+                      className="h-12 w-12 shrink-0 rounded-md border border-border object-cover"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 shrink-0 rounded-md border border-border bg-bg-muted" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate font-medium text-fg">{item.name}</p>
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <p className="truncate font-mono text-[11px] text-fg-muted">/{item.slug}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs">
+                  <span className="rounded border border-border bg-bg-subtle px-2 py-0.5 text-[11px] font-medium text-fg">
+                    {item.kind === "galene" ? "Galene" : "Partner"}
+                  </span>
+                  <span className="font-mono text-fg">{priceText}</span>
+                  <span className="text-fg-muted">{detailText}</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (>= 768px) */}
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-bg md:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="border-b border-border bg-bg-subtle text-xs text-fg-muted">
             <tr>
@@ -545,14 +652,27 @@ export function UnifiedProductsTable({
         </table>
       </div>
 
+      {canEdit && (
+        <div className="admin-mobile-bar">
+          <button
+            type="button"
+            onClick={openNewModal}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New product</span>
+          </button>
+        </div>
+      )}
+
       {newOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:px-4"
           onClick={() => setNewOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-lg border border-border bg-bg p-6 shadow-lg"
+            className="safe-bottom max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-bg p-5 shadow-xl md:max-w-lg md:rounded-lg md:p-6"
           >
             {createMode === "choose" && (
               <div className="space-y-4">

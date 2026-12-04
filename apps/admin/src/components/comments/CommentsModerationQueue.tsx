@@ -274,7 +274,21 @@ export function CommentsModerationQueue({
 
       {tab === "queue" && (
         <>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="md:hidden">
+            <select
+              aria-label="Filter comments"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as (typeof STATUS_FILTERS)[number])}
+              className="h-11 w-full rounded-md border border-border bg-bg-subtle px-3 text-sm capitalize text-fg"
+            >
+              {STATUS_FILTERS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hidden flex-wrap gap-1.5 md:flex">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f}
@@ -372,15 +386,15 @@ export function CommentsModerationQueue({
                     )}
 
                     {canEdit && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 sm:flex sm:flex-wrap sm:items-center">
                         {c.status !== "visible" && (
                           <button
                             type="button"
                             disabled={busyId === c.id}
                             onClick={() => void setStatus(c, "visible")}
-                            className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1 text-xs text-fg hover:bg-bg-subtle"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm text-fg hover:bg-bg-subtle sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs"
                           >
-                            <Eye className="h-3.5 w-3.5" /> Restore
+                            <Eye className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Restore
                           </button>
                         )}
                         {c.status === "visible" && (
@@ -388,9 +402,9 @@ export function CommentsModerationQueue({
                             type="button"
                             disabled={busyId === c.id}
                             onClick={() => void setStatus(c, "hidden")}
-                            className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1 text-xs text-fg-muted hover:text-fg"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm text-fg-muted hover:text-fg sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs"
                           >
-                            <EyeOff className="h-3.5 w-3.5" /> Hide
+                            <EyeOff className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Hide
                           </button>
                         )}
                         {c.status !== "removed" && (
@@ -398,9 +412,9 @@ export function CommentsModerationQueue({
                             type="button"
                             disabled={busyId === c.id}
                             onClick={() => void setStatus(c, "removed")}
-                            className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1 text-xs text-fg-muted hover:text-red-500"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm text-fg-muted hover:text-red-500 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs"
                           >
-                            <Trash2 className="h-3.5 w-3.5" /> Remove
+                            <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Remove
                           </button>
                         )}
                         <button
@@ -409,18 +423,18 @@ export function CommentsModerationQueue({
                             setReplyingTo(c);
                             setReplyBody("");
                           }}
-                          className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-fg hover:bg-accent/20"
+                          className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm font-medium text-fg hover:bg-accent/20 sm:col-span-1 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs"
                         >
-                          <MessageSquareReply className="h-3.5 w-3.5" /> Reply as Galene
+                          <MessageSquareReply className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Reply as Galene
                         </button>
                         {!c.is_official_reply && !isBanned && (
                           <button
                             type="button"
                             disabled={busyId === `ban-${c.user_id}`}
                             onClick={() => void banUser(c.user_id)}
-                            className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2.5 py-1 text-xs text-red-500 hover:bg-red-500/10"
+                            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-red-500/30 px-3 py-2 text-sm text-red-500 hover:bg-red-500/10 sm:col-span-1 sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-xs"
                           >
-                            <Ban className="h-3.5 w-3.5" /> Block user
+                            <Ban className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> Block user
                           </button>
                         )}
                       </div>
@@ -481,13 +495,16 @@ export function CommentsModerationQueue({
 
       {replyingTo && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reply as Galene"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:px-4"
           onClick={() => setReplyingTo(null)}
         >
           <form
             onSubmit={submitOfficialReply}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-lg border border-border bg-bg p-6 shadow-lg space-y-4"
+            className="safe-bottom max-h-[90dvh] w-full space-y-4 overflow-y-auto rounded-t-2xl border border-border bg-bg p-5 shadow-xl md:max-w-lg md:rounded-lg md:p-6"
           >
             <div>
               <h2 className="text-base font-semibold text-fg">Reply as Galene</h2>

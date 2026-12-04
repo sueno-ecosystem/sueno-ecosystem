@@ -110,7 +110,58 @@ export function TeamManager({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-bg">
+      {/* Mobile Cards (< 768px) */}
+      <div className="space-y-2.5 md:hidden">
+        {admins.map((a) => (
+          <div key={`card-${a.user_id}`} className="rounded-lg border border-border bg-bg p-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="break-all font-mono text-xs text-fg">
+                {a.user_id}
+                {a.user_id === currentUserId && (
+                  <span className="ml-2 rounded border border-border bg-bg-muted px-1.5 py-0.5 font-sans text-[10px] text-fg-muted">
+                    You
+                  </span>
+                )}
+              </p>
+              {isOwner && a.user_id !== currentUserId && (
+                <button
+                  type="button"
+                  aria-label="Remove admin"
+                  onClick={() => setPendingChange({ userId: a.user_id, remove: true })}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-fg-muted hover:text-red-500"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+              {isOwner && a.user_id !== currentUserId ? (
+                <select
+                  value={a.role}
+                  onChange={(e) =>
+                    setPendingChange({
+                      userId: a.user_id,
+                      nextRole: e.target.value as AdminRole,
+                    })
+                  }
+                  className="h-10 rounded-md border border-border bg-bg px-3 text-sm capitalize text-fg"
+                >
+                  <option value="owner">owner</option>
+                  <option value="editor">editor</option>
+                  <option value="reviewer">reviewer</option>
+                </select>
+              ) : (
+                <span className="rounded border border-border bg-bg-subtle px-2.5 py-1 text-xs capitalize text-fg">
+                  {a.role}
+                </span>
+              )}
+              <span className="text-xs text-fg-muted">{formatDateTime(a.created_at)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-bg md:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="border-b border-border bg-bg-subtle text-xs text-fg-muted">
             <tr>
@@ -177,13 +228,13 @@ export function TeamManager({
 
       {newOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:px-4"
           onClick={() => setNewOpen(false)}
         >
           <form
             onSubmit={addAdmin}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-lg border border-border bg-bg p-6 sm:p-7 shadow-lg"
+            className="safe-bottom max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-bg p-5 shadow-xl md:max-w-md md:rounded-lg md:p-6"
           >
             <h2 className="text-base font-semibold text-fg">Add admin</h2>
             <p className="mt-1 text-xs text-fg-muted">

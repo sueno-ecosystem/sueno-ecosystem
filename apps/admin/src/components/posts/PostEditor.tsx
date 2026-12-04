@@ -308,13 +308,13 @@ export function PostEditor({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 border-b border-border">
+      <div className="admin-tabs-scroll gap-1 border-b border-border">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`border-b-2 px-3 py-2 text-xs font-medium ${
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium sm:px-3 sm:py-2 sm:text-xs ${
               tab === t
                 ? "border-accent text-fg"
                 : "border-transparent text-fg-muted hover:text-fg"

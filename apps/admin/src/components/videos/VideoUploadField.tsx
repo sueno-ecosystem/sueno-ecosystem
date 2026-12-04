@@ -434,7 +434,7 @@ export function VideoUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept="video/mp4,.mp4"
+          accept="video/mp4,video/quicktime,video/*"
           disabled={disabled || busy}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -475,18 +475,18 @@ export function VideoUploadField({
                 <button
                   type="button"
                   onClick={() => sessionRef.current && void runUploadLoop(sessionRef.current)}
-                  className="inline-flex items-center gap-1 rounded border border-accent px-2 py-0.5 text-xs font-medium text-fg hover:bg-accent/10"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-accent px-3 py-1.5 text-xs font-medium text-fg hover:bg-accent/10 sm:min-h-0 sm:px-2 sm:py-0.5"
                 >
-                  <RefreshCw className="h-3 w-3" />
+                  <RefreshCw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                   <span>Resume</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => void handleCancel()}
-                className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs text-fg-muted hover:text-red-500"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-fg-muted hover:text-red-500 sm:min-h-0 sm:px-2 sm:py-0.5"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 <span>Cancel</span>
               </button>
             </div>
@@ -509,16 +509,17 @@ export function VideoUploadField({
             ref={localVideoRef}
             src={localPreviewUrl}
             controls
+            playsInline
             className="max-h-56 w-full rounded border border-border bg-black"
           />
           <button
             type="button"
             disabled={capturingPoster}
             onClick={() => void captureLocalFrameAsPoster()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted disabled:opacity-60"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3.5 py-2 text-sm font-medium text-fg hover:bg-bg-muted disabled:opacity-60 sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs"
           >
-            <Camera className="h-3.5 w-3.5" />
-            <span>{capturingPoster ? "Capturing…" : "Use this frame as poster"}</span>
+            <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span>{capturingPoster ? "Capturando…" : "Usar este cuadro"}</span>
           </button>
         </div>
       )}

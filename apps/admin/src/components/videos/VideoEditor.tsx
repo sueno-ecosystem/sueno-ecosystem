@@ -402,13 +402,13 @@ export function VideoEditor({
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="admin-tabs-scroll gap-1 border-b border-border">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors sm:px-3 sm:py-2 sm:text-xs ${
               tab === t
                 ? "border-accent text-fg"
                 : "border-transparent text-fg-muted hover:text-fg"
@@ -630,10 +630,10 @@ export function VideoEditor({
                   type="button"
                   onClick={captureFrameAsPoster}
                   disabled={capturingFrame}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted disabled:opacity-60"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-border bg-bg px-3.5 py-2 text-sm font-medium text-fg hover:bg-bg-muted disabled:opacity-60 sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 sm:text-xs"
                 >
-                  <Camera className="h-3.5 w-3.5" />
-                  <span>{capturingFrame ? "Capturing…" : "Capture frame from preview as poster"}</span>
+                  <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  <span>{capturingFrame ? "Capturando…" : "Usar este cuadro"}</span>
                 </button>
               )}
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 export function ConfirmDialog({
   open,
   title,
@@ -19,25 +21,41 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !loading) {
+        onCancel();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, loading, onCancel]);
+
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-      onClick={onCancel}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:px-4"
+      onClick={() => !loading && onCancel()}
     >
       <div
-        className="w-full max-w-sm rounded-lg border border-border bg-bg p-5 shadow-lg"
+        className="safe-bottom w-full rounded-t-2xl border border-border bg-bg p-5 shadow-xl md:max-w-sm md:rounded-lg md:pb-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-sm font-semibold text-fg">{title}</h3>
-        <p className="mt-1.5 text-sm text-fg-muted">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
+        <h3 id="confirm-dialog-title" className="text-base font-semibold text-fg md:text-sm">
+          {title}
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">{description}</p>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="rounded-md border border-border bg-bg px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted"
+            className="min-h-[44px] rounded-md border border-border bg-bg px-4 py-2 text-sm font-medium text-fg hover:bg-bg-muted md:min-h-0 md:px-3 md:py-1.5 md:text-xs"
           >
             Cancel
           </button>
@@ -45,7 +63,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60 ${
+            className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-60 md:min-h-0 md:px-3 md:py-1.5 md:text-xs ${
               destructive ? "bg-red-600 hover:bg-red-700" : "bg-accent hover:opacity-90"
             }`}
           >
