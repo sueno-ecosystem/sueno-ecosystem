@@ -11,6 +11,8 @@ interface Bucket {
 
 const ipBuckets = new Map<string, Bucket>();
 const emailBuckets = new Map<string, Bucket>();
+const restockIpBuckets = new Map<string, Bucket>();
+const restockEmailBuckets = new Map<string, Bucket>();
 
 function consume(map: Map<string, Bucket>, key: string, limit: number): boolean {
   const now = Date.now();
@@ -40,4 +42,12 @@ export function checkMagicLinkIpLimit(ip: string): boolean {
 
 export function checkMagicLinkEmailLimit(email: string): boolean {
   return consume(emailBuckets, email.toLowerCase(), EMAIL_LIMIT);
+}
+
+export function checkRestockIpLimit(ip: string): boolean {
+  return consume(restockIpBuckets, ip, 10);
+}
+
+export function checkRestockEmailLimit(email: string): boolean {
+  return consume(restockEmailBuckets, email.toLowerCase(), 5);
 }

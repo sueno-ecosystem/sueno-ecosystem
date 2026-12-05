@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import {
   fetchStoreCatalog,
+  formatGaleneCardPrice,
   formatMinorPrice,
   isStoreEnabled,
   publicMediaUrl,
@@ -50,7 +51,7 @@ export default async function TiendaPage() {
 
   const cards: StoreCatalogCard[] = items.map((item, idx) => {
     if (item.kind === "galene") {
-      const pr = item.prices.find((p) => p.currency === "usd") ?? item.prices[0];
+      const { label: priceLabel, sortAmount } = formatGaleneCardPrice(item.prices);
       const imgs = item.images
         .map((im) => publicMediaUrl(im.r2_key))
         .filter((u): u is string => Boolean(u));
@@ -58,15 +59,16 @@ export default async function TiendaPage() {
         id: `galene-${item.product.id}`,
         name: item.product.name,
         subline: item.product.type === "physical" ? "Hecho en Colombia" : "Acceso Galene",
-        priceLabel: pr ? formatMinorPrice(pr.amount, pr.currency) : "[$__]",
+        priceLabel,
         badge: "atelier",
         href: `/tienda/${item.product.slug}`,
         ctaLabel: "Comprar",
         images: imgs,
+        swatches: item.colorSwatches,
         tone: idx % 2 === 0 ? "t1" : "t2",
         secondaryTone: "t3",
         category: item.product.type,
-        sortPrice: pr ? pr.amount : Number.MAX_SAFE_INTEGER,
+        sortPrice: sortAmount,
       };
     }
 

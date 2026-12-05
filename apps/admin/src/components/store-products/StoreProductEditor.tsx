@@ -19,13 +19,20 @@ import type {
   StorePriceRow,
   StoreProductRow,
 } from "@/components/store-products/StoreProductsTable";
+import {
+  VariantsTab,
+  type OptionWithValues,
+  type VariantRow,
+} from "@/components/store-products/VariantsTab";
 
-type Tab = "details" | "pricing" | "images" | "audit";
+type Tab = "details" | "variants" | "pricing" | "images" | "audit";
 
 export function StoreProductEditor({
   initialProduct,
   initialPrices,
   initialImages,
+  initialOptions,
+  initialVariants,
   role,
   webBaseUrl,
   stripeConfigured,
@@ -33,6 +40,8 @@ export function StoreProductEditor({
   initialProduct: StoreProductRow;
   initialPrices: StorePriceRow[];
   initialImages: StoreImageRow[];
+  initialOptions: OptionWithValues[];
+  initialVariants: VariantRow[];
   role: AdminRole;
   webBaseUrl: string;
   stripeConfigured: boolean;
@@ -307,6 +316,7 @@ export function StoreProductEditor({
         {(
           [
             ["details", "Details & SEO"],
+            ["variants", `Opciones y variantes (${initialVariants.length})`],
             ["pricing", `Pricing (${activePrices.length})`],
             ["images", `Images (${images.length})`],
             ["audit", "History"],
@@ -707,6 +717,19 @@ export function StoreProductEditor({
             </div>
           )}
         </div>
+      )}
+
+      {tab === "variants" && (
+        <VariantsTab
+          productId={product.id}
+          initialOptions={initialOptions}
+          initialVariants={initialVariants}
+          prices={prices}
+          images={images}
+          canEdit={canEdit}
+          isOwner={isOwner}
+          stripeConfigured={stripeConfigured}
+        />
       )}
 
       {tab === "audit" && (

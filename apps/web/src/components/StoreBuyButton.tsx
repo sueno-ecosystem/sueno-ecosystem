@@ -24,14 +24,20 @@ function formatPrice(amount: number, currency: string): string {
 
 export function StoreBuyButton({
   productId,
+  variantId,
   productType,
   stock,
+  trackInventory = true,
+  allowBackorder = false,
   prices,
   stripeConfigured,
 }: {
   productId: string;
+  variantId: string;
   productType: string;
   stock: number | null;
+  trackInventory?: boolean;
+  allowBackorder?: boolean;
   prices: PriceOption[];
   stripeConfigured: boolean;
 }) {
@@ -46,10 +52,17 @@ export function StoreBuyButton({
   const activePrice =
     prices.find((p) => p.currency === selectedCurrency) ?? prices[0] ?? null;
 
-  const isOutOfStock = productType === "physical" && stock !== null && stock === 0;
+  const isOutOfStock =
+    productType === "physical" &&
+    trackInventory &&
+    !allowBackorder &&
+    stock !== null &&
+    stock <= 0;
   const maxQty =
     productType === "physical"
-      ? Math.min(20, stock !== null ? Math.max(1, stock) : 20)
+      ? !trackInventory || allowBackorder
+        ? 20
+        : Math.min(20, stock !== null ? Math.max(1, stock) : 20)
       : 1;
 
   if (!stripeConfigured) {
@@ -65,7 +78,12 @@ export function StoreBuyButton({
 
   async function handleBuy() {
     if (isOutOfStock || !activePrice) return;
-    track("checkout_start", { product_id: productId, currency: activePrice.currency, quantity });
+    track("checkout_start", {
+      product_id: productId,
+      variant_id: variantId,
+      currency: activePrice.currency,
+      quantity,
+    });
     setLoading(true);
     setError(null);
 
@@ -76,6 +94,7 @@ export function StoreBuyButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productId,
+          variantId,
           currency: activePrice.currency,
           quantity,
           utm,

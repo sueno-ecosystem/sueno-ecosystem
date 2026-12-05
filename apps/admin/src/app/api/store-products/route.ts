@@ -144,6 +144,29 @@ export async function POST(req: Request) {
       throw syncErr ?? new Error("Failed to store stripe_product_id");
     }
 
+    // Create the initial Default variant (every product has >= 1 variant)
+    const { data: defaultVariant, error: defVarErr } = await service
+      .from("store_product_variants")
+      .insert({
+        product_id: synced.id,
+        title: "Default",
+        is_default: true,
+        stock: synced.type === "physical" ? (synced.stock ?? 0) : 0,
+        track_inventory: synced.type === "physical" && synced.stock !== null,
+        allow_backorder: false,
+        low_stock_threshold: 5,
+        active: true,
+        position: 0,
+        stripe_product_id: stripeProduct.id,
+        livemode: Boolean(stripeProduct.livemode),
+      })
+      .select("*")
+      .single();
+
+    if (defVarErr || !defaultVariant) {
+      throw defVarErr ?? new Error("Failed to create default variant");
+    }
+
     await logAdminAudit({
       actor: auth.userId,
       tableName: "store_products",
@@ -163,11 +186,13 @@ export async function POST(req: Request) {
           metadata: {
             galene_managed: "true",
             galene_product_id: synced.id,
+            galene_variant_id: defaultVariant.id,
           },
         },
         {
           idempotencyKey: stripeIdempotencyKey("price-init", [
             synced.id,
+            defaultVariant.id,
             input.initial_price.currency,
             input.initial_price.amount,
           ]),
@@ -178,6 +203,7 @@ export async function POST(req: Request) {
         .from("store_product_prices")
         .insert({
           product_id: synced.id,
+          variant_id: defaultVariant.id,
           stripe_price_id: stripePrice.id,
           amount: input.initial_price.amount,
           currency: input.initial_price.currency,

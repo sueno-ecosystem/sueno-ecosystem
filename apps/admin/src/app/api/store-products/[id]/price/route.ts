@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
-import { getAdminStripe, getAdminStripeLivemode, stripeIdempotencyKey } from "@/lib/stripe";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getAdminStripe, getAdminStripeLivemode } from "@/lib/stripe";
 import {
   AmountSchema,
   CurrencySchema,
@@ -9,19 +9,22 @@ import {
   readStrictJson,
   requireStoreAdmin,
 } from "@/lib/store-products-api";
+import { setVariantStripePrice } from "@/lib/store-variant-stripe";
 
 const ChangePriceSchema = z
   .object({
     amount: AmountSchema,
     currency: CurrencySchema,
     interval: z.enum(["month", "year"]).nullable().optional(),
+    variantId: UuidSchema.optional(),
   })
   .strict();
 
 /**
  * Owner-only price change endpoint.
- * Never edits amounts in place and never deletes in Stripe:
- * creates a new Stripe Price, marks it active, and archives the old Stripe Price.
+ * Prices live exclusively on variants (each active variant has its own active Stripe Price
+ * on its own Stripe Product). When `variantId` is omitted, updates the base price for all
+ * active variants that do not have a custom price (`has_custom_price = false`).
  */
 export async function POST(
   req: Request,
@@ -45,29 +48,21 @@ export async function POST(
     return jsonNoStore({ error: "Invalid request body" }, 400);
   }
 
-  const { amount, currency } = parsed.data;
+  const { amount, currency, variantId } = parsed.data;
   const interval = parsed.data.interval ?? null;
 
   const livemode = getAdminStripeLivemode();
   const service = createServiceClient();
   const { data: product, error: prodErr } = await service
     .from("store_products")
-    .select("id, name, type, stripe_product_id")
+    .select("id, name, description, type, status, livemode")
     .eq("id", productId)
     .eq("livemode", livemode)
     .maybeSingle();
 
-  if (prodErr) {
-    return jsonNoStore({ error: "Failed to load product." }, 500);
-  }
-  if (!product) {
-    return jsonNoStore({ error: "Product not found." }, 404);
-  }
-  if (!product.stripe_product_id) {
-    return jsonNoStore({ error: "Product is not linked to Stripe." }, 400);
-  }
+  if (prodErr) return jsonNoStore({ error: "Failed to load product." }, 500);
+  if (!product) return jsonNoStore({ error: "Product not found." }, 404);
 
-  // Enforce subscription interval invariant in code.
   if (product.type === "subscription" && !interval) {
     return jsonNoStore(
       { error: "Subscription products must specify a billing interval (month or year)." },
@@ -81,110 +76,46 @@ export async function POST(
     );
   }
 
-  const { data: oldActive } = await service
-    .from("store_product_prices")
+  let variantQuery = service
+    .from("store_product_variants")
     .select("*")
     .eq("product_id", productId)
-    .eq("currency", currency)
-    .eq("active", true)
-    .maybeSingle();
+    .eq("livemode", livemode);
 
-  if (oldActive && oldActive.amount === amount && oldActive.interval === interval) {
-    return jsonNoStore({ error: "Active price already has this amount and interval." }, 400);
+  if (variantId) {
+    variantQuery = variantQuery.eq("id", variantId);
+  } else {
+    variantQuery = variantQuery.eq("active", true).eq("has_custom_price", false);
+  }
+
+  const { data: targetVariants } = await variantQuery;
+  if (!targetVariants || targetVariants.length === 0) {
+    return jsonNoStore({ error: "No eligible variants found to update." }, 400);
   }
 
   try {
     const stripe = getAdminStripe();
-    const changeNonce = Date.now();
+    const updatedPrices = [];
 
-    // 1. Create the new Stripe Price (never mutate amounts in place).
-    const newStripePrice = await stripe.prices.create(
-      {
-        product: product.stripe_product_id,
-        unit_amount: amount,
-        currency,
-        active: true,
-        ...(interval ? { recurring: { interval } } : {}),
-        metadata: {
-          galene_managed: "true",
-          galene_product_id: product.id,
-        },
-      },
-      {
-        idempotencyKey: stripeIdempotencyKey("price-create", [
-          product.id,
-          currency,
-          amount,
-          interval ?? "once",
-          oldActive?.stripe_price_id ?? "initial",
-          changeNonce,
-        ]),
-      }
-    );
-
-    // 2. Deactivate old active row in Supabase first (satisfies partial unique index).
-    if (oldActive) {
-      const { error: deactErr } = await service
-        .from("store_product_prices")
-        .update({ active: false })
-        .eq("id", oldActive.id);
-      if (deactErr) throw deactErr;
-    }
-
-    // 3. Insert new active price row in Supabase.
-    const { data: newPriceRow, error: insertErr } = await service
-      .from("store_product_prices")
-      .insert({
-        product_id: product.id,
-        stripe_price_id: newStripePrice.id,
+    for (const v of targetVariants) {
+      const pr = await setVariantStripePrice({
+        stripe,
+        service,
+        actorId: auth.userId,
+        product,
+        variant: v,
         amount,
         currency,
         interval,
-        active: true,
-        livemode: Boolean(newStripePrice.livemode),
-      })
-      .select("*")
-      .single();
-
-    if (insertErr || !newPriceRow) {
-      throw insertErr ?? new Error("Failed to insert new price");
+        markCustomPrice: variantId ? true : false,
+      });
+      updatedPrices.push(pr);
     }
 
-    // 4. Update Stripe Product default_price, then archive the old Stripe Price.
-    await stripe.products.update(
-      product.stripe_product_id,
-      { default_price: newStripePrice.id },
-      {
-        idempotencyKey: stripeIdempotencyKey("prod-def-price", [
-          product.stripe_product_id,
-          newStripePrice.id,
-        ]),
-      }
+    return jsonNoStore(
+      { price: updatedPrices[0], prices: updatedPrices, updatedCount: updatedPrices.length },
+      201
     );
-
-    if (oldActive) {
-      await stripe.prices.update(
-        oldActive.stripe_price_id,
-        { active: false },
-        {
-          idempotencyKey: stripeIdempotencyKey("price-archive", [
-            oldActive.stripe_price_id,
-            newStripePrice.id,
-          ]),
-        }
-      );
-    }
-
-    await logAdminAudit({
-      actor: auth.userId,
-      tableName: "store_product_prices",
-      rowId: newPriceRow.id,
-      action: oldActive ? "CHANGE_STORE_PRICE" : "CREATE_STORE_PRICE",
-      oldData: oldActive ?? null,
-      newData: newPriceRow,
-    });
-
-    return jsonNoStore({ price: newPriceRow, archivedPriceId: oldActive?.id ?? null }, 201);
   } catch (err) {
     console.error(
       JSON.stringify({

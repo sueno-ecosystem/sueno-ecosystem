@@ -3,18 +3,27 @@
 import { useRef, useState } from "react";
 
 export interface GallerySlide {
+  id?: string;
   url?: string | null;
   alt: string;
   tone?: "t1" | "t2" | "t3";
 }
 
-export function ProductGallery({ slides }: { slides: GallerySlide[] }) {
+export function ProductGallery({
+  slides,
+  initialIndex = 0,
+}: {
+  slides: GallerySlide[];
+  initialIndex?: number;
+}) {
   const safeSlides: GallerySlide[] =
     slides.length > 0
       ? slides
       : [{ alt: "Imagen de producto", tone: "t1" }];
 
-  const [index, setIndex] = useState(0);
+  const clampedInitial =
+    initialIndex >= 0 && initialIndex < safeSlides.length ? initialIndex : 0;
+  const [index, setIndex] = useState(clampedInitial);
   const [origin, setOrigin] = useState("50% 50%");
   const touchStartX = useRef<number | null>(null);
 

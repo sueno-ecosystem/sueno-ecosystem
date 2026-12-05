@@ -6,6 +6,7 @@ import type { Database } from "@galene/shared";
 
 export interface MemberContext {
   userId: string | null;
+  email: string | null;
   isMember: boolean;
   firstName: string | null;
   commentsEnabled: boolean;
@@ -32,7 +33,7 @@ export async function createWebServerSupabase() {
 export async function getMemberContext(): Promise<MemberContext> {
   const supabase = await createWebServerSupabase();
   if (!supabase) {
-    return { userId: null, isMember: false, firstName: null, commentsEnabled: true };
+    return { userId: null, email: null, isMember: false, firstName: null, commentsEnabled: true };
   }
 
   const {
@@ -40,7 +41,7 @@ export async function getMemberContext(): Promise<MemberContext> {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { userId: null, isMember: false, firstName: null, commentsEnabled: true };
+    return { userId: null, email: null, isMember: false, firstName: null, commentsEnabled: true };
   }
 
   const [{ data: active }, { data: profile }, { data: setting }] = await Promise.all([
@@ -59,6 +60,7 @@ export async function getMemberContext(): Promise<MemberContext> {
 
   return {
     userId: user.id,
+    email: user.email ?? null,
     isMember: Boolean(active),
     firstName,
     commentsEnabled,

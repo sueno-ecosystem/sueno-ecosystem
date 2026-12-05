@@ -53,6 +53,54 @@ type UnifiedItem =
       partnerName: string;
     };
 
+function formatGalenePriceSummary(prices: StoreProductWithMeta["activePrices"]): string {
+  if (prices.length === 0) return "—";
+  const byCurrency = new Map<string, { min: number; max: number }>();
+  for (const pr of prices) {
+    const cur = pr.currency.toLowerCase();
+    const existing = byCurrency.get(cur);
+    if (!existing) {
+      byCurrency.set(cur, { min: pr.amount, max: pr.amount });
+    } else {
+      existing.min = Math.min(existing.min, pr.amount);
+      existing.max = Math.max(existing.max, pr.amount);
+    }
+  }
+  return Array.from(byCurrency.entries())
+    .map(([cur, { min, max }]) =>
+      min === max
+        ? formatMinorCurrency(min, cur)
+        : `Desde ${formatMinorCurrency(min, cur)}`
+    )
+    .join(" · ");
+}
+
+function renderStockBadges(product: StoreProductWithMeta) {
+  const s = product.variantSummary;
+  if (!s) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {s.backorderPending > 0 && (
+        <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+          {s.backorderPending} pendientes
+        </span>
+      )}
+      {s.outOfStockCount > 0 && (
+        <span className="rounded border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">
+          {s.outOfStockCount === s.trackedCount && s.trackedCount > 0
+            ? "Agotado"
+            : `${s.outOfStockCount} agotada${s.outOfStockCount > 1 ? "s" : ""}`}
+        </span>
+      )}
+      {s.lowStockCount > 0 && (
+        <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+          Bajo stock
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function UnifiedProductsTable({
   initialStoreProducts,
   initialPartnerProducts,
@@ -445,23 +493,27 @@ export function UnifiedProductsTable({
                 : `/partner-products/${item.id}`;
             const priceText =
               item.kind === "galene"
-                ? item.product.activePrices.length > 0
-                  ? item.product.activePrices
-                      .map((pr) => formatMinorCurrency(pr.amount, pr.currency))
-                      .join(" · ")
-                  : "—"
+                ? formatGalenePriceSummary(item.product.activePrices)
                 : item.product.price_cents !== null
                   ? formatMinorCurrency(item.product.price_cents, item.product.currency)
                   : "—";
             const detailText =
               item.kind === "galene"
-                ? item.product.type === "physical"
-                  ? item.product.stock === null
-                    ? "Physical · Unlimited"
-                    : `Physical · ${item.product.stock} in stock`
-                  : item.product.type === "access"
-                    ? `Access · ${item.product.access_months ?? "—"} mo`
-                    : "Subscription"
+                ? item.product.variantSummary && item.product.variantSummary.activeCount > 0
+                  ? item.product.type === "physical"
+                    ? item.product.variantSummary.trackedCount === 0
+                      ? `${item.product.variantSummary.activeCount} var · Unlimited`
+                      : `${item.product.variantSummary.activeCount} var · ${item.product.variantSummary.totalStock} in stock`
+                    : item.product.type === "access"
+                      ? `Access · ${item.product.access_months ?? "—"} mo`
+                      : "Subscription"
+                  : item.product.type === "physical"
+                    ? item.product.stock === null
+                      ? "Physical · Unlimited"
+                      : `Physical · ${item.product.stock} in stock`
+                    : item.product.type === "access"
+                      ? `Access · ${item.product.access_months ?? "—"} mo`
+                      : "Subscription"
                 : item.partnerName;
 
             return (
@@ -495,6 +547,7 @@ export function UnifiedProductsTable({
                   </span>
                   <span className="font-mono text-fg">{priceText}</span>
                   <span className="text-fg-muted">{detailText}</span>
+                  {item.kind === "galene" && renderStockBadges(item.product)}
                 </div>
               </div>
             );
@@ -568,25 +621,35 @@ export function UnifiedProductsTable({
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-fg">
                       {item.kind === "galene"
-                        ? item.product.activePrices.length > 0
-                          ? item.product.activePrices
-                              .map((pr) => formatMinorCurrency(pr.amount, pr.currency))
-                              .join(" · ")
-                          : "—"
+                        ? formatGalenePriceSummary(item.product.activePrices)
                         : item.product.price_cents !== null
                           ? formatMinorCurrency(item.product.price_cents, item.product.currency)
                           : "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-fg-muted">
-                      {item.kind === "galene"
-                        ? item.product.type === "physical"
-                          ? item.product.stock === null
-                            ? "Physical · Unlimited"
-                            : `Physical · ${item.product.stock} in stock`
-                          : item.product.type === "access"
-                            ? `Access · ${item.product.access_months ?? "—"} mo`
-                            : "Subscription"
-                        : item.partnerName}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>
+                          {item.kind === "galene"
+                            ? item.product.variantSummary &&
+                              item.product.variantSummary.activeCount > 0
+                              ? item.product.type === "physical"
+                                ? item.product.variantSummary.trackedCount === 0
+                                  ? `${item.product.variantSummary.activeCount} var · Unlimited`
+                                  : `${item.product.variantSummary.activeCount} var · ${item.product.variantSummary.totalStock} in stock`
+                                : item.product.type === "access"
+                                  ? `Access · ${item.product.access_months ?? "—"} mo`
+                                  : "Subscription"
+                              : item.product.type === "physical"
+                                ? item.product.stock === null
+                                  ? "Physical · Unlimited"
+                                  : `Physical · ${item.product.stock} in stock`
+                                : item.product.type === "access"
+                                  ? `Access · ${item.product.access_months ?? "—"} mo`
+                                  : "Subscription"
+                            : item.partnerName}
+                        </span>
+                        {item.kind === "galene" && renderStockBadges(item.product)}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={item.status} />

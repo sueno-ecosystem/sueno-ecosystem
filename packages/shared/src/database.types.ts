@@ -887,6 +887,9 @@ export type Database = {
           stripe_payment_intent_id: string | null
           updated_at: string
           user_id: string | null
+          variant_id: string | null
+          variant_sku: string | null
+          variant_title: string | null
         }
         ComputedFields: never
         Insert: {
@@ -910,6 +913,9 @@ export type Database = {
           stripe_payment_intent_id?: string | null
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
+          variant_sku?: string | null
+          variant_title?: string | null
         }
         Update: {
           amount?: number
@@ -932,6 +938,9 @@ export type Database = {
           stripe_payment_intent_id?: string | null
           updated_at?: string
           user_id?: string | null
+          variant_id?: string | null
+          variant_sku?: string | null
+          variant_title?: string | null
         }
         Relationships: [
           {
@@ -946,6 +955,13 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_orders_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -986,6 +1002,75 @@ export type Database = {
           },
         ]
       }
+      store_product_option_values: {
+        Row: {
+          created_at: string
+          id: string
+          option_id: string
+          position: number
+          swatch_hex: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          option_id: string
+          position?: number
+          swatch_hex?: string | null
+          value: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          option_id?: string
+          position?: number
+          swatch_hex?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_option_values_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_options: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          position: number
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          position: number
+          product_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_options_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_product_prices: {
         Row: {
           active: boolean
@@ -997,6 +1082,7 @@ export type Database = {
           livemode: boolean
           product_id: string
           stripe_price_id: string
+          variant_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1009,6 +1095,7 @@ export type Database = {
           livemode?: boolean
           product_id: string
           stripe_price_id: string
+          variant_id?: string | null
         }
         Update: {
           active?: boolean
@@ -1020,10 +1107,125 @@ export type Database = {
           livemode?: boolean
           product_id?: string
           stripe_price_id?: string
+          variant_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "store_product_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_prices_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_variant_values: {
+        Row: {
+          option_value_id: string
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          option_value_id: string
+          variant_id: string
+        }
+        Update: {
+          option_value_id?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_variant_values_option_value_id_fkey"
+            columns: ["option_value_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_option_values"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_variant_values_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_product_variants: {
+        Row: {
+          active: boolean
+          allow_backorder: boolean
+          created_at: string
+          has_custom_price: boolean
+          id: string
+          image_id: string | null
+          is_default: boolean
+          livemode: boolean
+          low_stock_threshold: number
+          position: number
+          product_id: string
+          sku: string | null
+          stock: number
+          stripe_product_id: string | null
+          title: string
+          track_inventory: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          allow_backorder?: boolean
+          created_at?: string
+          has_custom_price?: boolean
+          id?: string
+          image_id?: string | null
+          is_default?: boolean
+          livemode?: boolean
+          low_stock_threshold?: number
+          position?: number
+          product_id: string
+          sku?: string | null
+          stock?: number
+          stripe_product_id?: string | null
+          title: string
+          track_inventory?: boolean
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          allow_backorder?: boolean
+          created_at?: string
+          has_custom_price?: boolean
+          id?: string
+          image_id?: string | null
+          is_default?: boolean
+          livemode?: boolean
+          low_stock_threshold?: number
+          position?: number
+          product_id?: string
+          sku?: string | null
+          stock?: number
+          stripe_product_id?: string | null
+          title?: string
+          track_inventory?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_variants_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_images"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_variants_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "store_products"
@@ -1094,6 +1296,45 @@ export type Database = {
           weight_grams?: number | null
         }
         Relationships: []
+      }
+      store_restock_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          livemode: boolean
+          notified_at: string | null
+          user_id: string | null
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          livemode?: boolean
+          notified_at?: string | null
+          user_id?: string | null
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          livemode?: boolean
+          notified_at?: string | null
+          user_id?: string | null
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_restock_requests_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stripe_events: {
         Row: {
@@ -1392,6 +1633,10 @@ export type Database = {
       }
       decrement_store_product_stock: {
         Args: { p_product_id: string; p_quantity?: number }
+        Returns: string
+      }
+      decrement_store_variant_stock: {
+        Args: { p_quantity?: number; p_variant_id: string }
         Returns: string
       }
       delete_my_comment: { Args: { p_comment_id: string }; Returns: boolean }

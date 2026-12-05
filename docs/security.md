@@ -298,7 +298,8 @@ returns void language plpgsql security definer as $$ ... $$; -- mutable search_p
 ### 4.4 `service_role` allowlist
 `SUPABASE_SERVICE_ROLE_KEY` may **only** be used in server code that strictly requires bypassing RLS (and in Next.js apps, only in modules guarded by `import "server-only"`):
 - `apps/web/src/app/api/waitlist/route.ts` — public waitlist upsert (table has no public RLS policies).
-- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, `subscriptions`, `store_products`, `store_product_prices`, and `store_orders`.
+- `apps/web/src/app/api/store/restock-notify/route.ts` — public/member back-in-stock request upsert (`store_restock_requests` has no public INSERT policy; rate-limited per IP and email, uniform response).
+- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, `subscriptions`, `store_products`, `store_product_variants`, `store_product_prices`, and `store_orders`.
 - `apps/admin/src/lib/supabase/service.ts` — server-only helper (`import "server-only"`) used exclusively by the admin store-product & refund server routes (`apps/admin/src/app/api/store-products/**`, `apps/admin/src/app/api/store-orders/**`) **after** verifying `supabase.auth.getUser()` and `public.admins` role (`owner`/`editor` for products/images, `owner` only for price changes and refunds).
 
 Never use `service_role` in `apps/mobile`, general `apps/admin` pages/components, or any client-side code.

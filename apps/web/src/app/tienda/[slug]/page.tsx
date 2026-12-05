@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import {
   fetchStoreCatalog,
   fetchStoreItemBySlug,
+  formatGaleneCardPrice,
   formatMinorPrice,
   isStoreEnabled,
   isWebStripeConfigured,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/store";
 import { getMemberContext } from "@/lib/member-server";
 import { MemberShell } from "@/components/member/MemberShell";
-import { StoreBuyButton } from "@/components/StoreBuyButton";
+import { StoreProductDetailClient } from "@/components/StoreProductDetailClient";
 import { PartnerOutboundLink } from "@/components/PartnerOutboundLink";
 import {
   ProductGallery,
@@ -108,18 +109,19 @@ export default async function TiendaProductPage({
     .slice(0, 4)
     .map((c, idx) => {
       if (c.kind === "galene") {
-        const pr = c.prices.find((p) => p.currency === "usd") ?? c.prices[0];
+        const { label: priceLabel } = formatGaleneCardPrice(c.prices);
         return {
           id: `rel-g-${c.product.id}`,
           name: c.product.name,
           subline: c.product.type === "physical" ? "Hecho en Colombia" : "Acceso Galene",
-          priceLabel: pr ? formatMinorPrice(pr.amount, pr.currency) : "[$__]",
+          priceLabel,
           badge: "atelier",
           href: `/tienda/${c.product.slug}`,
           ctaLabel: "Comprar",
           images: c.images
             .map((im) => publicMediaUrl(im.r2_key))
             .filter((u): u is string => Boolean(u)),
+          swatches: c.colorSwatches,
           tone: idx % 2 === 0 ? "t2" : "t1",
           secondaryTone: "t3",
         };
@@ -146,6 +148,7 @@ export default async function TiendaProductPage({
   const slides: GallerySlide[] = isGalene
     ? item.images.length > 0
       ? item.images.map((im, i) => ({
+          id: im.id,
           url: publicMediaUrl(im.r2_key),
           alt: im.alt || `${item.product.name} — foto ${i + 1}`,
           tone: i % 3 === 1 ? "t2" : i % 3 === 2 ? "t3" : "t1",
@@ -177,92 +180,52 @@ export default async function TiendaProductPage({
           </div>
         )}
 
-        <div className="mt-7 grid gap-12 md:grid-cols-[1.1fr_1fr]">
-          <ProductGallery slides={slides} />
+        {isGalene ? (
+          <StoreProductDetailClient
+            product={item.product}
+            slides={slides}
+            options={item.options}
+            variants={item.variants}
+            stripeConfigured={isWebStripeConfigured()}
+            userEmail={member.email}
+          />
+        ) : (
+          <div className="mt-7 grid gap-12 md:grid-cols-[1.1fr_1fr]">
+            <ProductGallery slides={slides} />
 
-          <div>
-            <span className={`ma-badge ${isGalene ? "ma-b-gal" : "ma-b-sel"}`}>
-              {isGalene ? "Galene Atelier" : `La Selección · ${item.partnerName}`}
-            </span>
+            <div>
+              <span className="ma-badge ma-b-sel">
+                {`La Selección · ${item.partnerName}`}
+              </span>
 
-            <h1 className="ma-serif mt-3.5 text-[clamp(36px,4vw,46px)] leading-[1.05]">
-              {item.product.name}
-            </h1>
+              <h1 className="ma-serif mt-3.5 text-[clamp(36px,4vw,46px)] leading-[1.05]">
+                {item.product.name}
+              </h1>
 
-            {!isGalene && item.product.price_cents !== null && (
-              <p className="ma-serif mt-2.5 text-[28px]">
-                {formatMinorPrice(item.product.price_cents, item.product.currency)}
-              </p>
-            )}
+              {item.product.price_cents !== null && (
+                <p className="ma-serif mt-2.5 text-[28px]">
+                  {formatMinorPrice(item.product.price_cents, item.product.currency)}
+                </p>
+              )}
 
-            {item.product.description && (
-              <p className="mt-4 whitespace-pre-line text-[15.5px] leading-relaxed text-[#5A6B7E]">
-                {item.product.description}
-              </p>
-            )}
+              {item.product.description && (
+                <p className="mt-4 whitespace-pre-line text-[15.5px] leading-relaxed text-[#5A6B7E]">
+                  {item.product.description}
+                </p>
+              )}
 
-            <div className="mt-6">
-              {isGalene ? (
-                <>
-                  <StoreBuyButton
-                    productId={item.product.id}
-                    productType={item.product.type}
-                    stock={item.product.stock}
-                    prices={item.prices}
-                    stripeConfigured={isWebStripeConfigured()}
-                  />
-                  <p className="ma-meta mt-3">
-                    Pago seguro con Stripe · Apple Pay y Google Pay · envío a EE. UU. y Colombia
-                  </p>
-                  {item.product.type === "physical" &&
-                    item.product.stock !== null &&
-                    item.product.stock > 0 && (
-                      <p className="ma-meta mt-1.5 text-[#8a6a2f]">
-                        Quedan {item.product.stock} · si se agota, te avisamos
-                      </p>
-                    )}
-                </>
-              ) : (
-                item.product.url && (
+              <div className="mt-6">
+                {item.product.url && (
                   <PartnerOutboundLink
                     productId={item.product.id}
                     partnerName={item.partnerName}
                     href={item.product.url}
                   />
-                )
-              )}
-            </div>
-
-            {isGalene && (
-              <div className="mt-8 border-t border-[#E6E0D6]">
-                <details open className="border-b border-[#E6E0D6] py-4">
-                  <summary className="cursor-pointer font-medium text-[#1F2340]">
-                    Envío y devoluciones
-                  </summary>
-                  <p className="ma-meta mt-2.5">
-                    [tiempos de envío y política de devoluciones por confirmar]
-                  </p>
-                </details>
-                <details className="border-b border-[#E6E0D6] py-4">
-                  <summary className="cursor-pointer font-medium text-[#1F2340]">
-                    Cuidado
-                  </summary>
-                  <p className="ma-meta mt-2.5">
-                    Consulta las indicaciones incluidas en el empaque de tu pieza.
-                  </p>
-                </details>
-                <details className="border-b border-[#E6E0D6] py-4">
-                  <summary className="cursor-pointer font-medium text-[#1F2340]">
-                    Por qué lo hicimos
-                  </summary>
-                  <p className="ma-meta mt-2.5">
-                    Diseñado para acompañar tus noches con calma, sin promesas exageradas.
-                  </p>
-                </details>
+                )}
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         {relatedCards.length > 0 && (
           <section className="mt-20 border-t border-[#E6E0D6] pt-14">

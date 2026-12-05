@@ -74,6 +74,36 @@ async function syncStripeProduct(
 ): Promise<void> {
   const isManaged = product.metadata?.galene_managed === "true";
 
+  // 1) Check if this Stripe Product represents a variant first.
+  const metaVariantId = product.metadata?.galene_variant_id;
+  const { data: variantByStripe } = await supabase
+    .from("store_product_variants")
+    .select("id, product_id")
+    .eq("stripe_product_id", product.id)
+    .maybeSingle();
+
+  let targetVariant = variantByStripe;
+  if (!targetVariant && isManaged && metaVariantId && UUID_RE.test(metaVariantId)) {
+    const { data: variantById } = await supabase
+      .from("store_product_variants")
+      .select("id, product_id")
+      .eq("id", metaVariantId)
+      .maybeSingle();
+    targetVariant = variantById;
+  }
+
+  if (targetVariant) {
+    const { error: varErr } = await supabase
+      .from("store_product_variants")
+      .update({
+        active: Boolean(product.active),
+        stripe_product_id: product.id,
+      })
+      .eq("id", targetVariant.id);
+    if (varErr) throw varErr;
+    return;
+  }
+
   const { data: byStripeId } = await supabase
     .from("store_products")
     .select("id, status, stripe_product_id")
@@ -155,15 +185,6 @@ async function syncStripePrice(
     typeof price.product === "string" ? price.product : price.product?.id ?? null;
   if (!stripeProductId) return;
 
-  const { data: product } = await supabase
-    .from("store_products")
-    .select("id")
-    .eq("stripe_product_id", stripeProductId)
-    .maybeSingle();
-
-  // Ignore prices for products not managed in store_products.
-  if (!product) return;
-
   const currency = price.currency.toLowerCase();
   if (!ALLOWED_CURRENCIES.has(currency)) return;
 
@@ -173,21 +194,76 @@ async function syncStripePrice(
   const rawInterval = price.recurring?.interval ?? null;
   const interval = rawInterval && ALLOWED_INTERVALS.has(rawInterval) ? rawInterval : null;
 
-  // Satisfy partial unique index (one active price per product + currency).
+  // 1) Variant-level Stripe Product match (preferred single source of truth)
+  const { data: variant } = await supabase
+    .from("store_product_variants")
+    .select("id, product_id")
+    .eq("stripe_product_id", stripeProductId)
+    .maybeSingle();
+
+  if (variant) {
+    if (price.active) {
+      const { error: deactErr } = await supabase
+        .from("store_product_prices")
+        .update({ active: false })
+        .eq("variant_id", variant.id)
+        .eq("currency", currency)
+        .eq("active", true)
+        .neq("stripe_price_id", price.id);
+      if (deactErr) throw deactErr;
+    }
+
+    const { error } = await supabase.from("store_product_prices").upsert(
+      {
+        product_id: variant.product_id,
+        variant_id: variant.id,
+        stripe_price_id: price.id,
+        amount,
+        currency,
+        interval,
+        active: price.active,
+        livemode: Boolean(price.livemode),
+      },
+      { onConflict: "stripe_price_id" }
+    );
+    if (error) throw error;
+    return;
+  }
+
+  // 2) Legacy product-level Stripe Product fallback (links to default variant if present)
+  const { data: product } = await supabase
+    .from("store_products")
+    .select("id")
+    .eq("stripe_product_id", stripeProductId)
+    .maybeSingle();
+
+  if (!product) return;
+
+  const { data: defaultVariant } = await supabase
+    .from("store_product_variants")
+    .select("id")
+    .eq("product_id", product.id)
+    .eq("is_default", true)
+    .maybeSingle();
+
   if (price.active) {
-    const { error: deactErr } = await supabase
+    let deact = supabase
       .from("store_product_prices")
       .update({ active: false })
-      .eq("product_id", product.id)
       .eq("currency", currency)
       .eq("active", true)
       .neq("stripe_price_id", price.id);
+    deact = defaultVariant
+      ? deact.eq("variant_id", defaultVariant.id)
+      : deact.eq("product_id", product.id).is("variant_id", null);
+    const { error: deactErr } = await deact;
     if (deactErr) throw deactErr;
   }
 
   const { error } = await supabase.from("store_product_prices").upsert(
     {
       product_id: product.id,
+      variant_id: defaultVariant?.id ?? null,
       stripe_price_id: price.id,
       amount,
       currency,
@@ -260,7 +336,7 @@ async function tryRecordStoreOrder(
 
   const { data: priceRow } = await supabase
     .from("store_product_prices")
-    .select("id, product_id, amount, currency")
+    .select("id, product_id, variant_id, amount, currency")
     .eq("stripe_price_id", stripePriceId)
     .maybeSingle();
 
@@ -285,30 +361,52 @@ async function tryRecordStoreOrder(
 
   if (existingOrder) return true;
 
-  const { data: product } = await supabase
-    .from("store_products")
-    .select("id, type")
-    .eq("id", priceRow.product_id)
-    .maybeSingle();
+  const [{ data: product }, { data: variant }] = await Promise.all([
+    supabase
+      .from("store_products")
+      .select("id, type")
+      .eq("id", priceRow.product_id)
+      .maybeSingle(),
+    priceRow.variant_id
+      ? supabase
+          .from("store_product_variants")
+          .select("id, title, sku, is_default")
+          .eq("id", priceRow.variant_id)
+          .maybeSingle()
+      : supabase
+          .from("store_product_variants")
+          .select("id, title, sku, is_default")
+          .eq("product_id", priceRow.product_id)
+          .eq("is_default", true)
+          .maybeSingle(),
+  ]);
 
   const quantity = Math.min(20, Math.max(1, firstItem?.quantity ?? 1));
   let needsManualReview = false;
   let reviewReason: string | null = null;
 
-  if (product?.type === "physical") {
+  if (product?.type === "physical" && variant) {
     const { data: stockResult, error: stockErr } = await supabase.rpc(
-      "decrement_store_product_stock",
-      { p_product_id: product.id, p_quantity: quantity }
+      "decrement_store_variant_stock",
+      { p_variant_id: variant.id, p_quantity: quantity }
     );
     if (stockErr) {
       needsManualReview = true;
       reviewReason = "stock_decrement_error";
-      console.error(JSON.stringify({ event: "store_stock_decrement_error" }));
+      console.error(JSON.stringify({ event: "store_variant_stock_decrement_error" }));
     } else if (stockResult === "out_of_stock") {
       needsManualReview = true;
       reviewReason = "out_of_stock";
       console.info(
         JSON.stringify({ event: "store_order_out_of_stock_manual_review", quantity })
+      );
+    } else if (stockResult === "decremented_low_stock") {
+      console.info(
+        JSON.stringify({ event: "store_variant_low_stock", variant_id: variant.id })
+      );
+    } else if (stockResult === "backordered") {
+      console.info(
+        JSON.stringify({ event: "store_variant_backordered", variant_id: variant.id, quantity })
       );
     }
   }
@@ -356,10 +454,18 @@ async function tryRecordStoreOrder(
       session.metadata.distinct_id.slice(0, 128)) ||
     null;
 
+  const snapshotVariantTitle =
+    variant && !variant.is_default && variant.title.trim().toLowerCase() !== "default"
+      ? variant.title
+      : null;
+
   const { error: insertErr } = await supabase.from("store_orders").upsert(
     {
       product_id: priceRow.product_id,
       price_id: priceRow.id,
+      variant_id: variant?.id ?? null,
+      variant_title: snapshotVariantTitle,
+      variant_sku: variant?.sku ?? null,
       stripe_checkout_session_id: session.id,
       stripe_payment_intent_id: paymentIntentId,
       user_id: userId,

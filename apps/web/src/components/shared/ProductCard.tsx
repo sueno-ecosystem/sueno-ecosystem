@@ -10,6 +10,7 @@ export interface ProductCardItem {
   external?: boolean;
   ctaLabel: string;
   images: string[];
+  swatches?: string[];
   tone?: "t1" | "t2" | "t3";
   secondaryTone?: "t1" | "t2" | "t3";
 }
@@ -110,6 +111,22 @@ export function ProductCard({ item }: { item: ProductCardItem }) {
             )}
           </p>
           <p className="pc-sub">{item.subline}</p>
+          {item.swatches && item.swatches.length > 0 && (
+            <div className="mt-1.5 flex items-center gap-1.5" aria-label="Colores disponibles">
+              {item.swatches.slice(0, 6).map((hex, i) => (
+                <span
+                  key={`${hex}-${i}`}
+                  className="inline-block h-3 w-3 rounded-full border border-black/15"
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+              {item.swatches.length > 6 && (
+                <span className="text-[11px] text-[#5A6B7E]">
+                  +{item.swatches.length - 6}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <p className="pc-price">{item.priceLabel}</p>
       </div>

@@ -160,6 +160,17 @@ export default function PrivacyPage() {
                       <td className="py-3.5 pr-4 align-top">Tu membresía, compras y recibos</td>
                       <td className="py-3.5 align-top">Lo que exija la ley contable</td>
                     </tr>
+                    <tr>
+                      <td className="py-3.5 pr-4 align-top">
+                        Avisos de reposición (si nos pides aviso de stock)
+                      </td>
+                      <td className="py-3.5 pr-4 align-top">
+                        Avisarte cuando vuelva una talla o color agotado
+                      </td>
+                      <td className="py-3.5 align-top">
+                        Hasta avisarte o hasta que pidas borrarlo
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               </div>

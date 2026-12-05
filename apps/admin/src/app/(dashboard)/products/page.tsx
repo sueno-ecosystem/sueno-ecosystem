@@ -25,6 +25,7 @@ export default async function ProductsPage({
     { data: storeProducts },
     { data: prices },
     { data: images },
+    { data: variants },
     { data: partnerProducts },
     { data: partners },
     { data: pillars },
@@ -42,12 +43,18 @@ export default async function ProductsPage({
       .eq("livemode", livemode)
       .eq("active", true)
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(500),
     supabase
       .from("store_product_images")
       .select("*")
       .order("sort", { ascending: true })
       .limit(500),
+    supabase
+      .from("store_product_variants")
+      .select("product_id, stock, track_inventory, allow_backorder, low_stock_threshold, active")
+      .eq("livemode", livemode)
+      .eq("active", true)
+      .limit(1000),
     supabase
       .from("products")
       .select("*")
@@ -72,10 +79,39 @@ export default async function ProductsPage({
     }
   }
 
+  const variantSummaryByProduct = new Map<
+    string,
+    NonNullable<StoreProductWithMeta["variantSummary"]>
+  >();
+  for (const v of variants ?? []) {
+    const cur = variantSummaryByProduct.get(v.product_id) ?? {
+      activeCount: 0,
+      totalStock: 0,
+      trackedCount: 0,
+      lowStockCount: 0,
+      outOfStockCount: 0,
+      backorderPending: 0,
+    };
+    cur.activeCount += 1;
+    if (v.track_inventory) {
+      cur.trackedCount += 1;
+      cur.totalStock += Math.max(0, v.stock);
+      if (v.stock < 0) {
+        cur.backorderPending += Math.abs(v.stock);
+      } else if (v.stock === 0 && !v.allow_backorder) {
+        cur.outOfStockCount += 1;
+      } else if (v.stock <= v.low_stock_threshold) {
+        cur.lowStockCount += 1;
+      }
+    }
+    variantSummaryByProduct.set(v.product_id, cur);
+  }
+
   const enrichedStore: StoreProductWithMeta[] = (storeProducts ?? []).map((p) => ({
     ...p,
     activePrices: pricesByProduct.get(p.id) ?? [],
     primaryImageKey: primaryImageByProduct.get(p.id) ?? null,
+    variantSummary: variantSummaryByProduct.get(p.id),
   }));
 
   const role = session.status === "ok" ? session.role : "reviewer";

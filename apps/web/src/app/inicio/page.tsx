@@ -3,8 +3,9 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import {
+  fetchStoreCatalog,
+  formatGaleneCardPrice,
   formatMinorPrice,
-  getWebStripeLivemode,
   isStoreEnabled,
   publicMediaUrl,
 } from "@/lib/store";
@@ -43,9 +44,7 @@ export default async function InicioPage() {
     createWebServerSupabase(),
   ]);
 
-  const livemode = getWebStripeLivemode();
-
-  const [teasersRes, videosRes, storeRes, partnerRes] = supabase
+  const [teasersRes, videosRes, catalogItems] = supabase
     ? await Promise.all([
         supabase.rpc("list_post_teasers", { p_limit: 12 }),
         supabase
@@ -54,27 +53,9 @@ export default async function InicioPage() {
           .eq("status", "published")
           .order("sort", { ascending: true })
           .limit(3),
-        storeEnabled
-          ? supabase
-              .from("store_products")
-              .select(
-                "id, slug, name, description, store_product_prices(amount, currency, active, livemode), store_product_images(r2_key, sort)"
-              )
-              .eq("status", "active")
-              .eq("livemode", livemode)
-              .order("sort", { ascending: true })
-              .limit(4)
-          : Promise.resolve({ data: [] }),
-        storeEnabled
-          ? supabase
-              .from("products")
-              .select("id, title, title_es, partner_name, price_display, image_key, url")
-              .eq("status", "published")
-              .order("sort", { ascending: true })
-              .limit(4)
-          : Promise.resolve({ data: [] }),
+        storeEnabled ? fetchStoreCatalog() : Promise.resolve([]),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, []];
 
   const list = (teasersRes.data ?? []) as PostTeaser[];
   const videos = videosRes.data ?? [];
@@ -87,69 +68,44 @@ export default async function InicioPage() {
   // Build up to 4 unified ProductCards for "De la tienda"
   const storeCards: ProductCardItem[] = [];
   if (storeEnabled) {
-    type RawStore = {
-      id: string;
-      slug: string;
-      name: string;
-      description: string | null;
-      store_product_prices: Array<{
-        amount: number;
-        currency: string;
-        active: boolean;
-        livemode: boolean;
-      }> | null;
-      store_product_images: Array<{ r2_key: string; sort: number }> | null;
-    };
-    for (const sp of (storeRes.data ?? []) as unknown as RawStore[]) {
-      const activePrice =
-        sp.store_product_prices?.find((p) => p.active && p.livemode && p.currency === "usd") ??
-        sp.store_product_prices?.find((p) => p.active && p.livemode) ??
-        null;
-      const imgs = [...(sp.store_product_images ?? [])]
-        .sort((a, b) => a.sort - b.sort)
-        .map((i) => publicMediaUrl(i.r2_key))
-        .filter((u): u is string => Boolean(u));
-      storeCards.push({
-        id: sp.id,
-        name: sp.name,
-        subline: "Hecho en Colombia",
-        priceLabel: activePrice
-          ? formatMinorPrice(activePrice.amount, activePrice.currency)
-          : "[$__]",
-        badge: "atelier",
-        href: `/tienda/${sp.slug}`,
-        ctaLabel: "Comprar",
-        images: imgs,
-        tone: "t1",
-        secondaryTone: "t3",
-      });
-    }
-    type RawPartner = {
-      id: string;
-      title: string;
-      title_es: string | null;
-      partner_name: string | null;
-      price_display: string | null;
-      image_key: string | null;
-      url: string | null;
-    };
-    for (const pp of (partnerRes.data ?? []) as unknown as RawPartner[]) {
-      if (storeCards.length >= 4) break;
-      const img = publicMediaUrl(pp.image_key);
-      const brand = pp.partner_name || "[marca]";
-      storeCards.push({
-        id: pp.id,
-        name: pp.title_es || pp.title,
-        subline: `En ${brand}`,
-        priceLabel: pp.price_display || "[$__]",
-        badge: "seleccion",
-        href: pp.url || "/tienda",
-        external: Boolean(pp.url),
-        ctaLabel: `Ver en ${brand} ↗`,
-        images: img ? [img] : [],
-        tone: "t3",
-        secondaryTone: "t2",
-      });
+    for (const item of catalogItems.slice(0, 4)) {
+      if (item.kind === "galene") {
+        const { label: priceLabel } = formatGaleneCardPrice(item.prices);
+        const imgs = item.images
+          .map((i) => publicMediaUrl(i.r2_key))
+          .filter((u): u is string => Boolean(u));
+        storeCards.push({
+          id: item.product.id,
+          name: item.product.name,
+          subline: item.product.type === "physical" ? "Hecho en Colombia" : "Acceso Galene",
+          priceLabel,
+          badge: "atelier",
+          href: `/tienda/${item.product.slug}`,
+          ctaLabel: "Comprar",
+          images: imgs,
+          swatches: item.colorSwatches,
+          tone: "t1",
+          secondaryTone: "t3",
+        });
+      } else {
+        const img = publicMediaUrl(item.product.image_key);
+        const price =
+          item.product.price_cents !== null
+            ? formatMinorPrice(item.product.price_cents, item.product.currency)
+            : "[$__]";
+        storeCards.push({
+          id: item.product.id,
+          name: item.product.name,
+          subline: `En ${item.partnerName}`,
+          priceLabel: price,
+          badge: "seleccion",
+          href: `/tienda/${item.product.slug}`,
+          ctaLabel: `Ver en ${item.partnerName} ↗`,
+          images: img ? [img] : [],
+          tone: "t3",
+          secondaryTone: "t2",
+        });
+      }
     }
   }
 

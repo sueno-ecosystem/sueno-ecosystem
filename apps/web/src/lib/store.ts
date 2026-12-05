@@ -4,13 +4,28 @@ import type { Database } from "@galene/shared";
 export type StoreProduct = Database["public"]["Tables"]["store_products"]["Row"];
 export type StorePrice = Database["public"]["Tables"]["store_product_prices"]["Row"];
 export type StoreImage = Database["public"]["Tables"]["store_product_images"]["Row"];
+export type StoreOption = Database["public"]["Tables"]["store_product_options"]["Row"];
+export type StoreOptionValue = Database["public"]["Tables"]["store_product_option_values"]["Row"];
+export type StoreVariant = Database["public"]["Tables"]["store_product_variants"]["Row"];
 export type PartnerProduct = Database["public"]["Tables"]["products"]["Row"];
+
+export interface GaleneOptionWithValues extends StoreOption {
+  values: StoreOptionValue[];
+}
+
+export interface GaleneVariantWithDetails extends StoreVariant {
+  optionValueIds: string[];
+  prices: StorePrice[];
+}
 
 export interface GaleneCatalogItem {
   kind: "galene";
   product: StoreProduct;
   prices: StorePrice[];
   images: StoreImage[];
+  options: GaleneOptionWithValues[];
+  variants: GaleneVariantWithDetails[];
+  colorSwatches: string[];
 }
 
 export interface PartnerCatalogItem {
@@ -55,6 +70,43 @@ export function formatMinorPrice(amount: number, currency: string): string {
   })} USD`;
 }
 
+/**
+ * Computes the display price label for a Galene product card.
+ * Shows "Desde $X" when active variants have different prices in the primary currency.
+ */
+export function formatGaleneCardPrice(
+  prices: StorePrice[],
+  preferredCurrency = "usd"
+): { label: string; sortAmount: number } {
+  if (prices.length === 0) {
+    return { label: "[$__]", sortAmount: Number.MAX_SAFE_INTEGER };
+  }
+  const preferred = prices.filter((p) => p.currency.toLowerCase() === preferredCurrency);
+  const pool = preferred.length > 0 ? preferred : prices;
+  const currency = pool[0].currency;
+  const sameCurrency = pool.filter((p) => p.currency === currency);
+  const amounts = sameCurrency.map((p) => p.amount);
+  const min = Math.min(...amounts);
+  const max = Math.max(...amounts);
+  const formatted = formatMinorPrice(min, currency);
+  return {
+    label: max > min ? `Desde ${formatted}` : formatted,
+    sortAmount: min,
+  };
+}
+
+function extractColorSwatches(options: GaleneOptionWithValues[]): string[] {
+  const hexes: string[] = [];
+  for (const opt of options) {
+    for (const val of opt.values) {
+      if (val.swatch_hex && !hexes.includes(val.swatch_hex)) {
+        hexes.push(val.swatch_hex);
+      }
+    }
+  }
+  return hexes;
+}
+
 export function isSafeExternalUrl(raw: string | null | undefined): boolean {
   if (!raw) return false;
   try {
@@ -84,6 +136,10 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
     { data: storeProducts },
     { data: prices },
     { data: images },
+    { data: options },
+    { data: optionValues },
+    { data: variants },
+    { data: variantValues },
     { data: partnerProducts },
     { data: partners },
   ] = await Promise.all([
@@ -100,13 +156,32 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
       .select("*")
       .eq("active", true)
       .eq("livemode", livemode)
+      .not("variant_id", "is", null)
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(500),
     supabase
       .from("store_product_images")
       .select("*")
       .order("sort", { ascending: true })
       .limit(500),
+    supabase
+      .from("store_product_options")
+      .select("*")
+      .order("position", { ascending: true })
+      .limit(300),
+    supabase
+      .from("store_product_option_values")
+      .select("*")
+      .order("position", { ascending: true })
+      .limit(1000),
+    supabase
+      .from("store_product_variants")
+      .select("*")
+      .eq("active", true)
+      .eq("livemode", livemode)
+      .order("position", { ascending: true })
+      .limit(1000),
+    supabase.from("store_product_variant_values").select("*").limit(2000),
     supabase
       .from("products")
       .select("*")
@@ -117,10 +192,16 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
   ]);
 
   const pricesByProd = new Map<string, StorePrice[]>();
+  const pricesByVariant = new Map<string, StorePrice[]>();
   for (const pr of prices ?? []) {
     const arr = pricesByProd.get(pr.product_id) ?? [];
     arr.push(pr);
     pricesByProd.set(pr.product_id, arr);
+    if (pr.variant_id) {
+      const varr = pricesByVariant.get(pr.variant_id) ?? [];
+      varr.push(pr);
+      pricesByVariant.set(pr.variant_id, varr);
+    }
   }
 
   const imagesByProd = new Map<string, StoreImage[]>();
@@ -130,16 +211,61 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
     imagesByProd.set(img.product_id, arr);
   }
 
+  const valuesByOption = new Map<string, StoreOptionValue[]>();
+  for (const val of optionValues ?? []) {
+    const arr = valuesByOption.get(val.option_id) ?? [];
+    arr.push(val);
+    valuesByOption.set(val.option_id, arr);
+  }
+
+  const optionsByProd = new Map<string, GaleneOptionWithValues[]>();
+  for (const opt of options ?? []) {
+    const arr = optionsByProd.get(opt.product_id) ?? [];
+    arr.push({ ...opt, values: valuesByOption.get(opt.id) ?? [] });
+    optionsByProd.set(opt.product_id, arr);
+  }
+
+  const valueIdsByVariant = new Map<string, string[]>();
+  for (const vv of variantValues ?? []) {
+    const arr = valueIdsByVariant.get(vv.variant_id) ?? [];
+    arr.push(vv.option_value_id);
+    valueIdsByVariant.set(vv.variant_id, arr);
+  }
+
+  const variantsByProd = new Map<string, GaleneVariantWithDetails[]>();
+  for (const v of variants ?? []) {
+    const arr = variantsByProd.get(v.product_id) ?? [];
+    arr.push({
+      ...v,
+      optionValueIds: valueIdsByVariant.get(v.id) ?? [],
+      prices: pricesByVariant.get(v.id) ?? [],
+    });
+    variantsByProd.set(v.product_id, arr);
+  }
+
   const partnerMap = new Map((partners ?? []).map((p) => [p.id, p.name]));
 
   const galeneItems: GaleneCatalogItem[] = (storeProducts ?? [])
-    .map((product) => ({
-      kind: "galene" as const,
-      product,
-      prices: pricesByProd.get(product.id) ?? [],
-      images: imagesByProd.get(product.id) ?? [],
-    }))
-    .filter((item) => item.prices.length > 0);
+    .map((product) => {
+      const prodOptions = optionsByProd.get(product.id) ?? [];
+      const prodVariants = (variantsByProd.get(product.id) ?? []).filter(
+        (v) => v.prices.length > 0
+      );
+      const activeVariantIds = new Set(prodVariants.map((v) => v.id));
+      const activePrices = (pricesByProd.get(product.id) ?? []).filter(
+        (p) => p.variant_id !== null && activeVariantIds.has(p.variant_id)
+      );
+      return {
+        kind: "galene" as const,
+        product,
+        prices: activePrices,
+        images: imagesByProd.get(product.id) ?? [],
+        options: prodOptions,
+        variants: prodVariants,
+        colorSwatches: extractColorSwatches(prodOptions),
+      };
+    })
+    .filter((item) => item.variants.length > 0 && item.prices.length > 0);
 
   const partnerItems: PartnerCatalogItem[] = (partnerProducts ?? [])
     .filter((p) => isSafeExternalUrl(p.url))
@@ -167,30 +293,114 @@ export async function fetchStoreItemBySlug(slug: string): Promise<CatalogItem | 
     .maybeSingle();
 
   if (storeProduct) {
-    const [{ data: prices }, { data: images }] = await Promise.all([
+    const [
+      { data: prices },
+      { data: images },
+      { data: options },
+      { data: variants },
+    ] = await Promise.all([
       supabase
         .from("store_product_prices")
         .select("*")
         .eq("product_id", storeProduct.id)
         .eq("active", true)
         .eq("livemode", livemode)
+        .not("variant_id", "is", null)
         .order("currency", { ascending: true })
-        .limit(10),
+        .limit(200),
       supabase
         .from("store_product_images")
         .select("*")
         .eq("product_id", storeProduct.id)
         .order("sort", { ascending: true })
-        .limit(20),
+        .limit(30),
+      supabase
+        .from("store_product_options")
+        .select("*")
+        .eq("product_id", storeProduct.id)
+        .order("position", { ascending: true })
+        .limit(10),
+      supabase
+        .from("store_product_variants")
+        .select("*")
+        .eq("product_id", storeProduct.id)
+        .eq("active", true)
+        .eq("livemode", livemode)
+        .order("position", { ascending: true })
+        .limit(100),
     ]);
 
-    if (!prices || prices.length === 0) return null;
+    const optionIds = (options ?? []).map((o) => o.id);
+    const variantIds = (variants ?? []).map((v) => v.id);
+
+    const [{ data: optionValues }, { data: variantValues }] = await Promise.all([
+      optionIds.length > 0
+        ? supabase
+            .from("store_product_option_values")
+            .select("*")
+            .in("option_id", optionIds)
+            .order("position", { ascending: true })
+            .limit(200)
+        : Promise.resolve({ data: [] as StoreOptionValue[] }),
+      variantIds.length > 0
+        ? supabase
+            .from("store_product_variant_values")
+            .select("*")
+            .in("variant_id", variantIds)
+            .limit(500)
+        : Promise.resolve({ data: [] as Array<{ variant_id: string; option_value_id: string }> }),
+    ]);
+
+    const valuesByOption = new Map<string, StoreOptionValue[]>();
+    for (const val of optionValues ?? []) {
+      const arr = valuesByOption.get(val.option_id) ?? [];
+      arr.push(val);
+      valuesByOption.set(val.option_id, arr);
+    }
+
+    const prodOptions: GaleneOptionWithValues[] = (options ?? []).map((opt) => ({
+      ...opt,
+      values: valuesByOption.get(opt.id) ?? [],
+    }));
+
+    const valueIdsByVariant = new Map<string, string[]>();
+    for (const vv of variantValues ?? []) {
+      const arr = valueIdsByVariant.get(vv.variant_id) ?? [];
+      arr.push(vv.option_value_id);
+      valueIdsByVariant.set(vv.variant_id, arr);
+    }
+
+    const pricesByVariant = new Map<string, StorePrice[]>();
+    for (const pr of prices ?? []) {
+      if (!pr.variant_id) continue;
+      const arr = pricesByVariant.get(pr.variant_id) ?? [];
+      arr.push(pr);
+      pricesByVariant.set(pr.variant_id, arr);
+    }
+
+    const prodVariants: GaleneVariantWithDetails[] = (variants ?? [])
+      .map((v) => ({
+        ...v,
+        optionValueIds: valueIdsByVariant.get(v.id) ?? [],
+        prices: pricesByVariant.get(v.id) ?? [],
+      }))
+      .filter((v) => v.prices.length > 0);
+
+    const activeVariantIds = new Set(prodVariants.map((v) => v.id));
+    const activePrices = (prices ?? []).filter(
+      (p) => p.variant_id !== null && activeVariantIds.has(p.variant_id)
+    );
+
+    if (prodVariants.length === 0 || activePrices.length === 0) return null;
 
     return {
       kind: "galene",
       product: storeProduct,
-      prices,
+      prices: activePrices,
       images: images ?? [],
+      options: prodOptions,
+      variants: prodVariants,
+      colorSwatches: extractColorSwatches(prodOptions),
     };
   }
 

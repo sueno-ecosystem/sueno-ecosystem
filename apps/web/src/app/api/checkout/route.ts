@@ -23,7 +23,8 @@ const UtmSchema = z
 
 const CheckoutSchema = z
   .object({
-    productId: z.string().uuid(),
+    variantId: z.string().uuid(),
+    productId: z.string().uuid().optional(),
     currency: z.enum(["usd", "cop"]).optional(),
     quantity: z.number().int().min(1).max(20).optional(),
     utm: UtmSchema.optional(),
@@ -32,9 +33,10 @@ const CheckoutSchema = z
   .strict();
 
 /**
- * Server-side Stripe Checkout session creation by store_products.id.
+ * Server-side Stripe Checkout session creation by store_product_variants.id.
  * Price, currency, type, and stock are always resolved from Supabase on the server,
- * filtered by the configured Stripe key livemode.
+ * filtered by the configured Stripe key livemode. Checkout always uses the variant's
+ * own active Stripe Price (never a product-level price).
  */
 export async function POST(req: Request) {
   const secret = process.env.STRIPE_SECRET_KEY?.trim();
@@ -100,15 +102,41 @@ export async function POST(req: Request) {
     );
   }
 
-  const { productId, currency: requestedCurrency, distinct_id: distinctId } = parsed.data;
+  const {
+    variantId,
+    productId: requestedProductId,
+    currency: requestedCurrency,
+    distinct_id: distinctId,
+  } = parsed.data;
   const quantity = parsed.data.quantity ?? 1;
   const utm = cleanUtm(parsed.data.utm);
   const livemode = getWebStripeLivemode();
 
+  const { data: variant, error: varErr } = await supabase
+    .from("store_product_variants")
+    .select("id, product_id, title, stock, track_inventory, allow_backorder, active")
+    .eq("id", variantId)
+    .eq("active", true)
+    .eq("livemode", livemode)
+    .maybeSingle();
+
+  if (varErr) {
+    return Response.json(
+      { error: "Failed to load variant." },
+      { status: 500, headers: NO_STORE }
+    );
+  }
+  if (!variant || (requestedProductId && variant.product_id !== requestedProductId)) {
+    return Response.json(
+      { error: "Product variant not found." },
+      { status: 404, headers: NO_STORE }
+    );
+  }
+
   const { data: product, error: prodErr } = await supabase
     .from("store_products")
-    .select("id, slug, type, status, stock, requires_shipping")
-    .eq("id", productId)
+    .select("id, slug, type, status, requires_shipping")
+    .eq("id", variant.product_id)
     .eq("status", "active")
     .eq("livemode", livemode)
     .maybeSingle();
@@ -126,23 +154,30 @@ export async function POST(req: Request) {
     );
   }
 
-  // Reject out-of-stock physical products BEFORE creating a Stripe session.
-  if (product.type === "physical" && product.stock !== null && product.stock < quantity) {
+  // Reject out-of-stock physical variants BEFORE creating a Stripe session
+  // (unless inventory is untracked or backorders are enabled).
+  if (
+    product.type === "physical" &&
+    variant.track_inventory &&
+    !variant.allow_backorder &&
+    variant.stock < quantity
+  ) {
     return Response.json(
       {
         error:
-          product.stock === 0
-            ? "This product is currently out of stock."
-            : `Only ${product.stock} left in stock.`,
+          variant.stock <= 0
+            ? "Esta opción está agotada por ahora."
+            : `Solo quedan ${variant.stock} disponibles.`,
       },
       { status: 409, headers: NO_STORE }
     );
   }
 
+  // Always resolve prices strictly by variant_id (never parent product).
   let priceQuery = supabase
     .from("store_product_prices")
     .select("id, stripe_price_id, amount, currency, interval")
-    .eq("product_id", product.id)
+    .eq("variant_id", variant.id)
     .eq("active", true)
     .eq("livemode", livemode);
 
@@ -203,6 +238,8 @@ export async function POST(req: Request) {
       cancel_url: `${origin}/tienda/${product.slug}?canceled=1`,
       metadata: {
         kind: "store",
+        product_id: product.id,
+        variant_id: variant.id,
         ...utm,
         ...(distinctId ? { ph_distinct_id: distinctId } : {}),
       },
@@ -210,6 +247,7 @@ export async function POST(req: Request) {
 
     await captureServerEvent(distinctId, "checkout_session_created", {
       product_id: product.id,
+      variant_id: variant.id,
       amount: selectedPrice.amount * quantity,
       currency: selectedPrice.currency,
       quantity,

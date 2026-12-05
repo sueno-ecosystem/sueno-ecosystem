@@ -19,9 +19,19 @@ export type StoreProductRow = Database["public"]["Tables"]["store_products"]["Ro
 export type StorePriceRow = Database["public"]["Tables"]["store_product_prices"]["Row"];
 export type StoreImageRow = Database["public"]["Tables"]["store_product_images"]["Row"];
 
+export interface StoreVariantSummary {
+  activeCount: number;
+  totalStock: number;
+  trackedCount: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  backorderPending: number;
+}
+
 export interface StoreProductWithMeta extends StoreProductRow {
   activePrices: StorePriceRow[];
   primaryImageKey: string | null;
+  variantSummary?: StoreVariantSummary;
 }
 
 const STATUS_FILTERS = ["all", "draft", "active", "archived"] as const;
