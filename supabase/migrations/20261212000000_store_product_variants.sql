@@ -226,8 +226,6 @@ create index store_restock_requests_user_idx
   where user_id is not null;
 
 -- 8) Backfill: one Default variant per existing store_products row + link existing prices
---    Reuse the parent product's existing stripe_product_id so we don't create duplicate
---    Stripe Products for single-variant products.
 insert into public.store_product_variants (
   product_id,
   title,
@@ -238,7 +236,6 @@ insert into public.store_product_variants (
   low_stock_threshold,
   active,
   position,
-  stripe_product_id,
   livemode
 )
 select
@@ -251,7 +248,6 @@ select
   5,
   (sp.status <> 'archived'),
   0,
-  sp.stripe_product_id,
   sp.livemode
 from public.store_products sp
 where not exists (
