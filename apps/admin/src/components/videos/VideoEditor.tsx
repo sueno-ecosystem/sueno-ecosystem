@@ -47,12 +47,14 @@ export function VideoEditor({
   triggerTags,
   initialTagSlugs,
   role,
+  membershipEnabled = false,
 }: {
   initialVideo: VideoRow;
   pillars: PillarRow[];
   triggerTags: TriggerTagRow[];
   initialTagSlugs: string[];
   role: AdminRole;
+  membershipEnabled?: boolean;
 }) {
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
@@ -514,28 +516,30 @@ export function VideoEditor({
                     </select>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="block text-xs font-medium text-fg">Access &amp; bucket</label>
-                    <select
-                      value={video.access === "free" ? "free" : "members"}
-                      disabled={!canEdit || busyAction || (video.access === "members" && !isOwner)}
-                      onChange={(e) => {
-                        const next = e.target.value as "free" | "members";
-                        if (next === video.access) return;
-                        if (video.access === "members" && next === "free") {
-                          setMakePublicOpen(true);
-                        } else {
-                          void applyAccessChange(next);
-                        }
-                      }}
-                      className="h-10 w-full rounded-md border border-border bg-bg px-3.5 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
-                    >
-                      <option value="members">Members only (galene-members)</option>
-                      <option value="free" disabled={video.access === "members" && !isOwner}>
-                        Free preview (galene-media){video.access === "members" && !isOwner ? " — owner only" : ""}
-                      </option>
-                    </select>
-                  </div>
+                  {membershipEnabled && (
+                    <div className="space-y-2">
+                      <label className="block text-xs font-medium text-fg">Access &amp; bucket</label>
+                      <select
+                        value={video.access === "free" ? "free" : "members"}
+                        disabled={!canEdit || busyAction || (video.access === "members" && !isOwner)}
+                        onChange={(e) => {
+                          const next = e.target.value as "free" | "members";
+                          if (next === video.access) return;
+                          if (video.access === "members" && next === "free") {
+                            setMakePublicOpen(true);
+                          } else {
+                            void applyAccessChange(next);
+                          }
+                        }}
+                        className="h-10 w-full rounded-md border border-border bg-bg px-3.5 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+                      >
+                        <option value="members">Members only (galene-members)</option>
+                        <option value="free" disabled={video.access === "members" && !isOwner}>
+                          Free preview (galene-media){video.access === "members" && !isOwner ? " — owner only" : ""}
+                        </option>
+                      </select>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <label className="block text-xs font-medium text-fg">Sort order</label>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { getMembershipEnabled } from "@/lib/settings";
 import { VideoEditor } from "@/components/videos/VideoEditor";
 
 export default async function VideoDetailPage({
@@ -8,10 +9,11 @@ export default async function VideoDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, supabase, session] = await Promise.all([
+  const [{ id }, supabase, session, membershipEnabled] = await Promise.all([
     params,
     createClient(),
     getAdminSession(),
+    getMembershipEnabled(),
   ]);
 
   if (session.status !== "ok") notFound();
@@ -33,6 +35,7 @@ export default async function VideoDetailPage({
       triggerTags={triggerTags ?? []}
       initialTagSlugs={(videoTags ?? []).map((t) => t.tag_slug)}
       role={session.role}
+      membershipEnabled={membershipEnabled}
     />
   );
 }

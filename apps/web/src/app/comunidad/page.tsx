@@ -106,7 +106,7 @@ export default async function ComunidadPage({
           teasers={(teasers ?? []) as PostTeaser[]}
           pillars={pillars ?? []}
           mediaBaseUrl={mediaBaseUrl}
-          isMember={member.isMember}
+          isMember={member.canParticipate}
           likedPostIds={likedPostIds}
         />
       </main>

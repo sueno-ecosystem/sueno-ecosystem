@@ -40,8 +40,11 @@ export async function POST(
     return Response.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
   }
 
-  const { data: isActive } = await supabase.rpc("is_active_member");
-  if (!isActive) {
+  const [{ data: canPart }, { data: isAdmin }] = await Promise.all([
+    supabase.rpc("can_participate"),
+    supabase.rpc("is_admin"),
+  ]);
+  if (!canPart && !isAdmin) {
     return Response.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
   }
 

@@ -27,14 +27,18 @@ export default async function AccountPage() {
     redirect("/join?next=/account");
   }
 
-  const [{ data: profile }, { data: isActive }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("display_name, locale, marketing_opt_in")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase.rpc("is_active_member"),
-  ]);
+  const [{ data: profile }, { data: isActive }, { data: membershipEnabledRaw }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, locale, marketing_opt_in")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase.rpc("is_active_member"),
+      supabase.rpc("is_membership_enabled"),
+    ]);
+
+  const membershipEnabled = Boolean(membershipEnabledRaw);
 
   let hasClaimedPresale = false;
   try {
@@ -57,6 +61,7 @@ export default async function AccountPage() {
       initialMarketingOptIn={Boolean(profile?.marketing_opt_in)}
       email={user.email ?? "[correo]"}
       isFounder={isFounder}
+      membershipEnabled={membershipEnabled}
     />
   );
 }

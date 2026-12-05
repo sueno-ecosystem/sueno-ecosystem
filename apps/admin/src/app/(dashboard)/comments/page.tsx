@@ -1,12 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { getMembershipEnabled } from "@/lib/settings";
 import { ContentTabs } from "@/components/ContentTabs";
 import { CommentsModerationQueue } from "@/components/comments/CommentsModerationQueue";
 
 export const dynamic = "force-dynamic";
 
 export default async function CommentsPage() {
-  const [supabase, session] = await Promise.all([createClient(), getAdminSession()]);
+  const [supabase, session, membershipEnabled] = await Promise.all([
+    createClient(),
+    getAdminSession(),
+    getMembershipEnabled(),
+  ]);
   const role = session.status === "ok" ? session.role : "reviewer";
 
   const [
@@ -27,7 +32,7 @@ export default async function CommentsPage() {
 
   return (
     <div className="space-y-4">
-      <ContentTabs active="comments" />
+      <ContentTabs active="comments" membershipEnabled={membershipEnabled} />
       <CommentsModerationQueue
         initialComments={comments ?? []}
         initialReports={reports ?? []}

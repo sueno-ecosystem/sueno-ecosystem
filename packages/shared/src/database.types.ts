@@ -507,6 +507,40 @@ export type Database = {
         }
         Relationships: []
       }
+      podcast_show: {
+        Row: {
+          draft_value: NonNullable<Json>
+          has_unpublished_changes: boolean | null
+          id: number
+          published_at: string | null
+          published_by: string | null
+          published_value: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          draft_value?: NonNullable<Json>
+          has_unpublished_changes?: never
+          id?: number
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          draft_value?: NonNullable<Json>
+          has_unpublished_changes?: never
+          id?: number
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       post_like_counts: {
         Row: {
           likes_count: number
@@ -864,6 +898,140 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      series: {
+        Row: {
+          cover_key: string | null
+          created_at: string
+          description: string | null
+          description_es: string | null
+          id: string
+          pillar: string
+          position: number
+          slug: string
+          status: string
+          title: string
+          title_es: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cover_key?: string | null
+          created_at?: string
+          description?: string | null
+          description_es?: string | null
+          id?: string
+          pillar: string
+          position?: number
+          slug: string
+          status?: string
+          title: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cover_key?: string | null
+          created_at?: string
+          description?: string | null
+          description_es?: string | null
+          id?: string
+          pillar?: string
+          position?: number
+          slug?: string
+          status?: string
+          title?: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_pillar_fkey"
+            columns: ["pillar"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      series_items: {
+        Row: {
+          created_at: string
+          position: number
+          series_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          position?: number
+          series_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          position?: number
+          series_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_items_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_items_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: true
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_content: {
+        Row: {
+          draft_value: NonNullable<Json>
+          has_unpublished_changes: boolean | null
+          is_legal: boolean | null
+          key: string
+          locale: string
+          published_at: string | null
+          published_by: string | null
+          published_value: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          draft_value?: NonNullable<Json>
+          has_unpublished_changes?: never
+          is_legal?: never
+          key: string
+          locale: string
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          draft_value?: NonNullable<Json>
+          has_unpublished_changes?: never
+          is_legal?: never
+          key?: string
+          locale?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       store_orders: {
         Row: {
@@ -1579,168 +1747,6 @@ export type Database = {
           },
         ]
       }
-      podcast_show: {
-        Row: {
-          draft_value: Json
-          has_unpublished_changes: boolean
-          id: number
-          published_at: string | null
-          published_by: string | null
-          published_value: Json | null
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          draft_value?: Json
-          id?: number
-          published_at?: string | null
-          published_by?: string | null
-          published_value?: Json | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          draft_value?: Json
-          id?: number
-          published_at?: string | null
-          published_by?: string | null
-          published_value?: Json | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
-      series: {
-        Row: {
-          cover_key: string | null
-          created_at: string
-          description: string | null
-          description_es: string | null
-          id: string
-          pillar: string
-          position: number
-          slug: string
-          status: string
-          title: string
-          title_es: string | null
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          cover_key?: string | null
-          created_at?: string
-          description?: string | null
-          description_es?: string | null
-          id?: string
-          pillar: string
-          position?: number
-          slug: string
-          status?: string
-          title: string
-          title_es?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          cover_key?: string | null
-          created_at?: string
-          description?: string | null
-          description_es?: string | null
-          id?: string
-          pillar?: string
-          position?: number
-          slug?: string
-          status?: string
-          title?: string
-          title_es?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "series_pillar_fkey"
-            columns: ["pillar"]
-            isOneToOne: false
-            referencedRelation: "pillars"
-            referencedColumns: ["slug"]
-          },
-        ]
-      }
-      series_items: {
-        Row: {
-          created_at: string
-          position: number
-          series_id: string
-          video_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          position?: number
-          series_id: string
-          video_id: string
-        }
-        Update: {
-          created_at?: string
-          position?: number
-          series_id?: string
-          video_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "series_items_series_id_fkey"
-            columns: ["series_id"]
-            isOneToOne: false
-            referencedRelation: "series"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "series_items_video_id_fkey"
-            columns: ["video_id"]
-            isOneToOne: true
-            referencedRelation: "videos"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      site_content: {
-        Row: {
-          draft_value: Json
-          has_unpublished_changes: boolean
-          is_legal: boolean
-          key: string
-          locale: string
-          published_at: string | null
-          published_by: string | null
-          published_value: Json | null
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          draft_value?: Json
-          key: string
-          locale: string
-          published_at?: string | null
-          published_by?: string | null
-          published_value?: Json | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          draft_value?: Json
-          key?: string
-          locale?: string
-          published_at?: string | null
-          published_by?: string | null
-          published_value?: Json | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
       waitlist: {
         Row: {
           created_at: string
@@ -1773,6 +1779,7 @@ export type Database = {
       approve_video: { Args: { p_video: string }; Returns: undefined }
       auth_user_exists: { Args: { p_user_id: string }; Returns: boolean }
       can_edit: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_participate: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_my_presale: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1856,6 +1863,7 @@ export type Database = {
       is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_membership_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_post_comments: {
         Args: { p_before?: string; p_limit?: number; p_post_id: string }
         Returns: {

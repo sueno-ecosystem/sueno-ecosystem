@@ -190,7 +190,9 @@ export default async function ComunidadPostPage({
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           {pillar && <span className="ma-badge ma-b-sel">{pillar}</span>}
-          {access === "members" && <span className="ma-badge ma-b-mem">Solo miembros</span>}
+          {member.membershipEnabled && access === "members" && (
+            <span className="ma-badge ma-b-mem">Solo miembros</span>
+          )}
         </div>
 
         <h1 className="ma-serif mt-3.5 text-[clamp(40px,4.6vw,58px)] leading-[1.05]">
@@ -292,7 +294,7 @@ export default async function ComunidadPostPage({
             postId={postId}
             initialCount={initialLikesCount}
             initialLiked={initialLiked}
-            canLike={member.isMember}
+            canLike={member.canParticipate}
           />
           <a href="#comentarios" className="ma-meta no-underline hover:text-[#1F2340]">
             Ir a comentarios
@@ -301,7 +303,8 @@ export default async function ComunidadPostPage({
 
         <PostComments
           postId={postId}
-          isMember={member.isMember}
+          isMember={member.canParticipate}
+          membershipEnabled={member.membershipEnabled}
           firstName={member.firstName}
           commentsEnabled={member.commentsEnabled}
         />

@@ -76,19 +76,26 @@ export async function GET(
     }
   }
 
-  // Otherwise require authentication + active membership BEFORE revealing whether the video exists.
-  const {
-    data: { user },
-    error: authErr,
-  } = await supabase.auth.getUser();
+  const { data: membershipEnabledRaw } = await supabase.rpc("is_membership_enabled");
+  const membershipEnabled = Boolean(membershipEnabledRaw);
 
-  if (authErr || !user) {
-    return Response.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
-  }
+  // When membership is ON, require authentication + active membership BEFORE revealing
+  // whether a members-only video exists. When membership is OFF (Phase 1), skip the
+  // membership check while keeping the private galene-members bucket signing intact.
+  if (membershipEnabled) {
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
 
-  const { data: isActive } = await supabase.rpc("is_active_member");
-  if (!isActive) {
-    return Response.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
+    if (authErr || !user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
+    }
+
+    const { data: isActive } = await supabase.rpc("is_active_member");
+    if (!isActive) {
+      return Response.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
+    }
   }
 
   if (!idParsed.success) {

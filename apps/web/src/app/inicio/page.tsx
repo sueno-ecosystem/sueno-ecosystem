@@ -124,25 +124,47 @@ export default async function InicioPage() {
 
         <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_280px] sm:px-9">
           <div>
-            <p className="ma-cap m-0 text-[#C9CFD6]">
-              {member.isMember ? "Tu membresía · Activa" : "Membresía Galene"}
-            </p>
-            <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
-              {member.isMember
-                ? "Tu acceso está activo."
-                : "Accede a todos los videos y a la comunidad."}
-            </p>
-            <p className="mt-2 text-[15px] text-[#C9CFD6]">
-              {member.isMember
-                ? "Tienes acceso a todos los videos, a comentar en la comunidad y al Diario de las 4am en la app."
-                : "Algunas lecciones y escritos son gratis. Con la membresía desbloqueas todo el archivo."}
-            </p>
-            {!member.isMember && (
-              <div className="mt-5">
-                <Link href="/join" className="ma-btn-night">
-                  Conocer la membresía
-                </Link>
-              </div>
+            {member.membershipEnabled ? (
+              <>
+                <p className="ma-cap m-0 text-[#C9CFD6]">
+                  {member.isMember ? "Tu membresía · Activa" : "Membresía Galene"}
+                </p>
+                <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
+                  {member.isMember
+                    ? "Tu acceso está activo."
+                    : "Accede a todos los videos y a la comunidad."}
+                </p>
+                <p className="mt-2 text-[15px] text-[#C9CFD6]">
+                  {member.isMember
+                    ? "Tienes acceso a todos los videos, a comentar en la comunidad y al Diario de las 4am en la app."
+                    : "Algunas lecciones y escritos son gratis. Con la membresía desbloqueas todo el archivo."}
+                </p>
+                {!member.isMember && (
+                  <div className="mt-5">
+                    <Link href="/join" className="ma-btn-night">
+                      Conocer la membresía
+                    </Link>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="ma-cap m-0 text-[#C9CFD6]">Bienvenida a Galene</p>
+                <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
+                  Un espacio tranquilo para entender tus noches.
+                </p>
+                <p className="mt-2 text-[15px] text-[#C9CFD6]">
+                  Todos los videos, escritos y episodios están abiertos para ti. Crea una cuenta
+                  gratuita para comentar y guardar tus favoritos.
+                </p>
+                {!member.userId && (
+                  <div className="mt-5">
+                    <Link href="/join" className="ma-btn-night">
+                      Crea tu cuenta gratis
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </div>
           <div className="hidden sm:block">
@@ -177,7 +199,7 @@ export default async function InicioPage() {
                   {pinnedPost.pillar && (
                     <span className="ma-badge ma-b-sel">{pinnedPost.pillar}</span>
                   )}
-                  {pinnedPost.access === "members" && (
+                  {member.membershipEnabled && pinnedPost.access === "members" && (
                     <span className="ma-badge ma-b-mem">Solo miembros</span>
                   )}
                 </div>

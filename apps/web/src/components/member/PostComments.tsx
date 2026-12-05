@@ -27,11 +27,13 @@ function formatRelative(iso: string): string {
 export function PostComments({
   postId,
   isMember,
+  membershipEnabled = false,
   firstName,
   commentsEnabled,
 }: {
   postId: string;
   isMember: boolean;
+  membershipEnabled?: boolean;
   firstName: string | null;
   commentsEnabled: boolean;
 }) {
@@ -162,21 +164,40 @@ export function PostComments({
 
   if (!isMember) {
     return (
-      <section className="mt-14 border-t border-[#E6E0D6] pt-10">
+      <section id="comentarios" className="mt-14 border-t border-[#E6E0D6] pt-10">
         <div className="ma-card text-center">
-          <p className="ma-cap text-[#5A6B7E]">Conversación de miembros</p>
-          <h2 className="ma-serif mt-2 text-[30px] text-[#1F2340]">
-            Los comentarios son un espacio privado
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#5A6B7E]">
-            Solo las miembros activas pueden leer y participar en la conversación. Tu nombre de pila
-            es lo único visible.
-          </p>
-          <div className="mt-6">
-            <Link href="/#founding" className="ma-btn-day">
-              Conocer la membresía
-            </Link>
-          </div>
+          {membershipEnabled ? (
+            <>
+              <p className="ma-cap text-[#5A6B7E]">Conversación de miembros</p>
+              <h2 className="ma-serif mt-2 text-[30px] text-[#1F2340]">
+                Los comentarios son un espacio privado
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#5A6B7E]">
+                Solo las miembros activas pueden leer y participar en la conversación. Tu nombre de
+                pila es lo único visible.
+              </p>
+              <div className="mt-6">
+                <Link href="/#founding" className="ma-btn-day">
+                  Conocer la membresía
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="ma-cap text-[#5A6B7E]">Comunidad</p>
+              <h2 className="ma-serif mt-2 text-[30px] text-[#1F2340]">
+                Crea tu cuenta gratis para comentar
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#5A6B7E]">
+                Solo tu nombre de pila es visible en la conversación. Nunca mostramos tu correo.
+              </p>
+              <div className="mt-6">
+                <Link href="/join" className="ma-btn-day">
+                  Crea tu cuenta gratis para comentar
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </section>
     );

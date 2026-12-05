@@ -12,12 +12,14 @@ export function AccountClient({
   initialMarketingOptIn,
   email,
   isFounder,
+  membershipEnabled = false,
 }: {
   initialDisplayName: string;
   initialLocale: "es" | "en";
   initialMarketingOptIn: boolean;
   email: string;
   isFounder: boolean;
+  membershipEnabled?: boolean;
 }) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(initialDisplayName);
@@ -109,31 +111,52 @@ export function AccountClient({
           <section id="m" className="pg-night pg-account-hero">
             <div className="pg-account-hero-grid">
               <div>
-                <p className="pg-cap pg-cap-muted-night">Tu membresía</p>
-                <h2 className="pg-serif pg-account-h2-hero">
-                  {isFounder ? "Activa" : "Sin membresía activa"}
-                </h2>
-                <p className="pg-account-hero-lead">
-                  {isFounder
-                    ? "Tienes acceso a los videos, comunidad y episodios exclusivos de Galene."
-                    : "Si pagaste la preventa o un pedido, puedes unirlo a tu cuenta con el mismo correo."}
-                </p>
-                <div className="pg-account-store-btns">
-                  {isFounder ? (
-                    <Link className="btn-night" href="/inicio">
-                      Ir a mi inicio
-                    </Link>
-                  ) : (
-                    <>
-                      <Link className="btn-night" href="/claim">
-                        Reclamar compra
-                      </Link>
+                {membershipEnabled ? (
+                  <>
+                    <p className="pg-cap pg-cap-muted-night">Tu membresía</p>
+                    <h2 className="pg-serif pg-account-h2-hero">
+                      {isFounder ? "Activa" : "Sin membresía activa"}
+                    </h2>
+                    <p className="pg-account-hero-lead">
+                      {isFounder
+                        ? "Tienes acceso a los videos, comunidad y episodios exclusivos de Galene."
+                        : "Si pagaste la preventa o un pedido, puedes unirlo a tu cuenta con el mismo correo."}
+                    </p>
+                    <div className="pg-account-store-btns">
+                      {isFounder ? (
+                        <Link className="btn-night" href="/inicio">
+                          Ir a mi inicio
+                        </Link>
+                      ) : (
+                        <>
+                          <Link className="btn-night" href="/claim">
+                            Reclamar compra
+                          </Link>
+                          <Link className="btn-night" href="/inicio">
+                            Explorar Galene
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="pg-cap pg-cap-muted-night">Tu cuenta</p>
+                    <h2 className="pg-serif pg-account-h2-hero">Cuenta gratuita</h2>
+                    <p className="pg-account-hero-lead">
+                      Tienes acceso abierto a todos los videos, escritos, episodios y comentarios de
+                      Galene.
+                    </p>
+                    <div className="pg-account-store-btns">
                       <Link className="btn-night" href="/inicio">
-                        Explorar Galene
+                        Ir a mi inicio
                       </Link>
-                    </>
-                  )}
-                </div>
+                      <Link className="btn-night" href="/account/pedidos">
+                        Ver mis pedidos
+                      </Link>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="pg-hide-sm">

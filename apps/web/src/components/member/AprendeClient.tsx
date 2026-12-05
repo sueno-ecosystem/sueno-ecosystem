@@ -58,6 +58,7 @@ export function AprendeClient({
   series = [],
   seriesItems = [],
   isMember,
+  membershipEnabled = false,
   mediaBaseUrl,
 }: {
   videos: VideoItem[];
@@ -65,6 +66,7 @@ export function AprendeClient({
   series?: SeriesItem[];
   seriesItems?: SeriesVideoLink[];
   isMember: boolean;
+  membershipEnabled?: boolean;
   mediaBaseUrl: string;
 }) {
   const [pillarFilter, setPillarFilter] = useState<string>("all");
@@ -206,7 +208,7 @@ export function AprendeClient({
                   {featuredLessonMeta.total}
                 </span>
               )}
-              {featured.access === "members" && (
+              {membershipEnabled && featured.access === "members" && (
                 <span className="ma-badge ma-b-mem">Solo miembros</span>
               )}
             </div>
@@ -248,17 +250,19 @@ export function AprendeClient({
             })),
           ]}
         />
-        <FilterDropdown
-          title="Acceso"
-          value={accessFilter}
-          defaultValue="all"
-          onChange={(v) => setAccessFilter(v as "all" | "free" | "members")}
-          options={[
-            { value: "all", label: "Todo" },
-            { value: "free", label: "Gratis" },
-            { value: "members", label: "Solo miembros" },
-          ]}
-        />
+        {membershipEnabled && (
+          <FilterDropdown
+            title="Acceso"
+            value={accessFilter}
+            defaultValue="all"
+            onChange={(v) => setAccessFilter(v as "all" | "free" | "members")}
+            options={[
+              { value: "all", label: "Todo" },
+              { value: "free", label: "Gratis" },
+              { value: "members", label: "Solo miembros" },
+            ]}
+          />
+        )}
         <span className="dd-desktop-only flex-1" />
         <FilterDropdown
           title="Ordenar"

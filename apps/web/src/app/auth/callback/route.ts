@@ -42,10 +42,11 @@ export async function GET(request: Request) {
       });
     }
 
-    const [{ data: hasUnclaimed }, { data: isActive }, { data: profile }] =
+    const [{ data: hasUnclaimed }, { data: isActive }, { data: membershipEnabledRaw }, { data: profile }] =
       await Promise.all([
         supabase.rpc("has_unclaimed_purchase"),
         supabase.rpc("is_active_member"),
+        supabase.rpc("is_membership_enabled"),
         supabase
           .from("profiles")
           .select("onboarding_completed_at")
@@ -53,10 +54,11 @@ export async function GET(request: Request) {
           .maybeSingle(),
       ]);
 
+    const membershipEnabled = Boolean(membershipEnabledRaw);
     let destination = "/inicio";
     if (hasUnclaimed) {
       destination = "/claim";
-    } else if (isActive && !profile?.onboarding_completed_at) {
+    } else if ((!membershipEnabled || isActive) && !profile?.onboarding_completed_at) {
       destination = "/bienvenida";
     }
 

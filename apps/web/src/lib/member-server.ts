@@ -8,6 +8,8 @@ export interface MemberContext {
   userId: string | null;
   email: string | null;
   isMember: boolean;
+  canParticipate: boolean;
+  membershipEnabled: boolean;
   firstName: string | null;
   commentsEnabled: boolean;
 }
@@ -33,26 +35,52 @@ export async function createWebServerSupabase() {
 export async function getMemberContext(): Promise<MemberContext> {
   const supabase = await createWebServerSupabase();
   if (!supabase) {
-    return { userId: null, email: null, isMember: false, firstName: null, commentsEnabled: true };
+    return {
+      userId: null,
+      email: null,
+      isMember: false,
+      canParticipate: false,
+      membershipEnabled: false,
+      firstName: null,
+      commentsEnabled: true,
+    };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    { data: membershipEnabledRaw },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_membership_enabled"),
+  ]);
+
+  const membershipEnabled = Boolean(membershipEnabledRaw);
 
   if (!user) {
-    return { userId: null, email: null, isMember: false, firstName: null, commentsEnabled: true };
+    return {
+      userId: null,
+      email: null,
+      isMember: false,
+      canParticipate: false,
+      membershipEnabled,
+      firstName: null,
+      commentsEnabled: true,
+    };
   }
 
-  const [{ data: active }, { data: profile }, { data: setting }] = await Promise.all([
-    supabase.rpc("is_active_member"),
-    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
-    supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "comments_enabled")
-      .maybeSingle(),
-  ]);
+  const [{ data: active }, { data: canPart }, { data: profile }, { data: setting }] =
+    await Promise.all([
+      supabase.rpc("is_active_member"),
+      supabase.rpc("can_participate"),
+      supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "comments_enabled")
+        .maybeSingle(),
+    ]);
 
   const firstName =
     profile?.display_name?.trim().split(/\s+/)[0] || null;
@@ -62,6 +90,8 @@ export async function getMemberContext(): Promise<MemberContext> {
     userId: user.id,
     email: user.email ?? null,
     isMember: Boolean(active),
+    canParticipate: Boolean(canPart),
+    membershipEnabled,
     firstName,
     commentsEnabled,
   };

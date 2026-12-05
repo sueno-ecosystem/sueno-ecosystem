@@ -42,11 +42,13 @@ export function PostEditor({
   pillars,
   videos,
   role,
+  membershipEnabled = false,
 }: {
   initialPost: PostRow;
   pillars: PillarRow[];
   videos: VideoOption[];
   role: AdminRole;
+  membershipEnabled?: boolean;
 }) {
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
@@ -393,18 +395,20 @@ export function PostEditor({
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Access</label>
-                  <select
-                    value={access}
-                    onChange={(e) => setAccess(e.target.value as "free" | "members")}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  >
-                    <option value="free">Free</option>
-                    <option value="members">Members only</option>
-                  </select>
-                </div>
+                {membershipEnabled && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-fg">Access</label>
+                    <select
+                      value={access}
+                      onChange={(e) => setAccess(e.target.value as "free" | "members")}
+                      disabled={!canEdit}
+                      className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+                    >
+                      <option value="free">Free</option>
+                      <option value="members">Members only</option>
+                    </select>
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-fg">Publish date</label>

@@ -254,7 +254,7 @@ export function BienvenidaClient({
             <p className="ma-cap m-0 text-[#C9CFD6]">App móvil · Próximamente</p>
             <p className="text-sm text-[#C9CFD6]">
               Cuando la app esté disponible en iOS y Android, iniciarás sesión con el mismo correo
-              de tu membresía.
+              de tu cuenta gratuita.
             </p>
           </div>
 

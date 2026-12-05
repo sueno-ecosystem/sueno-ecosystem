@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { getMembershipEnabled } from "@/lib/settings";
 import { ContentTabs } from "@/components/ContentTabs";
 import { VideosTable } from "@/components/videos/VideosTable";
 import { SeriesManager } from "@/components/videos/SeriesManager";
@@ -11,10 +12,11 @@ export default async function VideosPage({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
-  const [supabase, session, params] = await Promise.all([
+  const [supabase, session, params, membershipEnabled] = await Promise.all([
     createClient(),
     getAdminSession(),
     searchParams,
+    getMembershipEnabled(),
   ]);
 
   const [{ data: videos }, { data: pillars }, { data: series }, { data: seriesItems }] =
@@ -34,7 +36,7 @@ export default async function VideosPage({
 
   return (
     <div className="space-y-6">
-      <ContentTabs active="videos" />
+      <ContentTabs active="videos" membershipEnabled={membershipEnabled} />
       <SeriesManager
         initialSeries={series ?? []}
         initialItems={seriesItems ?? []}
@@ -46,6 +48,7 @@ export default async function VideosPage({
         initialVideos={videos ?? []}
         pillars={pillars ?? []}
         canEdit={canEdit}
+        membershipEnabled={membershipEnabled}
         openNewOnMount={params.new === "1"}
       />
     </div>

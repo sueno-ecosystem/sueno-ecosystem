@@ -20,11 +20,13 @@ export function VideosTable({
   initialVideos,
   pillars,
   canEdit,
+  membershipEnabled = false,
   openNewOnMount = false,
 }: {
   initialVideos: VideoRow[];
   pillars: PillarRow[];
   canEdit: boolean;
+  membershipEnabled?: boolean;
   openNewOnMount?: boolean;
 }) {
   const router = useRouter();
@@ -135,6 +137,7 @@ export function VideosTable({
           title: newTitle.trim(),
           slug,
           pillar: newPillar,
+          access: membershipEnabled ? "members" : "free",
         })
         .select("id")
         .single();

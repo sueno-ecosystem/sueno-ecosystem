@@ -65,7 +65,8 @@ export default async function AprendePage() {
           pillars={pillars ?? []}
           series={series ?? []}
           seriesItems={seriesItems ?? []}
-          isMember={member.isMember}
+          isMember={member.membershipEnabled ? member.isMember : true}
+          membershipEnabled={member.membershipEnabled}
           mediaBaseUrl={mediaBaseUrl}
         />
       </main>

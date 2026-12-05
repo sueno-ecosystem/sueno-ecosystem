@@ -41,12 +41,14 @@ export function PodcastManager({
   pillars,
   role,
   webBaseUrl,
+  membershipEnabled = false,
 }: {
   initialShow: PodcastShowRow | null;
   initialEpisodes: PostRow[];
   pillars: PillarRow[];
   role: AdminRole;
   webBaseUrl: string;
+  membershipEnabled?: boolean;
 }) {
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
@@ -107,7 +109,7 @@ export function PodcastManager({
     const supabase = createClient();
     const { data, error } = await supabase
       .from("podcast_show")
-      .update({ draft_value: buildPayload() as unknown as Json })
+      .update({ draft_value: buildPayload() as unknown as NonNullable<Json> })
       .eq("id", 1)
       .select("has_unpublished_changes, published_at")
       .single();
@@ -185,7 +187,7 @@ export function PodcastManager({
       title: epTitle.trim(),
       slug,
       pillar: epPillar || null,
-      access: epAccess,
+      access: membershipEnabled ? epAccess : "free",
     });
     if (res.error || !res.data) {
       setErrorMsg(res.error ?? "No se pudo crear el episodio.");
@@ -458,14 +460,16 @@ export function PodcastManager({
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <select
-                value={epAccess}
-                onChange={(e) => setEpAccess(e.target.value as "free" | "members")}
-                className="min-h-[40px] rounded-md border border-border bg-bg px-3 text-xs text-fg"
-              >
-                <option value="free">Público (free)</option>
-                <option value="members">Solo miembros</option>
-              </select>
+              {membershipEnabled && (
+                <select
+                  value={epAccess}
+                  onChange={(e) => setEpAccess(e.target.value as "free" | "members")}
+                  className="min-h-[40px] rounded-md border border-border bg-bg px-3 text-xs text-fg"
+                >
+                  <option value="free">Público (free)</option>
+                  <option value="members">Solo miembros</option>
+                </select>
+              )}
               <button
                 type="submit"
                 disabled={creatingEp}
@@ -491,7 +495,7 @@ export function PodcastManager({
             </div>
           ) : (
             initialEpisodes.map((ep) => {
-              const vis = getPostSiteVisibility(ep);
+              const vis = getPostSiteVisibility(ep, membershipEnabled);
               const liveUrl = `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${ep.slug}`;
               return (
                 <div

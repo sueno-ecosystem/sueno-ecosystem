@@ -148,7 +148,7 @@ export function SitePagesManager({
         {
           key: selectedKey,
           locale,
-          draft_value: draft as unknown as Json,
+          draft_value: draft as unknown as NonNullable<Json>,
         },
         { onConflict: "key,locale" }
       )

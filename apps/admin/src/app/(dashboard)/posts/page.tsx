@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { getMembershipEnabled } from "@/lib/settings";
 import { ContentTabs } from "@/components/ContentTabs";
 import { PostsTable } from "@/components/posts/PostsTable";
 
@@ -10,10 +11,11 @@ export default async function PostsPage({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
-  const [supabase, session, params] = await Promise.all([
+  const [supabase, session, params, membershipEnabled] = await Promise.all([
     createClient(),
     getAdminSession(),
     searchParams,
+    getMembershipEnabled(),
   ]);
 
   const [{ data: posts }, { data: pillars }, { data: likeCounts }] = await Promise.all([
@@ -41,13 +43,14 @@ export default async function PostsPage({
 
   return (
     <div className="space-y-4">
-      <ContentTabs active="posts" />
+      <ContentTabs active="posts" membershipEnabled={membershipEnabled} />
       <PostsTable
         initialPosts={posts ?? []}
         likesByPostId={likesByPostId}
         pillars={pillars ?? []}
         canEdit={canEdit}
         webBaseUrl={webBaseUrl}
+        membershipEnabled={membershipEnabled}
         openNewOnMount={params.new === "1"}
       />
     </div>

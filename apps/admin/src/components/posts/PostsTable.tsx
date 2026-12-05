@@ -14,7 +14,10 @@ type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
 const TYPE_FILTERS = ["all", "article", "episode", "video"] as const;
 const STATUS_FILTERS = ["all", "draft", "scheduled", "published", "archived"] as const;
 
-export function getPostSiteVisibility(p: PostRow): {
+export function getPostSiteVisibility(
+  p: PostRow,
+  membershipEnabled = false
+): {
   visible: boolean;
   reason: string;
 } {
@@ -26,7 +29,7 @@ export function getPostSiteVisibility(p: PostRow): {
   if (p.published_at && new Date(p.published_at).getTime() > Date.now()) {
     return { visible: false, reason: "Fecha futura" };
   }
-  if (p.access === "members") {
+  if (membershipEnabled && p.access === "members") {
     return { visible: true, reason: "Sí (solo miembros)" };
   }
   return { visible: true, reason: "Sí (público)" };
@@ -38,6 +41,7 @@ export function PostsTable({
   pillars,
   canEdit,
   webBaseUrl = "https://galenerituals.com",
+  membershipEnabled = false,
   openNewOnMount = false,
 }: {
   initialPosts: PostRow[];
@@ -45,6 +49,7 @@ export function PostsTable({
   pillars: PillarRow[];
   canEdit: boolean;
   webBaseUrl?: string;
+  membershipEnabled?: boolean;
   openNewOnMount?: boolean;
 }) {
   const router = useRouter();
@@ -87,7 +92,7 @@ export function PostsTable({
       title: newTitle.trim(),
       slug,
       pillar: newPillar || null,
-      access: newAccess,
+      access: membershipEnabled ? newAccess : "free",
     });
     if (res.error || !res.data) {
       setCreateError(res.error ?? "Failed to create post.");
@@ -210,7 +215,7 @@ export function PostsTable({
         ) : (
           filtered.map((p) => {
             const thumb = publicMediaUrl(p.cover_key);
-            const vis = getPostSiteVisibility(p);
+            const vis = getPostSiteVisibility(p, membershipEnabled);
             const liveUrl = `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${p.slug}`;
             return (
               <div
@@ -300,7 +305,7 @@ export function PostsTable({
             ) : (
               filtered.map((p) => {
                 const thumb = publicMediaUrl(p.cover_key);
-                const vis = getPostSiteVisibility(p);
+                const vis = getPostSiteVisibility(p, membershipEnabled);
                 const liveUrl = `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${p.slug}`;
                 return (
                   <tr
@@ -429,17 +434,19 @@ export function PostsTable({
                     <option value="video">Video post</option>
                   </select>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Access</label>
-                  <select
-                    value={newAccess}
-                    onChange={(e) => setNewAccess(e.target.value as "free" | "members")}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  >
-                    <option value="free">Free</option>
-                    <option value="members">Members only</option>
-                  </select>
-                </div>
+                {membershipEnabled && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-fg">Access</label>
+                    <select
+                      value={newAccess}
+                      onChange={(e) => setNewAccess(e.target.value as "free" | "members")}
+                      className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+                    >
+                      <option value="free">Free</option>
+                      <option value="members">Members only</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
