@@ -20,7 +20,9 @@ export interface NavItem {
     | "sliders"
     | "history"
     | "bar-chart-3"
-    | "activity";
+    | "activity"
+    | "mic"
+    | "file-text";
   ownerOnly?: boolean;
 }
 
@@ -36,13 +38,14 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ label: "Dashboard", href: "/", icon: "layout-dashboard" }],
   },
   {
-    label: "Content",
+    label: "Contenido",
     items: [
-      { label: "Posts", href: "/posts", icon: "layers" },
-      { label: "Videos", href: "/videos", icon: "video" },
-      { label: "Comments", href: "/comments", icon: "users" },
-      { label: "Pillars", href: "/pillars", icon: "layers" },
-      { label: "Trigger tags", href: "/tags", icon: "tag" },
+      { label: "Publicaciones", href: "/posts", icon: "layers" },
+      { label: "Biblioteca", href: "/videos", icon: "video" },
+      { label: "Podcast", href: "/podcast", icon: "mic" },
+      { label: "Comentarios", href: "/comments", icon: "users" },
+      { label: "Páginas del sitio", href: "/pages", icon: "file-text" },
+      { label: "Temas", href: "/topics", icon: "tag" },
     ],
   },
   {

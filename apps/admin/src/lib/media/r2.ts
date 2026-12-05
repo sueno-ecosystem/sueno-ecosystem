@@ -308,3 +308,43 @@ export async function prepareCrossBucketVideoMove(params: {
     },
   };
 }
+
+/**
+ * Deletes a video's R2 objects in their respective buckets:
+ * - videoKey in galene-members (members) or public bucket (free)
+ * - posterKey, captionsKey, captionsEsKey in public bucket
+ */
+export async function deleteVideoMediaObjects(params: {
+  videoKey: string | null;
+  access: MediaVisibility;
+  posterKey: string | null;
+  captionsKey: string | null;
+  captionsEsKey: string | null;
+}): Promise<{ deleted: string[]; failed: string[] }> {
+  if (!isMediaConfigured()) {
+    return { deleted: [], failed: [] };
+  }
+  const client = createR2Client();
+  const publicBucket = getPublicBucket();
+  const videoBucket = bucketForVisibility(params.access);
+
+  const targets: Array<{ bucket: string; key: string }> = [];
+  if (params.videoKey) targets.push({ bucket: videoBucket, key: params.videoKey });
+  if (publicBucket) {
+    if (params.posterKey) targets.push({ bucket: publicBucket, key: params.posterKey });
+    if (params.captionsKey) targets.push({ bucket: publicBucket, key: params.captionsKey });
+    if (params.captionsEsKey) targets.push({ bucket: publicBucket, key: params.captionsEsKey });
+  }
+
+  const deleted: string[] = [];
+  const failed: string[] = [];
+  for (const t of targets) {
+    try {
+      await client.send(new DeleteObjectCommand({ Bucket: t.bucket, Key: t.key }));
+      deleted.push(`${t.bucket}/${t.key}`);
+    } catch {
+      failed.push(`${t.bucket}/${t.key}`);
+    }
+  }
+  return { deleted, failed };
+}

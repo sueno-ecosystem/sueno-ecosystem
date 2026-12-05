@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { ContentTabs } from "@/components/ContentTabs";
 import { PostsTable } from "@/components/posts/PostsTable";
 
 export const dynamic = "force-dynamic";
@@ -33,14 +34,22 @@ export default async function PostsPage({
 
   const canEdit =
     session.status === "ok" && (session.role === "owner" || session.role === "editor");
+  const webBaseUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_WEB_URL ||
+    "https://galenerituals.com";
 
   return (
-    <PostsTable
-      initialPosts={posts ?? []}
-      likesByPostId={likesByPostId}
-      pillars={pillars ?? []}
-      canEdit={canEdit}
-      openNewOnMount={params.new === "1"}
-    />
+    <div className="space-y-4">
+      <ContentTabs active="posts" />
+      <PostsTable
+        initialPosts={posts ?? []}
+        likesByPostId={likesByPostId}
+        pillars={pillars ?? []}
+        canEdit={canEdit}
+        webBaseUrl={webBaseUrl}
+        openNewOnMount={params.new === "1"}
+      />
+    </div>
   );
 }

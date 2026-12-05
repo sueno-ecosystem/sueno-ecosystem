@@ -64,6 +64,7 @@ export function VideoEditor({
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [toast, setToast] = useState<string | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [makePublicOpen, setMakePublicOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
   const [capturingFrame, setCapturingFrame] = useState(false);
@@ -242,6 +243,23 @@ export function VideoEditor({
     await saveFields({ status: nextStatus });
     setBusyAction(false);
     setArchiveOpen(false);
+  }
+
+  async function handleDeleteVideo() {
+    if (!isOwner) return;
+    setBusyAction(true);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/videos/${video.id}`, { method: "DELETE" });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Failed to delete video.");
+      router.push("/videos");
+      router.refresh();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Failed to delete video.");
+      setBusyAction(false);
+      setDeleteOpen(false);
+    }
   }
 
   async function captureFrameAsPoster() {
@@ -775,7 +793,40 @@ export function VideoEditor({
         </div>
       )}
 
-      {tab === "History" && <AuditHistoryTab tableName="videos" rowId={video.id} />}
+      {tab === "History" && (
+        <div className="space-y-4">
+          <AuditHistoryTab tableName="videos" rowId={video.id} />
+          {isOwner && (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-4">
+              <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                Zona de peligro (solo propietario)
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">
+                Elimina este video y sus archivos de R2 (video, póster y subtítulos) de forma
+                permanente.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className="mt-3 min-h-[40px] rounded-md border border-red-500/40 bg-red-500/10 px-3 text-xs font-medium text-red-600 hover:bg-red-500/20 dark:text-red-400"
+              >
+                Eliminar video y archivos R2
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title={`¿Eliminar "${video.title}"?`}
+        description="Se eliminarán el registro en base de datos y los archivos de R2 (video, póster y subtítulos). Esta acción no se puede deshacer."
+        confirmLabel="Eliminar permanentemente"
+        destructive
+        loading={busyAction}
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={() => void handleDeleteVideo()}
+      />
 
       <ConfirmDialog
         open={archiveOpen}

@@ -9,12 +9,14 @@ import {
   Boxes,
   ChevronRight,
   CreditCard,
+  FileText,
   Handshake,
   History,
   Layers,
   LayoutDashboard,
   LogOut,
   Menu,
+  Mic,
   Monitor,
   Moon,
   MousePointerClick,
@@ -56,6 +58,8 @@ const ICONS: Record<NavItem["icon"], React.ComponentType<{ className?: string }>
   history: History,
   "bar-chart-3": BarChart3,
   activity: Activity,
+  mic: Mic,
+  "file-text": FileText,
 };
 
 export function AdminShell({

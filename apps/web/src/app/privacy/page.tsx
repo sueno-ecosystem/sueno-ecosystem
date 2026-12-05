@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import type { Metadata } from "next";
 import { RingIntro } from "@/components/shared/RingIntro";
+import { getSiteContentMap } from "@/lib/site-content";
 import "@/app/member-area.css";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Privacidad · Galene",
@@ -17,7 +21,27 @@ const SECTIONS = [
   { id: "s5", num: "06", label: "Tus derechos" },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}) {
+  await connection();
+  const query = await searchParams;
+  const { map, publishedKeys, isPreview } = await getSiteContentMap(
+    ["legal.privacy", "legal.company"],
+    "es",
+    query.preview === "1"
+  );
+  const privacyDoc = map["legal.privacy"];
+  const companyDoc = map["legal.company"];
+  const isPublished = publishedKeys.has("legal.privacy");
+  const customIntro = typeof privacyDoc?.intro === "string" && privacyDoc.intro.trim() ? privacyDoc.intro.trim() : null;
+  const llcName =
+    typeof companyDoc?.llc_name === "string" && companyDoc.llc_name.trim()
+      ? companyDoc.llc_name.trim()
+      : null;
+
   return (
     <div className="ma-pg">
       {/* Night hero */}
@@ -39,17 +63,25 @@ export default function PrivacyPage() {
         <div className="mx-auto max-w-[1100px] px-[max(24px,4vw)] pt-6">
           <div className="grid items-center gap-12 md:grid-cols-[1fr_340px]">
             <div>
-              <span className="inline-block rounded-full bg-[#B8893E]/20 px-3 py-1 text-xs text-[#e9cd92]">
-                Borrador · pendiente de revisión legal
-              </span>
+              {(!isPublished || isPreview) && (
+                <span className="inline-block rounded-full bg-[#B8893E]/20 px-3 py-1 text-xs text-[#e9cd92]">
+                  {isPreview
+                    ? "Vista previa de borrador (solo admin)"
+                    : "Borrador · pendiente de revisión legal"}
+                </span>
+              )}
               <h1 className="ma-serif mt-5 text-[clamp(48px,6vw,84px)] leading-[1]">
                 Tu privacidad,
                 <br />
                 en corto.
               </h1>
               <p className="mt-4 max-w-[520px] text-[17px] text-[#C9CFD6]">
-                Lo que guardamos, lo que no, y lo que puedes hacer con tus datos.
+                {customIntro ??
+                  "Lo que guardamos, lo que no, y lo que puedes hacer con tus datos."}
               </p>
+              {llcName && (
+                <p className="mt-2 text-xs text-[#C9CFD6]/80">Operado por {llcName}</p>
+              )}
             </div>
 
             <div className="hidden md:block">

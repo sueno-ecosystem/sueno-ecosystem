@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { ContentTabs } from "@/components/ContentTabs";
 import { CommentsModerationQueue } from "@/components/comments/CommentsModerationQueue";
 
 export const dynamic = "force-dynamic";
@@ -25,13 +26,16 @@ export default async function CommentsPage() {
   const commentsEnabled = setting?.value === false ? false : true;
 
   return (
-    <CommentsModerationQueue
-      initialComments={comments ?? []}
-      initialReports={reports ?? []}
-      initialBans={bans ?? []}
-      posts={posts ?? []}
-      initialCommentsEnabled={commentsEnabled}
-      role={role}
-    />
+    <div className="space-y-4">
+      <ContentTabs active="comments" />
+      <CommentsModerationQueue
+        initialComments={comments ?? []}
+        initialReports={reports ?? []}
+        initialBans={bans ?? []}
+        posts={posts ?? []}
+        initialCommentsEnabled={commentsEnabled}
+        role={role}
+      />
+    </div>
   );
 }

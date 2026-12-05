@@ -1,6 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
+import { ContentTabs } from "@/components/ContentTabs";
 import { VideosTable } from "@/components/videos/VideosTable";
+import { SeriesManager } from "@/components/videos/SeriesManager";
+
+export const dynamic = "force-dynamic";
 
 export default async function VideosPage({
   searchParams,
@@ -13,19 +17,37 @@ export default async function VideosPage({
     searchParams,
   ]);
 
-  const [{ data: videos }, { data: pillars }] = await Promise.all([
-    supabase.from("videos").select("*").order("sort", { ascending: true }).order("updated_at", { ascending: false }),
-    supabase.from("pillars").select("*").order("sort", { ascending: true }),
-  ]);
+  const [{ data: videos }, { data: pillars }, { data: series }, { data: seriesItems }] =
+    await Promise.all([
+      supabase
+        .from("videos")
+        .select("*")
+        .order("sort", { ascending: true })
+        .order("updated_at", { ascending: false }),
+      supabase.from("pillars").select("*").order("sort", { ascending: true }),
+      supabase.from("series").select("*").order("position", { ascending: true }),
+      supabase.from("series_items").select("*").order("position", { ascending: true }),
+    ]);
 
-  const canEdit = session.status === "ok" && (session.role === "owner" || session.role === "editor");
+  const role = session.status === "ok" ? session.role : "reviewer";
+  const canEdit = role === "owner" || role === "editor";
 
   return (
-    <VideosTable
-      initialVideos={videos ?? []}
-      pillars={pillars ?? []}
-      canEdit={canEdit}
-      openNewOnMount={params.new === "1"}
-    />
+    <div className="space-y-6">
+      <ContentTabs active="videos" />
+      <SeriesManager
+        initialSeries={series ?? []}
+        initialItems={seriesItems ?? []}
+        videos={videos ?? []}
+        pillars={pillars ?? []}
+        role={role}
+      />
+      <VideosTable
+        initialVideos={videos ?? []}
+        pillars={pillars ?? []}
+        canEdit={canEdit}
+        openNewOnMount={params.new === "1"}
+      />
+    </div>
   );
 }

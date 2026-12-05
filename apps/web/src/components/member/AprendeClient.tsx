@@ -25,6 +25,24 @@ interface PillarItem {
   title_es: string | null;
 }
 
+export interface SeriesItem {
+  id: string;
+  slug: string;
+  title: string;
+  title_es: string | null;
+  description: string | null;
+  description_es: string | null;
+  cover_key: string | null;
+  pillar: string;
+  position: number;
+}
+
+export interface SeriesVideoLink {
+  series_id: string;
+  video_id: string;
+  position: number;
+}
+
 const LAST_VIDEO_KEY = "galene_last_video_id";
 
 function formatDuration(sec: number | null): string {
@@ -37,11 +55,15 @@ function formatDuration(sec: number | null): string {
 export function AprendeClient({
   videos,
   pillars,
+  series = [],
+  seriesItems = [],
   isMember,
   mediaBaseUrl,
 }: {
   videos: VideoItem[];
   pillars: PillarItem[];
+  series?: SeriesItem[];
+  seriesItems?: SeriesVideoLink[];
   isMember: boolean;
   mediaBaseUrl: string;
 }) {
@@ -78,8 +100,38 @@ export function AprendeClient({
     [videos, selectedId]
   );
 
+  const lessonMetaByVideoId = useMemo(() => {
+    const publishedVideoIds = new Set(videos.map((v) => v.id));
+    const seriesById = new Map(series.map((s) => [s.id, s]));
+    const grouped = new Map<string, SeriesVideoLink[]>();
+    for (const item of seriesItems) {
+      if (!seriesById.has(item.series_id) || !publishedVideoIds.has(item.video_id)) continue;
+      const arr = grouped.get(item.series_id) ?? [];
+      arr.push(item);
+      grouped.set(item.series_id, arr);
+    }
+    const map = new Map<string, { index: number; total: number; seriesTitle: string }>();
+    for (const [sid, list] of grouped.entries()) {
+      const sorted = [...list].sort((a, b) => a.position - b.position);
+      const s = seriesById.get(sid)!;
+      const seriesTitle = s.title_es || s.title;
+      sorted.forEach((it, idx) => {
+        map.set(it.video_id, { index: idx + 1, total: sorted.length, seriesTitle });
+      });
+    }
+    return map;
+  }, [videos, series, seriesItems]);
+
   const featuredLessonMeta = useMemo(() => {
     if (!featured) return null;
+    const fromSeries = lessonMetaByVideoId.get(featured.id);
+    if (fromSeries) {
+      return {
+        index: fromSeries.index,
+        total: fromSeries.total,
+        pillarLabel: fromSeries.seriesTitle,
+      };
+    }
     const samePillar = videos.filter((v) => v.pillar === featured.pillar);
     const pos = samePillar.findIndex((v) => v.id === featured.id);
     return {
@@ -87,7 +139,7 @@ export function AprendeClient({
       total: samePillar.length,
       pillarLabel: pillarMap.get(featured.pillar) ?? featured.pillar,
     };
-  }, [featured, videos, pillarMap]);
+  }, [featured, videos, pillarMap, lessonMetaByVideoId]);
 
   const filtered = useMemo(() => {
     const base = videos.filter((v) => {

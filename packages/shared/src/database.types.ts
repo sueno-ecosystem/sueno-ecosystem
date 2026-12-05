@@ -1579,6 +1579,168 @@ export type Database = {
           },
         ]
       }
+      podcast_show: {
+        Row: {
+          draft_value: Json
+          has_unpublished_changes: boolean
+          id: number
+          published_at: string | null
+          published_by: string | null
+          published_value: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          draft_value?: Json
+          id?: number
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          draft_value?: Json
+          id?: number
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      series: {
+        Row: {
+          cover_key: string | null
+          created_at: string
+          description: string | null
+          description_es: string | null
+          id: string
+          pillar: string
+          position: number
+          slug: string
+          status: string
+          title: string
+          title_es: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cover_key?: string | null
+          created_at?: string
+          description?: string | null
+          description_es?: string | null
+          id?: string
+          pillar: string
+          position?: number
+          slug: string
+          status?: string
+          title: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cover_key?: string | null
+          created_at?: string
+          description?: string | null
+          description_es?: string | null
+          id?: string
+          pillar?: string
+          position?: number
+          slug?: string
+          status?: string
+          title?: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_pillar_fkey"
+            columns: ["pillar"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      series_items: {
+        Row: {
+          created_at: string
+          position: number
+          series_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          position?: number
+          series_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          position?: number
+          series_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "series_items_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "series"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "series_items_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: true
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_content: {
+        Row: {
+          draft_value: Json
+          has_unpublished_changes: boolean
+          is_legal: boolean
+          key: string
+          locale: string
+          published_at: string | null
+          published_by: string | null
+          published_value: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          draft_value?: Json
+          key: string
+          locale: string
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          draft_value?: Json
+          key?: string
+          locale?: string
+          published_at?: string | null
+          published_by?: string | null
+          published_value?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       waitlist: {
         Row: {
           created_at: string
@@ -1640,6 +1802,14 @@ export type Database = {
         Returns: string
       }
       delete_my_comment: { Args: { p_comment_id: string }; Returns: boolean }
+      discard_podcast_show_draft: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      discard_site_content_draft: {
+        Args: { p_key: string; p_locale: string }
+        Returns: undefined
+      }
       get_my_claimable_presale: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1661,6 +1831,22 @@ export type Database = {
           product_name: string
           product_type: string
           user_id: string
+        }[]
+      }
+      get_podcast_show: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          published_at: string
+          value: Json
+        }[]
+      }
+      get_site_content: {
+        Args: { p_keys: string[]; p_locale?: string }
+        Returns: {
+          key: string
+          locale: string
+          published_at: string
+          value: Json
         }[]
       }
       has_unclaimed_purchase: {
@@ -1723,6 +1909,14 @@ export type Database = {
       }
       log_stripe_product_audit: {
         Args: { p_new: Json; p_old: Json; p_row_id: string }
+        Returns: undefined
+      }
+      publish_podcast_show: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      publish_site_content: {
+        Args: { p_key: string; p_locale: string }
         Returns: undefined
       }
       recompute_recommendations: {

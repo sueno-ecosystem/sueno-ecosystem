@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pin, Plus } from "lucide-react";
+import { ExternalLink, Pin, Plus } from "lucide-react";
 import type { Database } from "@galene/shared";
 import { createPostAction } from "@/app/actions/content";
 import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
@@ -14,17 +14,37 @@ type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
 const TYPE_FILTERS = ["all", "article", "episode", "video"] as const;
 const STATUS_FILTERS = ["all", "draft", "scheduled", "published", "archived"] as const;
 
+export function getPostSiteVisibility(p: PostRow): {
+  visible: boolean;
+  reason: string;
+} {
+  if (!p.slug?.trim()) return { visible: false, reason: "Falta slug" };
+  if (p.status === "draft") return { visible: false, reason: "Borrador" };
+  if (p.status === "archived") return { visible: false, reason: "Archivado" };
+  if (p.status === "scheduled") return { visible: false, reason: "Programado" };
+  if (p.status !== "published") return { visible: false, reason: "No publicado" };
+  if (p.published_at && new Date(p.published_at).getTime() > Date.now()) {
+    return { visible: false, reason: "Fecha futura" };
+  }
+  if (p.access === "members") {
+    return { visible: true, reason: "Sí (solo miembros)" };
+  }
+  return { visible: true, reason: "Sí (público)" };
+}
+
 export function PostsTable({
   initialPosts,
   likesByPostId,
   pillars,
   canEdit,
+  webBaseUrl = "https://galenerituals.com",
   openNewOnMount = false,
 }: {
   initialPosts: PostRow[];
   likesByPostId: Record<string, number>;
   pillars: PillarRow[];
   canEdit: boolean;
+  webBaseUrl?: string;
   openNewOnMount?: boolean;
 }) {
   const router = useRouter();
@@ -190,6 +210,8 @@ export function PostsTable({
         ) : (
           filtered.map((p) => {
             const thumb = publicMediaUrl(p.cover_key);
+            const vis = getPostSiteVisibility(p);
+            const liveUrl = `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${p.slug}`;
             return (
               <div
                 key={`card-${p.id}`}
@@ -216,6 +238,15 @@ export function PostsTable({
                       <StatusBadge status={p.status} />
                     </div>
                     <p className="truncate font-mono text-[11px] text-fg-muted">/{p.slug}</p>
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        vis.visible
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-fg-muted"
+                      }`}
+                    >
+                      Visible en el sitio: {vis.visible ? vis.reason : `No · ${vis.reason}`}
+                    </p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-fg-muted">
@@ -224,8 +255,19 @@ export function PostsTable({
                     {p.type === "episode" && p.episode_number ? ` #${p.episode_number}` : ""}
                   </span>
                   <span>{p.pillar ? pillarMap.get(p.pillar) ?? p.pillar : "—"}</span>
-                  <span className="capitalize">{p.access}</span>
                   <span className="font-mono">♡ {likesByPostId[p.id] ?? 0}</span>
+                  {vis.visible && (
+                    <a
+                      href={liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 text-accent hover:underline"
+                    >
+                      <span>Ver en el sitio</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
               </div>
             );
@@ -241,22 +283,25 @@ export function PostsTable({
               <th className="px-4 py-2.5 font-medium">Post</th>
               <th className="px-4 py-2.5 font-medium">Type</th>
               <th className="px-4 py-2.5 font-medium">Pillar</th>
-              <th className="px-4 py-2.5 font-medium">Access</th>
               <th className="px-4 py-2.5 font-medium">Likes</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium">Visible en el sitio</th>
               <th className="px-4 py-2.5 font-medium">Publish date</th>
+              <th className="px-4 py-2.5 text-right font-medium">Sitio</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-fg-muted">
+                <td colSpan={8} className="px-4 py-10 text-center text-sm text-fg-muted">
                   No posts match the current filters.
                 </td>
               </tr>
             ) : (
               filtered.map((p) => {
                 const thumb = publicMediaUrl(p.cover_key);
+                const vis = getPostSiteVisibility(p);
+                const liveUrl = `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${p.slug}`;
                 return (
                   <tr
                     key={p.id}
@@ -295,15 +340,43 @@ export function PostsTable({
                     <td className="px-4 py-3 text-xs text-fg-muted">
                       {p.pillar ? pillarMap.get(p.pillar) ?? p.pillar : "—"}
                     </td>
-                    <td className="px-4 py-3 text-xs capitalize text-fg-muted">{p.access}</td>
                     <td className="px-4 py-3 font-mono text-xs text-fg-muted">
                       {likesByPostId[p.id] ?? 0}
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
                     </td>
+                    <td className="px-4 py-3 text-xs">
+                      <span
+                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${
+                          vis.visible
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "border-border bg-bg-subtle text-fg-muted"
+                        }`}
+                      >
+                        {vis.visible ? vis.reason : `No · ${vis.reason}`}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-xs text-fg-muted">
                       {formatDateTime(p.published_at)}
+                    </td>
+                    <td
+                      className="px-4 py-3 text-right text-xs"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {vis.visible ? (
+                        <a
+                          href={liveUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-fg-muted hover:text-fg"
+                        >
+                          <span>Ver en el sitio</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="text-fg-muted">—</span>
+                      )}
                     </td>
                   </tr>
                 );

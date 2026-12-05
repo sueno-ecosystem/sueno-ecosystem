@@ -6,6 +6,8 @@ export type MediaKind =
   | "product"
   | "store_product_image"
   | "post_cover"
+  | "series_cover"
+  | "podcast_cover"
   | "bundle"
   | "partner";
 
@@ -91,6 +93,10 @@ export function buildMediaKey(kind: MediaKind, entityId: string, contentType: st
       return `products/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
     case "post_cover":
       return `posts/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
+    case "series_cover":
+      return `series/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
+    case "podcast_cover":
+      return `podcast/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
     case "bundle":
       return `bundles/${entityId}.${extForImage(contentType)}`;
     case "partner":
