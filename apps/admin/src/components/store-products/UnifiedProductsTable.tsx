@@ -431,7 +431,7 @@ export function UnifiedProductsTable({
                     : "border-border bg-bg-subtle text-fg-muted hover:text-fg"
                 }`}
               >
-                {f === "all" ? "All types" : f === "galene" ? "Galene" : "Partner"}
+                {f === "all" ? "Todos" : f === "galene" ? "Galene Atelier" : "La Selección"}
               </button>
             ))}
           </div>
@@ -442,13 +442,19 @@ export function UnifiedProductsTable({
                 key={s}
                 type="button"
                 onClick={() => setStatusFilter(s)}
-                className={`h-8 rounded-md border px-2.5 text-xs capitalize transition-colors ${
+                className={`h-8 rounded-md border px-2.5 text-xs transition-colors ${
                   statusFilter === s
                     ? "border-accent bg-accent/10 font-medium text-fg"
                     : "border-border bg-bg-subtle text-fg-muted hover:text-fg"
                 }`}
               >
-                {s === "active" ? "Active / Published" : s}
+                {s === "all"
+                  ? "Todos"
+                  : s === "active"
+                    ? "Activos"
+                    : s === "draft"
+                      ? "Borradores"
+                      : "Archivados"}
               </button>
             ))}
           </div>
@@ -457,24 +463,25 @@ export function UnifiedProductsTable({
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name or slug…"
+          placeholder="Buscar producto…"
           className="h-8 w-56 rounded-md border border-border bg-bg px-2.5 text-xs text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
         />
       </div>
 
-      {/* Mobile Cards (< 768px) */}
-      <div className="space-y-2.5 md:hidden">
-        {filtered.length === 0 ? (
-          <div className="rounded-lg border border-border bg-bg px-4 py-10 text-center text-sm text-fg-muted">
-            No products match the current filters.
-          </div>
-        ) : (
-          filtered.map((item) => {
+      {/* Visual Galene Square Product Grid */}
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-bg px-4 py-12 text-center text-sm text-fg-muted">
+          No hay productos que coincidan con estos filtros.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((item) => {
             const thumb = publicMediaUrl(item.thumbKey);
             const href =
               item.kind === "galene"
                 ? `/products/${item.id}`
                 : `/partner-products/${item.id}`;
+            const previewHref = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${item.slug}`;
             const priceText =
               item.kind === "galene"
                 ? formatGalenePriceSummary(item.product.activePrices)
@@ -486,218 +493,137 @@ export function UnifiedProductsTable({
                 ? item.product.variantSummary && item.product.variantSummary.activeCount > 0
                   ? item.product.type === "physical"
                     ? item.product.variantSummary.trackedCount === 0
-                      ? `${item.product.variantSummary.activeCount} var · Unlimited`
-                      : `${item.product.variantSummary.activeCount} var · ${item.product.variantSummary.totalStock} in stock`
+                      ? `${item.product.variantSummary.activeCount} opciones`
+                      : `${item.product.variantSummary.activeCount} opciones · ${item.product.variantSummary.totalStock} en stock`
                     : item.product.type === "access"
-                      ? `Access · ${item.product.access_months ?? "—"} mo`
-                      : "Subscription"
+                      ? `Acceso · ${item.product.access_months ?? "—"} meses`
+                      : "Suscripción"
                   : item.product.type === "physical"
                     ? item.product.stock === null
-                      ? "Physical · Unlimited"
-                      : `Physical · ${item.product.stock} in stock`
+                      ? "Producto físico"
+                      : `${item.product.stock} en stock`
                     : item.product.type === "access"
-                      ? `Access · ${item.product.access_months ?? "—"} mo`
-                      : "Subscription"
+                      ? `Acceso · ${item.product.access_months ?? "—"} meses`
+                      : "Suscripción"
                 : item.partnerName;
 
             return (
               <div
-                key={`card-${item.kind}-${item.id}`}
+                key={`${item.kind}-${item.id}`}
                 onClick={() => router.push(href)}
-                className="cursor-pointer rounded-lg border border-border bg-bg p-3.5 active:bg-bg-subtle"
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#E6D9C2] bg-[#FBF8F3] text-[#1F2340] shadow-xs transition hover:-translate-y-0.5 hover:border-[#B8893E] hover:shadow-md"
               >
-                <div className="flex items-start gap-3">
+                {/* Square Photo */}
+                <div className="relative aspect-square w-full overflow-hidden bg-[#F3EBDD]">
                   {thumb ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={thumb}
                       alt={item.name}
-                      className="h-12 w-12 shrink-0 rounded-md border border-border object-cover"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="h-12 w-12 shrink-0 rounded-md border border-border bg-bg-muted" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="truncate font-medium text-fg">{item.name}</p>
-                      <StatusBadge status={item.status} />
+                    <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
+                      <Package className="h-8 w-8 text-[#B8893E]/50" />
+                      <p className="mt-2 font-serif text-lg text-[#1F2340]/70">{item.name}</p>
                     </div>
-                    <p className="truncate font-mono text-[11px] text-fg-muted">/{item.slug}</p>
+                  )}
+
+                  {/* Top badges */}
+                  <div className="absolute left-3 right-3 top-3 flex items-start justify-between gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs ${
+                        item.kind === "galene"
+                          ? "bg-[#161A31]/85 text-[#E9CD92]"
+                          : "bg-white/90 text-[#1F2340]"
+                      }`}
+                    >
+                      {item.kind === "galene" ? "Galene Atelier" : "La Selección"}
+                    </span>
+                    <StatusBadge status={item.status} />
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs">
-                  <span className="rounded border border-border bg-bg-subtle px-2 py-0.5 text-[11px] font-medium text-fg">
-                    {item.kind === "galene" ? "Galene" : "Partner"}
-                  </span>
-                  <span className="font-mono text-fg">{priceText}</span>
-                  <span className="text-fg-muted">{detailText}</span>
-                  {item.kind === "galene" && renderStockBadges(item.product)}
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
 
-      {/* Desktop Table (>= 768px) */}
-      <div className="hidden overflow-x-auto rounded-lg border border-border bg-bg md:block">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-border bg-bg-subtle text-xs text-fg-muted">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">Product</th>
-              <th className="px-4 py-2.5 font-medium">Source</th>
-              <th className="px-4 py-2.5 font-medium">Price</th>
-              <th className="px-4 py-2.5 font-medium">Details</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 text-right font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-fg-muted">
-                  No products match the current filters.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((item) => {
-                const thumb = publicMediaUrl(item.thumbKey);
-                const href =
-                  item.kind === "galene"
-                    ? `/products/${item.id}`
-                    : `/partner-products/${item.id}`;
-                const previewHref = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${item.slug}`;
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="space-y-1">
+                    <p className="line-clamp-2 font-serif text-xl leading-snug text-[#1F2340]">
+                      {item.name}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6B7E]">
+                      <span className="font-mono font-semibold text-[#1F2340]">{priceText}</span>
+                      <span>·</span>
+                      <span>{detailText}</span>
+                    </div>
+                    {item.kind === "galene" && (
+                      <div className="pt-1">{renderStockBadges(item.product)}</div>
+                    )}
+                  </div>
 
-                return (
-                  <tr
-                    key={`${item.kind}-${item.id}`}
-                    onClick={() => router.push(href)}
-                    className="cursor-pointer hover:bg-bg-subtle"
+                  <div
+                    className="flex items-center justify-between gap-2 border-t border-[#E6D9C2]/80 pt-3"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        {thumb ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={thumb}
-                            alt={item.name}
-                            className="h-9 w-9 shrink-0 rounded border border-border object-cover"
-                          />
-                        ) : (
-                          <div className="h-9 w-9 shrink-0 rounded border border-border bg-bg-muted" />
-                        )}
-                        <div>
-                          <p className="font-medium text-fg">{item.name}</p>
-                          <p className="font-mono text-[11px] text-fg-muted">/{item.slug}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {item.kind === "galene" ? (
-                        <span className="inline-flex items-center rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-fg">
-                          Galene
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center rounded border border-border bg-bg-subtle px-2 py-0.5 text-[11px] font-medium text-fg-muted">
-                          Partner
-                        </span>
+                    <span className="text-[11px] font-medium text-[#6B5430] group-hover:underline">
+                      Editar producto →
+                    </span>
+                    <div className="inline-flex items-center gap-1">
+                      {item.kind === "galene" && canReorderGalene && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={item.galeneIndex === 0}
+                            onClick={() => void moveGalene(item.galeneIndex, -1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-[#E6D9C2] bg-white text-[#5A6B7E] hover:text-[#1F2340] disabled:opacity-30"
+                            title="Subir orden"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={item.galeneIndex === storeProducts.length - 1}
+                            onClick={() => void moveGalene(item.galeneIndex, 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded border border-[#E6D9C2] bg-white text-[#5A6B7E] hover:text-[#1F2340] disabled:opacity-30"
+                            title="Bajar orden"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       )}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-fg">
-                      {item.kind === "galene"
-                        ? formatGalenePriceSummary(item.product.activePrices)
-                        : item.product.price_cents !== null
-                          ? formatMinorCurrency(item.product.price_cents, item.product.currency)
-                          : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-fg-muted">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span>
-                          {item.kind === "galene"
-                            ? item.product.variantSummary &&
-                              item.product.variantSummary.activeCount > 0
-                              ? item.product.type === "physical"
-                                ? item.product.variantSummary.trackedCount === 0
-                                  ? `${item.product.variantSummary.activeCount} var · Unlimited`
-                                  : `${item.product.variantSummary.activeCount} var · ${item.product.variantSummary.totalStock} in stock`
-                                : item.product.type === "access"
-                                  ? `Access · ${item.product.access_months ?? "—"} mo`
-                                  : "Subscription"
-                              : item.product.type === "physical"
-                                ? item.product.stock === null
-                                  ? "Physical · Unlimited"
-                                  : `Physical · ${item.product.stock} in stock`
-                                : item.product.type === "access"
-                                  ? `Access · ${item.product.access_months ?? "—"} mo`
-                                  : "Subscription"
-                            : item.partnerName}
-                        </span>
-                        {item.kind === "galene" && renderStockBadges(item.product)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td
-                      className="px-4 py-3 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="inline-flex items-center gap-1">
-                        {item.kind === "galene" && canReorderGalene && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={item.galeneIndex === 0}
-                              onClick={() => void moveGalene(item.galeneIndex, -1)}
-                              className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
-                              title="Move up"
-                            >
-                              <ArrowUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={item.galeneIndex === storeProducts.length - 1}
-                              onClick={() => void moveGalene(item.galeneIndex, 1)}
-                              className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-30"
-                              title="Move down"
-                            >
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </button>
-                          </>
-                        )}
+                      {item.normalizedStatus === "active" && (
                         <a
                           href={previewHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border border-border p-1 text-fg-muted hover:text-fg"
-                          title={`Preview ${previewHref}`}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-[#E6D9C2] bg-white text-[#5A6B7E] hover:text-[#1F2340]"
+                          title="Ver en la tienda"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
-                        {item.kind === "galene" && canEdit && (
-                          <button
-                            type="button"
-                            disabled={busyId === item.id || !storeConfigured}
-                            onClick={() => void toggleArchiveGalene(item.product)}
-                            className="rounded border border-border p-1 text-fg-muted hover:text-fg disabled:opacity-40"
-                            title={item.status === "archived" ? "Unarchive to draft" : "Archive"}
-                          >
-                            {item.status === "archived" ? (
-                              <ArchiveRestore className="h-3.5 w-3.5" />
-                            ) : (
-                              <Archive className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                      )}
+                      {item.kind === "galene" && canEdit && (
+                        <button
+                          type="button"
+                          disabled={busyId === item.id || !storeConfigured}
+                          onClick={() => void toggleArchiveGalene(item.product)}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-[#E6D9C2] bg-white text-[#5A6B7E] hover:text-[#1F2340] disabled:opacity-40"
+                          title={item.status === "archived" ? "Restaurar a borrador" : "Archivar"}
+                        >
+                          {item.status === "archived" ? (
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {canEdit && (
         <div className="admin-mobile-bar">
@@ -707,7 +633,7 @@ export function UnifiedProductsTable({
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
-            <span>New product</span>
+            <span>Nuevo producto</span>
           </button>
         </div>
       )}

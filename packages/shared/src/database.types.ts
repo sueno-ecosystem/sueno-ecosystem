@@ -1036,11 +1036,15 @@ export type Database = {
       store_orders: {
         Row: {
           amount: number
+          carrier: string | null
           created_at: string
           currency: string
+          delivered_at: string | null
           disputed_at: string | null
           email: string
+          fulfillment_status: string
           id: string
+          internal_notes: string | null
           livemode: boolean
           needs_manual_review: boolean
           ph_distinct_id: string | null
@@ -1049,10 +1053,12 @@ export type Database = {
           quantity: number
           refunded_at: string | null
           review_reason: string | null
+          shipped_at: string | null
           shipping: Json | null
           status: string
           stripe_checkout_session_id: string
           stripe_payment_intent_id: string | null
+          tracking_number: string | null
           updated_at: string
           user_id: string | null
           variant_id: string | null
@@ -1062,11 +1068,15 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          carrier?: string | null
           created_at?: string
           currency: string
+          delivered_at?: string | null
           disputed_at?: string | null
           email: string
+          fulfillment_status?: string
           id?: string
+          internal_notes?: string | null
           livemode?: boolean
           needs_manual_review?: boolean
           ph_distinct_id?: string | null
@@ -1075,10 +1085,12 @@ export type Database = {
           quantity?: number
           refunded_at?: string | null
           review_reason?: string | null
+          shipped_at?: string | null
           shipping?: Json | null
           status: string
           stripe_checkout_session_id: string
           stripe_payment_intent_id?: string | null
+          tracking_number?: string | null
           updated_at?: string
           user_id?: string | null
           variant_id?: string | null
@@ -1087,11 +1099,15 @@ export type Database = {
         }
         Update: {
           amount?: number
+          carrier?: string | null
           created_at?: string
           currency?: string
+          delivered_at?: string | null
           disputed_at?: string | null
           email?: string
+          fulfillment_status?: string
           id?: string
+          internal_notes?: string | null
           livemode?: boolean
           needs_manual_review?: boolean
           ph_distinct_id?: string | null
@@ -1100,10 +1116,12 @@ export type Database = {
           quantity?: number
           refunded_at?: string | null
           review_reason?: string | null
+          shipped_at?: string | null
           shipping?: Json | null
           status?: string
           stripe_checkout_session_id?: string
           stripe_payment_intent_id?: string | null
+          tracking_number?: string | null
           updated_at?: string
           user_id?: string | null
           variant_id?: string | null
@@ -1404,14 +1422,18 @@ export type Database = {
       store_products: {
         Row: {
           access_months: number | null
+          care_instructions: string | null
+          characteristics: Json
           created_at: string
           description: string | null
           id: string
           livemode: boolean
+          measurements: string | null
           name: string
           requires_shipping: boolean
           seo_description: string | null
           seo_title: string | null
+          shipping_returns_policy: string | null
           slug: string
           sort: number
           status: string
@@ -1421,18 +1443,23 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           weight_grams: number | null
+          why_we_made_it: string | null
         }
         ComputedFields: never
         Insert: {
           access_months?: number | null
+          care_instructions?: string | null
+          characteristics?: Json
           created_at?: string
           description?: string | null
           id?: string
           livemode?: boolean
+          measurements?: string | null
           name: string
           requires_shipping?: boolean
           seo_description?: string | null
           seo_title?: string | null
+          shipping_returns_policy?: string | null
           slug: string
           sort?: number
           status?: string
@@ -1442,17 +1469,22 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           weight_grams?: number | null
+          why_we_made_it?: string | null
         }
         Update: {
           access_months?: number | null
+          care_instructions?: string | null
+          characteristics?: Json
           created_at?: string
           description?: string | null
           id?: string
           livemode?: boolean
+          measurements?: string | null
           name?: string
           requires_shipping?: boolean
           seo_description?: string | null
           seo_title?: string | null
+          shipping_returns_policy?: string | null
           slug?: string
           sort?: number
           status?: string
@@ -1462,6 +1494,7 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           weight_grams?: number | null
+          why_we_made_it?: string | null
         }
         Relationships: []
       }
@@ -1863,7 +1896,10 @@ export type Database = {
       is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
-      is_membership_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_membership_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       list_post_comments: {
         Args: { p_before?: string; p_limit?: number; p_post_id: string }
         Returns: {

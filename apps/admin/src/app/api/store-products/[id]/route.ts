@@ -9,6 +9,13 @@ import {
   requireStoreAdmin,
 } from "@/lib/store-products-api";
 
+const CharacteristicItemSchema = z
+  .object({
+    label: z.string().trim().min(1).max(120),
+    value: z.string().trim().min(1).max(400),
+  })
+  .strict();
+
 const UpdateStoreProductSchema = z
   .object({
     slug: SlugSchema.optional(),
@@ -17,6 +24,11 @@ const UpdateStoreProductSchema = z
     status: z.enum(["draft", "active", "archived"]).optional(),
     seo_title: z.string().trim().max(160).nullable().optional(),
     seo_description: z.string().trim().max(320).nullable().optional(),
+    measurements: z.string().trim().max(2000).nullable().optional(),
+    characteristics: z.array(CharacteristicItemSchema).max(30).optional(),
+    shipping_returns_policy: z.string().trim().max(4000).nullable().optional(),
+    care_instructions: z.string().trim().max(4000).nullable().optional(),
+    why_we_made_it: z.string().trim().max(2000).nullable().optional(),
     access_months: z.number().int().min(1).max(120).nullable().optional(),
     requires_shipping: z.boolean().optional(),
     stock: z.number().int().min(0).max(1_000_000).nullable().optional(),
@@ -142,6 +154,15 @@ export async function PATCH(
       ...(patch.status !== undefined ? { status: patch.status } : {}),
       ...(patch.seo_title !== undefined ? { seo_title: patch.seo_title } : {}),
       ...(patch.seo_description !== undefined ? { seo_description: patch.seo_description } : {}),
+      ...(patch.measurements !== undefined ? { measurements: patch.measurements } : {}),
+      ...(patch.characteristics !== undefined ? { characteristics: patch.characteristics } : {}),
+      ...(patch.shipping_returns_policy !== undefined
+        ? { shipping_returns_policy: patch.shipping_returns_policy }
+        : {}),
+      ...(patch.care_instructions !== undefined
+        ? { care_instructions: patch.care_instructions }
+        : {}),
+      ...(patch.why_we_made_it !== undefined ? { why_we_made_it: patch.why_we_made_it } : {}),
       ...(patch.access_months !== undefined
         ? { access_months: existing.type === "access" ? patch.access_months : null }
         : {}),

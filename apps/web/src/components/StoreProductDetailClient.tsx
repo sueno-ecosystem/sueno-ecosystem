@@ -370,28 +370,63 @@ export function StoreProductDetailClient({
         </div>
 
         <div className="mt-8 border-t border-[#E6E0D6]">
+          {Array.isArray(product.characteristics) && product.characteristics.length > 0 && (
+            <details open className="border-b border-[#E6E0D6] py-4">
+              <summary className="cursor-pointer font-medium text-[#1F2340]">
+                Características
+              </summary>
+              <dl className="mt-3 space-y-2 text-sm">
+                {(product.characteristics as Array<{ label?: string; value?: string }>)
+                  .filter((c) => c && typeof c.label === "string" && typeof c.value === "string")
+                  .map((c, idx) => (
+                    <div
+                      key={idx}
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D6]/60 pb-1.5 last:border-b-0 last:pb-0"
+                    >
+                      <dt className="font-medium text-[#1F2340]">{c.label}</dt>
+                      <dd className="text-[#5A6B7E]">{c.value}</dd>
+                    </div>
+                  ))}
+              </dl>
+            </details>
+          )}
+
+          {product.measurements && (
+            <details open className="border-b border-[#E6E0D6] py-4">
+              <summary className="cursor-pointer font-medium text-[#1F2340]">
+                Medidas y dimensiones
+              </summary>
+              <p className="ma-meta mt-2.5 whitespace-pre-line">{product.measurements}</p>
+            </details>
+          )}
+
           <details open className="border-b border-[#E6E0D6] py-4">
             <summary className="cursor-pointer font-medium text-[#1F2340]">
               Envío y devoluciones
             </summary>
-            <p className="ma-meta mt-2.5">
-              [tiempos de envío y política de devoluciones por confirmar]
+            <p className="ma-meta mt-2.5 whitespace-pre-line">
+              {product.shipping_returns_policy?.trim() ||
+                "Envíos a Colombia y Estados Unidos. Si necesitas cambio o devolución, escríbenos dentro de los 15 días posteriores a la entrega."}
             </p>
           </details>
+
           <details className="border-b border-[#E6E0D6] py-4">
             <summary className="cursor-pointer font-medium text-[#1F2340]">
               Cuidado
             </summary>
-            <p className="ma-meta mt-2.5">
-              Consulta las indicaciones incluidas en el empaque de tu pieza.
+            <p className="ma-meta mt-2.5 whitespace-pre-line">
+              {product.care_instructions?.trim() ||
+                "Consulta las indicaciones incluidas en el empaque de tu pieza."}
             </p>
           </details>
+
           <details className="border-b border-[#E6E0D6] py-4">
             <summary className="cursor-pointer font-medium text-[#1F2340]">
               Por qué lo hicimos
             </summary>
-            <p className="ma-meta mt-2.5">
-              Diseñado para acompañar tus noches con calma, sin promesas exageradas.
+            <p className="ma-meta mt-2.5 whitespace-pre-line">
+              {product.why_we_made_it?.trim() ||
+                "Diseñado para acompañar tus noches con calma, sin promesas exageradas."}
             </p>
           </details>
         </div>
