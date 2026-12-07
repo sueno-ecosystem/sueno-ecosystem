@@ -361,27 +361,13 @@ export function UnifiedProductsTable({
         </div>
 
         {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCreateMode("partner");
-                setCreateError(null);
-                setNewOpen(true);
-              }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg hover:border-accent"
-            >
-              <Link2 className="h-3.5 w-3.5 text-accent" />
-              <span>Agregar aliado</span>
-            </button>
-            <Link
-              href="/products/new"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Nuevo producto</span>
-            </Link>
-          </div>
+          <Link
+            href="/products/new"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Nuevo producto</span>
+          </Link>
         )}
       </div>
 
