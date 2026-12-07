@@ -20,6 +20,7 @@ import {
   buildDeliveredTemplate,
   buildMailtoHref,
   buildShippedTemplate,
+  type EmailTemplatesMap,
 } from "@/lib/mailto";
 
 export type OrderItem = {
@@ -94,11 +95,13 @@ function formatShippingAddress(shipping: Json | null): {
 export function OrdersDashboardClient({
   initialOrders,
   productNameById,
+  emailTemplates,
   canEdit,
   isOwner,
 }: {
   initialOrders: OrderItem[];
   productNameById: Record<string, string>;
+  emailTemplates?: EmailTemplatesMap;
   canEdit: boolean;
   isOwner: boolean;
 }) {
@@ -248,14 +251,22 @@ export function OrdersDashboardClient({
             Haz clic en cualquier pedido para ver la dirección, agregar guía y marcar el envío.
           </p>
         </div>
-        {isOwner && (
+        <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/revenue/presales"
+            href="/settings/templates"
             className="inline-flex min-h-[38px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
           >
-            Ver preventas y reembolsos
+            Editar plantillas de correo
           </Link>
-        )}
+          {isOwner && (
+            <Link
+              href="/revenue/presales"
+              className="inline-flex min-h-[38px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
+            >
+              Ver preventas y reembolsos
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* KPI Summary Cards */}
@@ -447,16 +458,22 @@ export function OrdersDashboardClient({
             ? selectedOrder.variant_title
             : null;
         const addr = formatShippingAddress(selectedOrder.shipping);
-        const shippedTpl = buildShippedTemplate({
-          productName: prodName,
-          variantTitle: variant,
-          carrier: carrier || selectedOrder.carrier,
-          trackingNumber: tracking || selectedOrder.tracking_number,
-        });
-        const deliveredTpl = buildDeliveredTemplate({
-          productName: prodName,
-          variantTitle: variant,
-        });
+        const shippedTpl = buildShippedTemplate(
+          {
+            productName: prodName,
+            variantTitle: variant,
+            carrier: carrier || selectedOrder.carrier,
+            trackingNumber: tracking || selectedOrder.tracking_number,
+          },
+          emailTemplates?.shipped
+        );
+        const deliveredTpl = buildDeliveredTemplate(
+          {
+            productName: prodName,
+            variantTitle: variant,
+          },
+          emailTemplates?.delivered
+        );
         const activeEmailTpl =
           selectedOrder.fulfillment_status === "delivered" ? deliveredTpl : shippedTpl;
         const emailHref = buildMailtoHref({

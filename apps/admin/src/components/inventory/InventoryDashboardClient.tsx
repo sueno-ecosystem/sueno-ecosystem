@@ -14,7 +14,7 @@ import {
   Plus,
 } from "lucide-react";
 import { publicMediaUrl } from "@/lib/format";
-import { buildMailtoHref, buildRestockTemplate } from "@/lib/mailto";
+import { buildMailtoHref, buildRestockTemplate, type EmailTemplate } from "@/lib/mailto";
 
 export type InventoryRow = {
   id: string;
@@ -36,10 +36,12 @@ type InventoryFilter = "all" | "low" | "out" | "waitlist";
 
 export function InventoryDashboardClient({
   initialRows,
+  restockTemplate,
   canEdit,
   webBaseUrl,
 }: {
   initialRows: InventoryRow[];
+  restockTemplate?: EmailTemplate;
   canEdit: boolean;
   webBaseUrl: string;
 }) {
@@ -184,12 +186,20 @@ export function InventoryDashboardClient({
             disponibles.
           </p>
         </div>
-        <Link
-          href="/products"
-          className="inline-flex min-h-[38px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
-        >
-          Ver catálogo de productos
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/settings/templates"
+            className="inline-flex min-h-[38px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
+          >
+            Editar plantillas
+          </Link>
+          <Link
+            href="/products"
+            className="inline-flex min-h-[38px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
+          >
+            Ver catálogo de productos
+          </Link>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -301,11 +311,14 @@ export function InventoryDashboardClient({
             const isOut = r.trackInventory && r.stock <= 0;
             const isLow = r.trackInventory && r.stock > 0 && r.stock <= r.lowStockThreshold;
             const productUrl = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${r.productSlug}`;
-            const restockTpl = buildRestockTemplate({
-              productName: r.productName,
-              variantTitle: cleanVariant,
-              productUrl,
-            });
+            const restockTpl = buildRestockTemplate(
+              {
+                productName: r.productName,
+                variantTitle: cleanVariant,
+                productUrl,
+              },
+              restockTemplate
+            );
             const restockHref = buildMailtoHref({
               bcc: r.waitlistEmails,
               subject: restockTpl.subject,

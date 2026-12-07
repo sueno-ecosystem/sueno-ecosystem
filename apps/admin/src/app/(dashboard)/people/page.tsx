@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getEmailTemplates } from "@/lib/settings";
 import { PeopleDashboardClient } from "@/components/people/PeopleDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,11 @@ export default async function PeoplePage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const [supabase, params] = await Promise.all([createClient(), searchParams]);
+  const [supabase, params, emailTemplates] = await Promise.all([
+    createClient(),
+    searchParams,
+    getEmailTemplates(),
+  ]);
   const initialTab = params.tab === "cuentas" ? "cuentas" : "espera";
 
   const [{ data: waitlist }, { data: profiles }] = await Promise.all([
@@ -28,6 +33,7 @@ export default async function PeoplePage({
     <PeopleDashboardClient
       waitlist={waitlist ?? []}
       accounts={profiles ?? []}
+      waitlistTemplate={emailTemplates.waitlist}
       initialTab={initialTab}
     />
   );

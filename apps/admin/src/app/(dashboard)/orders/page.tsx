@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { getAdminStripeLivemode } from "@/lib/stripe";
+import { getEmailTemplates } from "@/lib/settings";
 import {
   OrdersDashboardClient,
   type OrderItem,
@@ -9,7 +10,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
-  const [supabase, session] = await Promise.all([createClient(), getAdminSession()]);
+  const [supabase, session, emailTemplates] = await Promise.all([
+    createClient(),
+    getAdminSession(),
+    getEmailTemplates(),
+  ]);
   const livemode = getAdminStripeLivemode();
   const isOwner = session.status === "ok" && session.role === "owner";
   const canEdit =
@@ -36,6 +41,7 @@ export default async function OrdersPage() {
     <OrdersDashboardClient
       initialOrders={(orders ?? []) as OrderItem[]}
       productNameById={productNameById}
+      emailTemplates={emailTemplates}
       canEdit={canEdit}
       isOwner={isOwner}
     />

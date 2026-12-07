@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Check, Copy, Download, Mail, Users } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
-import { buildMailtoHref } from "@/lib/mailto";
+import { buildMailtoHref, DEFAULT_EMAIL_TEMPLATES, type EmailTemplate } from "@/lib/mailto";
 
 export type WaitlistPerson = {
   id: string;
@@ -29,10 +30,12 @@ function escapeCsvCell(raw: string): string {
 export function PeopleDashboardClient({
   waitlist,
   accounts,
+  waitlistTemplate,
   initialTab,
 }: {
   waitlist: WaitlistPerson[];
   accounts: AccountPerson[];
+  waitlistTemplate?: EmailTemplate;
   initialTab: "espera" | "cuentas";
 }) {
   const [tab, setTab] = useState<"espera" | "cuentas">(initialTab);
@@ -121,17 +124,11 @@ export function PeopleDashboardClient({
     URL.revokeObjectURL(url);
   }
 
+  const activeWaitlistTpl = waitlistTemplate ?? DEFAULT_EMAIL_TEMPLATES.waitlist;
   const waitlistMailtoHref = buildMailtoHref({
     bcc: filteredWaitlist.slice(0, 50).map((w) => w.email),
-    subject: "Novedades de Galene · Diario de las 4am",
-    body: [
-      "Hola,",
-      "",
-      "Gracias por sumarte a la lista de espera de Galene. Queremos contarte que…",
-      "",
-      "Con calma,",
-      "Equipo Galene",
-    ].join("\n"),
+    subject: activeWaitlistTpl.subject,
+    body: activeWaitlistTpl.body,
   });
 
   async function copyWaitlistEmails() {
@@ -182,6 +179,12 @@ export function PeopleDashboardClient({
               </a>
             </>
           )}
+          <Link
+            href="/settings/templates"
+            className="inline-flex min-h-[36px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
+          >
+            Editar plantillas
+          </Link>
           <button
             type="button"
             onClick={exportCsv}

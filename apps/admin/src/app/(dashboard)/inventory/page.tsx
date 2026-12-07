@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { getAdminStripeLivemode } from "@/lib/stripe";
+import { getEmailTemplates } from "@/lib/settings";
 import {
   InventoryDashboardClient,
   type InventoryRow,
@@ -9,7 +10,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function InventoryPage() {
-  const [supabase, session] = await Promise.all([createClient(), getAdminSession()]);
+  const [supabase, session, emailTemplates] = await Promise.all([
+    createClient(),
+    getAdminSession(),
+    getEmailTemplates(),
+  ]);
   const livemode = getAdminStripeLivemode();
   const canEdit =
     session.status === "ok" && (session.role === "owner" || session.role === "editor");
@@ -90,6 +95,7 @@ export default async function InventoryPage() {
   return (
     <InventoryDashboardClient
       initialRows={rows}
+      restockTemplate={emailTemplates.restock}
       canEdit={canEdit}
       webBaseUrl={webBaseUrl}
     />
