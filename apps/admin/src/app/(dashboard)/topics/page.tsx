@@ -14,10 +14,18 @@ export default async function TopicsPage() {
   ]);
   const role = session.status === "ok" ? session.role : "reviewer";
 
-  const [{ data: pillars }, { data: tags }] = await Promise.all([
+  const [{ data: pillars }, { data: tags }, { data: postPillars }] = await Promise.all([
     supabase.from("pillars").select("*").order("sort", { ascending: true }),
     supabase.from("trigger_tags").select("*").order("sort", { ascending: true }),
+    supabase.from("posts").select("pillar"),
   ]);
+
+  const postCountByPillar: Record<string, number> = {};
+  for (const row of postPillars ?? []) {
+    if (row.pillar) {
+      postCountByPillar[row.pillar] = (postCountByPillar[row.pillar] ?? 0) + 1;
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -25,6 +33,7 @@ export default async function TopicsPage() {
       <TopicsManager
         initialPillars={pillars ?? []}
         initialTags={tags ?? []}
+        postCountByPillar={postCountByPillar}
         role={role}
       />
     </div>
