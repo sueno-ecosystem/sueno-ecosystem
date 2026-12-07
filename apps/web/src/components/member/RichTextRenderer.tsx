@@ -29,7 +29,7 @@ function renderLeafBlock(raw: unknown, key: string | number) {
 
   if (block.type === "paragraph" && typeof block.text === "string" && block.text.trim()) {
     return (
-      <p key={key} className="whitespace-pre-line">
+      <p key={key} className="whitespace-pre-line break-words [overflow-wrap:anywhere]">
         {block.text}
       </p>
     );
@@ -38,13 +38,13 @@ function renderLeafBlock(raw: unknown, key: string | number) {
   if (block.type === "heading" && typeof block.text === "string" && block.text.trim()) {
     if (block.level === 3) {
       return (
-        <h3 key={key} className="ma-serif pt-3 text-[24px] leading-[1.2] text-[#1F2340]">
+        <h3 key={key} className="ma-serif break-words pt-3 text-[24px] leading-[1.2] text-[#1F2340]">
           {block.text}
         </h3>
       );
     }
     return (
-      <h2 key={key} className="ma-serif pt-4 text-[30px] leading-[1.2] text-[#1F2340]">
+      <h2 key={key} className="ma-serif break-words pt-4 text-[30px] leading-[1.2] text-[#1F2340]">
         {block.text}
       </h2>
     );
@@ -54,7 +54,7 @@ function renderLeafBlock(raw: unknown, key: string | number) {
     return (
       <blockquote
         key={key}
-        className="rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-6 py-4 text-[16px] italic text-[#5A6B7E]"
+        className="break-words [overflow-wrap:anywhere] rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-6 py-4 text-[16px] italic text-[#5A6B7E]"
       >
         {block.text}
       </blockquote>
@@ -142,7 +142,7 @@ export function RichTextRenderer({ body }: { body: unknown }) {
               className={`grid items-start gap-6 ${columnsGridClass(block.layout, cols.length)}`}
             >
               {cols.map((col, ci) => (
-                <div key={ci} className="space-y-4">
+                <div key={ci} className="min-w-0 space-y-4">
                   {Array.isArray(col)
                     ? col.map((leaf, li) => renderLeafBlock(leaf, `${idx}-${ci}-${li}`))
                     : null}

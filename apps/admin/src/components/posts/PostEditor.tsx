@@ -2,18 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
   Circle,
   Clock,
+  Columns2,
   ExternalLink,
   Eye,
   Film,
+  ImageIcon,
+  Monitor,
+  Pencil,
+  Plus,
   Save,
+  Search,
   Send,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { Database } from "@galene/shared";
@@ -31,15 +39,20 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { VideoUploadField } from "@/components/videos/VideoUploadField";
 import {
+  COLUMN_PRESETS,
+  countImagesStatus,
+  createEmptyLeaf,
+  ensureBlocksAltText,
+  extractFirstParagraphText,
+  LEAF_BUTTONS,
   parseBlocks,
   RichTextBlocksEditor,
-  type ColumnLayout,
+  type ColumnsRichTextBlock,
   type LeafRichTextBlock,
   type RichTextBlock,
 } from "@/components/posts/RichTextBlocksEditor";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { AdvancedSection } from "@/components/AdvancedSection";
-import { AdminPreviewModal } from "@/components/AdminPreviewModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
@@ -55,93 +68,6 @@ type VideoOption = {
 };
 type SeriesOption = { id: string; title: string; title_es?: string | null };
 
-function previewColumnsClass(layout: ColumnLayout): string {
-  switch (layout) {
-    case "60-40":
-      return "@md:grid-cols-[3fr_2fr]";
-    case "40-60":
-      return "@md:grid-cols-[2fr_3fr]";
-    case "3-col":
-      return "@md:grid-cols-3";
-    case "50-50":
-    default:
-      return "@md:grid-cols-2";
-  }
-}
-
-function renderPreviewLeaf(block: LeafRichTextBlock, key: string | number) {
-  if (block.type === "heading") {
-    if (block.level === 3) {
-      return (
-        <h3 key={key} className="pt-2 font-serif text-xl leading-snug text-[#1F2340]">
-          {block.text}
-        </h3>
-      );
-    }
-    return (
-      <h2 key={key} className="pt-2 font-serif text-2xl leading-snug text-[#1F2340]">
-        {block.text}
-      </h2>
-    );
-  }
-  if (block.type === "quote") {
-    return (
-      <blockquote
-        key={key}
-        className="border-l-2 border-[#B8893E] pl-4 font-serif text-lg italic text-[#1F2340]"
-      >
-        {block.text}
-      </blockquote>
-    );
-  }
-  if (block.type === "list") {
-    const items = block.items.map((x) => x.trim()).filter(Boolean);
-    if (items.length === 0) return null;
-    return (
-      <ul key={key} className="list-disc space-y-1 pl-5">
-        {items.map((it, j) => (
-          <li key={j}>{it}</li>
-        ))}
-      </ul>
-    );
-  }
-  if (block.type === "link") {
-    return (
-      <p key={key}>
-        <span className="underline decoration-[#B8893E] underline-offset-4">
-          {block.label}
-        </span>
-      </p>
-    );
-  }
-  if (block.type === "image") {
-    const src = publicMediaUrl(block.key);
-    if (!src) return null;
-    return (
-      <figure key={key} className="space-y-1.5">
-        <div className="overflow-hidden rounded-xl border border-[#E6E0D6]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={block.alt || block.caption || ""}
-            className="w-full object-cover"
-          />
-        </div>
-        {block.caption && (
-          <figcaption className="text-xs leading-relaxed text-[#5A6B7E]">
-            {block.caption}
-          </figcaption>
-        )}
-      </figure>
-    );
-  }
-  return (
-    <p key={key} className="whitespace-pre-line">
-      {block.text}
-    </p>
-  );
-}
-
 function toDatetimeLocal(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -156,6 +82,47 @@ function defaultScheduleLocal(): string {
   const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
   d.setMinutes(0, 0, 0);
   return toDatetimeLocal(d.toISOString());
+}
+
+function CanvasTextarea({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  maxLength,
+  autoFocus,
+  className,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  maxLength?: number;
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      autoFocus={autoFocus}
+      disabled={disabled}
+      maxLength={maxLength}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className={`resize-none overflow-hidden bg-transparent focus:outline-none ${className ?? ""}`}
+    />
+  );
 }
 
 export function PostEditor({
@@ -191,10 +158,16 @@ export function PostEditor({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Spanish-first primary fields (fallback to title/excerpt/body for legacy rows)
+  // Live builder UI state
+  const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
+  const [cleanPreview, setCleanPreview] = useState(false);
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [coverUploadOpen, setCoverUploadOpen] = useState(false);
+  const [customSeoOpen, setCustomSeoOpen] = useState(false);
+
+  // Spanish-first primary fields
   const [type, setType] = useState<"article" | "episode" | "video">(
     (initialPost?.type as "article" | "episode" | "video") ?? defaultType
   );
@@ -250,7 +223,7 @@ export function PostEditor({
   const [appleUrl, setAppleUrl] = useState(initialPost?.apple_podcasts_url ?? "");
   const [spotifyUrl, setSpotifyUrl] = useState(initialPost?.spotify_url ?? "");
 
-  // Advanced fields (slug, SEO, optional English version)
+  // SEO & Advanced fields (auto-filled by default!)
   const [slug, setSlug] = useState(initialPost?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialPost?.slug));
   const [seoTitle, setSeoTitle] = useState(initialPost?.seo_title ?? "");
@@ -280,6 +253,32 @@ export function PostEditor({
   const coverUrl = publicMediaUrl(coverKey);
   const effectiveSlug = (slugTouched ? slug : slugify(titleEs)).trim() || "publicacion";
 
+  // Auto-computed SEO values (so she never has to type SEO twice!)
+  const firstParagraph = extractFirstParagraphText(bodyEs);
+  const autoSeoTitle = (seoTitle.trim() || titleEs.trim() || "Nueva publicación").slice(0, 160);
+  const autoSeoDescription = (
+    seoDescription.trim() ||
+    excerptEs.trim() ||
+    firstParagraph ||
+    "Diario de las 4am · Galene"
+  ).slice(0, 320);
+  const imgStatus = countImagesStatus(bodyEs);
+  const pillarLabel =
+    pillars.find((pl) => pl.slug === pillar)?.title_es ||
+    pillars.find((pl) => pl.slug === pillar)?.title ||
+    "";
+
+  function addLeafBlock(blockType: LeafRichTextBlock["type"]) {
+    setCleanPreview(false);
+    setBodyEs((prev) => [...prev, createEmptyLeaf(blockType)]);
+  }
+
+  function addColumnsBlock(preset: ColumnsRichTextBlock) {
+    setCleanPreview(false);
+    setBodyEs((prev) => [...prev, preset]);
+    setColumnsMenuOpen(false);
+  }
+
   function buildPayload(
     targetStatus: "draft" | "scheduled" | "published" | "archived",
     publishedAtIso: string | null
@@ -289,7 +288,18 @@ export function PostEditor({
     const cleanTitleEn = showEnglish && titleEn.trim() ? titleEn.trim() : cleanTitleEs;
     const cleanExcerptEn =
       showEnglish && excerptEn.trim() ? excerptEn.trim() : cleanExcerptEs;
-    const cleanBodyEn = showEnglish && bodyEn.length > 0 ? bodyEn : bodyEs;
+
+    // Guarantee every uploaded image has meaningful alt text before saving
+    const finalizedBodyEs = ensureBlocksAltText(bodyEs, cleanTitleEs);
+    const finalizedBodyEn =
+      showEnglish && bodyEn.length > 0
+        ? ensureBlocksAltText(bodyEn, cleanTitleEn)
+        : finalizedBodyEs;
+
+    const computedSeoTitle = (seoTitle.trim() || cleanTitleEs).slice(0, 160) || null;
+    const computedSeoDescription =
+      (seoDescription.trim() || cleanExcerptEs || extractFirstParagraphText(finalizedBodyEs))
+        .slice(0, 320) || null;
 
     const epNum = episodeNumber.trim() ? parseInt(episodeNumber.trim(), 10) : null;
 
@@ -300,16 +310,16 @@ export function PostEditor({
       title_es: cleanTitleEs,
       excerpt: cleanExcerptEn,
       excerpt_es: cleanExcerptEs,
-      body: cleanBodyEn,
-      body_es: bodyEs,
+      body: finalizedBodyEn,
+      body_es: finalizedBodyEs,
       cover_key: coverKey,
       pillar: pillar || null,
       access: membershipEnabled ? access : "free",
       pinned_this_week: pinnedThisWeek,
       status: targetStatus,
       published_at: publishedAtIso,
-      seo_title: seoTitle.trim() || null,
-      seo_description: seoDescription.trim() || null,
+      seo_title: computedSeoTitle,
+      seo_description: computedSeoDescription,
       video_id: type === "video" || type === "episode" ? videoId || null : null,
       episode_number:
         type === "episode" && epNum && Number.isFinite(epNum) && epNum > 0 ? epNum : null,
@@ -336,7 +346,9 @@ export function PostEditor({
     setVideoId(res.data.id);
   }
 
-  async function syncAttachedVideo(targetStatus: "draft" | "scheduled" | "published" | "archived") {
+  async function syncAttachedVideo(
+    targetStatus: "draft" | "scheduled" | "published" | "archived"
+  ) {
     if (!videoId || (type !== "video" && type !== "episode")) return;
     const cleanTitle = titleEs.trim() || "Video";
     const cleanSummary = excerptEs.trim() || null;
@@ -409,6 +421,7 @@ export function PostEditor({
         return;
       }
       setPost(res.data);
+      setBodyEs(payload.body_es);
       setSlug(res.data.slug);
       setSlugTouched(true);
       await syncAttachedVideo(targetStatus);
@@ -426,6 +439,7 @@ export function PostEditor({
       return;
     }
     setPost(res.data);
+    setBodyEs(payload.body_es);
     setSlug(res.data.slug);
     await syncAttachedVideo(targetStatus);
     setScheduleOpen(false);
@@ -479,8 +493,8 @@ export function PostEditor({
   const liveUrl = post ? `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${post.slug}` : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-24 md:pb-10">
-      {/* Top bar */}
+    <div className="mx-auto max-w-5xl space-y-4 pb-24 md:pb-12">
+      {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
@@ -510,18 +524,9 @@ export function PostEditor({
           )}
         </div>
 
-        {/* Desktop primary actions: Vista previa · Guardar borrador · Clock (Programar) · Publicar ahora */}
+        {/* Desktop primary save / schedule / publish actions */}
         {canEdit && (
           <div className="hidden items-center gap-2 md:flex">
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg hover:bg-bg-subtle"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Vista previa</span>
-            </button>
-
             <button
               type="button"
               disabled={saving}
@@ -562,7 +567,7 @@ export function PostEditor({
         )}
       </div>
 
-      {/* Inline Schedule Popover (triggered by Clock button) */}
+      {/* Inline Schedule Popover */}
       {scheduleOpen && canEdit && (
         <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-accent/40 bg-accent/5 p-4">
           <div className="space-y-1">
@@ -618,7 +623,6 @@ export function PostEditor({
         </div>
       )}
 
-      {/* Medical review card — ONLY when topic is Medicamentos */}
       {needsMedical && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs">
           <div className="flex items-center gap-2">
@@ -647,13 +651,12 @@ export function PostEditor({
         </div>
       )}
 
-      {/* Main 1-screen composer */}
-      <div className="space-y-5 rounded-xl border border-border bg-bg p-5 sm:p-6">
-        {/* Type pill selector + Topic */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-fg">Tipo</label>
-            <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-bg-subtle p-1">
+      {/* STICKY TOP WEBSITE-BUILDER TOOLBAR */}
+      <div className="sticky top-0 z-20 space-y-2 rounded-xl border border-border bg-bg/95 p-3 shadow-sm backdrop-blur-sm">
+        {/* Row 1: Post Type + Viewport + Clean Preview */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-border bg-bg-subtle p-0.5">
               {(
                 [
                   ["article", "Artículo"],
@@ -666,9 +669,9 @@ export function PostEditor({
                   type="button"
                   disabled={!canEdit}
                   onClick={() => setType(val)}
-                  className={`min-h-[36px] rounded-md text-xs font-medium transition ${
+                  className={`min-h-[30px] rounded-md px-2.5 text-xs font-medium transition ${
                     type === val
-                      ? "bg-bg text-fg shadow-sm"
+                      ? "bg-bg text-fg shadow-xs"
                       : "text-fg-muted hover:text-fg"
                   }`}
                 >
@@ -678,280 +681,604 @@ export function PostEditor({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-fg">Tema</label>
-            <select
-              value={pillar}
-              onChange={(e) => setPillar(e.target.value)}
-              disabled={!canEdit}
-              className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-[46px] md:text-sm"
+          <div className="flex items-center gap-2">
+            {/* Desktop / Mobile live canvas toggle */}
+            <div className="hidden items-center gap-0.5 rounded-lg border border-border bg-bg-subtle p-0.5 sm:flex">
+              <button
+                type="button"
+                onClick={() => setViewport("mobile")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${
+                  viewport === "mobile"
+                    ? "bg-bg font-medium text-fg shadow-xs"
+                    : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>Móvil</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("desktop")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${
+                  viewport === "desktop"
+                    ? "bg-bg font-medium text-fg shadow-xs"
+                    : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                <span>Escritorio</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCleanPreview((v) => !v)}
+              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition ${
+                cleanPreview
+                  ? "border-accent bg-accent/15 text-fg"
+                  : "border-border bg-bg text-fg-muted hover:text-fg"
+              }`}
             >
-              <option value="">Sin tema</option>
-              {pillars.map((pl) => (
-                <option key={pl.slug} value={pl.slug}>
-                  {pl.title_es || pl.title}
-                </option>
-              ))}
-            </select>
+              {cleanPreview ? (
+                <>
+                  <Pencil className="h-3.5 w-3.5 text-accent" />
+                  <span>Seguir editando</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Vista limpia</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Title */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-fg">Título</label>
-          <input
-            autoFocus={!post}
-            value={titleEs}
-            onChange={(e) => setTitleEs(e.target.value)}
-            disabled={!canEdit}
-            maxLength={200}
-            placeholder="Por qué te despiertas a las 4am"
-            className="h-12 w-full rounded-md border border-border bg-bg px-3.5 text-base font-medium text-fg placeholder:text-fg-muted"
-          />
-        </div>
-
-        {/* Excerpt */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-fg">
-            Resumen corto <span className="font-normal text-fg-muted">(opcional)</span>
-          </label>
-          <textarea
-            rows={2}
-            maxLength={600}
-            value={excerptEs}
-            onChange={(e) => setExcerptEs(e.target.value)}
-            disabled={!canEdit}
-            placeholder="Una o dos líneas para invitar a leer en la comunidad."
-            className="w-full rounded-md border border-border bg-bg px-3.5 py-2 text-base text-fg placeholder:text-fg-muted md:text-sm"
-          />
-        </div>
-
-        {/* Cover image */}
-        <div className="space-y-2">
-          <MediaUploadField
-            kind="post_cover"
-            entityId={uploadEntityId}
-            accept="image/*"
-            label="Portada (opcional)"
-            hint="JPG, PNG, WebP, HEIC… · máx. 20 MB"
-            currentKey={coverKey}
-            disabled={!canEdit}
-            onUploaded={async (res) => {
-              setCoverKey(res.key);
-              if (post) {
-                await updatePostAction(post.id, { cover_key: res.key });
-                setToast("Portada actualizada.");
-              }
-            }}
-          />
-          {coverUrl && (
-            <div className="flex flex-wrap items-end gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={coverUrl}
-                alt={titleEs || "Portada"}
-                className="h-40 rounded-lg border border-border object-cover"
-              />
-              {canEdit && (
+        {/* Row 2: TOP Block Palette (always at the top!) */}
+        {canEdit && !cleanPreview && (
+          <div className="space-y-2 border-t border-border/70 pt-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-fg-muted">Agregar:</span>
+              {LEAF_BUTTONS.map(({ type: bt, label }) => (
                 <button
+                  key={bt}
                   type="button"
-                  onClick={async () => {
-                    setCoverKey(null);
-                    if (post) {
-                      await updatePostAction(post.id, { cover_key: null });
-                      setToast("Portada eliminada.");
-                    }
-                  }}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-border px-2.5 text-xs text-fg-muted hover:text-red-500"
+                  onClick={() => addLeafBlock(bt)}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border bg-bg-subtle/60 px-2.5 py-1 text-xs text-fg hover:border-accent hover:bg-bg"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Quitar portada</span>
+                  <Plus className="h-3 w-3 text-accent" />
+                  <span>{label}</span>
                 </button>
-              )}
-            </div>
-          )}
-        </div>
+              ))}
 
-        {/* Unified Video Uploader (directly inside the composer for Video or Episode) */}
-        {(type === "video" || type === "episode") && (
-          <div className="space-y-4 rounded-lg border border-border bg-bg-subtle/50 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Film className="h-4 w-4 text-accent" />
-                <p className="text-xs font-semibold text-fg">
-                  {type === "video" ? "Video (MP4)" : "Video del episodio (opcional)"}
-                </p>
-              </div>
-              {videos.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPickExistingVideo((v) => !v)}
-                  className="text-[11px] font-medium text-accent hover:underline"
-                >
-                  {pickExistingVideo ? "Subir un video nuevo" : "O elegir un video ya subido"}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setColumnsMenuOpen((v) => !v)}
+                aria-expanded={columnsMenuOpen}
+                className={`inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  columnsMenuOpen
+                    ? "border-accent bg-accent/15 text-fg"
+                    : "border-accent/40 bg-accent/5 text-fg hover:border-accent"
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5 text-accent" />
+                <span>+ Columnas</span>
+              </button>
             </div>
 
-            {pickExistingVideo ? (
-              <div className="space-y-1.5">
-                <select
-                  value={videoId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setVideoId(nextId);
-                    const found = videos.find((v) => v.id === nextId);
-                    setInlineVideoKey(found?.video_key ?? null);
-                    setInlinePosterKey(found?.poster_key ?? null);
-                    setInlineDuration(found?.duration_seconds ?? null);
-                  }}
-                  disabled={!canEdit}
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-                >
-                  <option value="">Seleccionar video existente…</option>
-                  {videos.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.title_es || v.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : !videoId ? (
-              <div className="space-y-2">
-                <p className="text-xs text-fg-muted">
-                  Sube el archivo MP4 aquí mismo. Se guardará automáticamente en la biblioteca y en
-                  esta publicación al mismo tiempo.
-                </p>
-                {canEdit && (
+            {columnsMenuOpen && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/5 p-2">
+                <span className="mr-1 text-[11px] font-medium text-fg-muted">
+                  Diseño en columnas:
+                </span>
+                {COLUMN_PRESETS.map((preset) => (
                   <button
+                    key={preset.id}
                     type="button"
-                    disabled={preparingVideo}
-                    onClick={() => void prepareInlineVideoUpload()}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-50"
+                    onClick={() => addColumnsBlock(preset.build())}
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-fg hover:border-accent"
                   >
-                    <Film className="h-3.5 w-3.5" />
-                    <span>{preparingVideo ? "Preparando…" : "Subir video (MP4)"}</span>
+                    <Plus className="h-3 w-3 text-accent" />
+                    <span>{preset.label}</span>
                   </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* LIVE GALENE PAGE CANVAS (WYSIWYG Website Builder) */}
+      <div className="flex justify-center">
+        <div
+          className={`@container w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FBF8F3] text-[#1F2340] shadow-lg transition-all ${
+            viewport === "mobile" ? "max-w-[390px]" : "max-w-[920px]"
+          }`}
+        >
+          {/* Mini Galene site header */}
+          <div className="flex items-center justify-between border-b border-[#E6E0D6] bg-[#FBF8F3] px-5 py-3">
+            <span className="text-[11px] font-semibold tracking-[0.26em] text-[#1F2340]">
+              GALENE
+            </span>
+            <span className="text-[11px] text-[#5A6B7E]">
+              {cleanPreview ? "Vista limpia · " : "Editando en vivo · "}
+              {viewport === "mobile" ? "Móvil" : "Escritorio"}
+            </span>
+          </div>
+
+          <article className="mx-auto max-w-[680px] space-y-5 px-5 py-7 sm:px-8 sm:py-9">
+            {/* Topic + Type + Episode Number Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {cleanPreview ? (
+                <>
+                  {pillarLabel && (
+                    <span className="rounded-full bg-[#EFE7D9] px-3 py-1 text-[11px] font-medium text-[#6B5430]">
+                      {pillarLabel}
+                    </span>
+                  )}
+                  <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
+                    {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <select
+                    aria-label="Tema"
+                    value={pillar}
+                    onChange={(e) => setPillar(e.target.value)}
+                    disabled={!canEdit}
+                    className="rounded-full bg-[#EFE7D9] px-3 py-1 text-[12px] font-medium text-[#6B5430] focus:outline-none focus:ring-2 focus:ring-[#B8893E]"
+                  >
+                    <option value="">Sin tema</option>
+                    {pillars.map((pl) => (
+                      <option key={pl.slug} value={pl.slug}>
+                        {pl.title_es || pl.title}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
+                    {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
+                  </span>
+                  {type === "episode" && (
+                    <label className="inline-flex items-center gap-1 rounded-full border border-[#E6E0D6] bg-white px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
+                      <span>Ep. #</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={episodeNumber}
+                        onChange={(e) => setEpisodeNumber(e.target.value)}
+                        disabled={!canEdit}
+                        placeholder="12"
+                        className="w-10 bg-transparent font-medium text-[#1F2340] focus:outline-none"
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Live Serif Title */}
+            {cleanPreview ? (
+              <h1 className="break-words font-serif text-3xl leading-[1.08] text-[#1F2340] @md:text-4xl">
+                {type === "episode" && episodeNumber
+                  ? `Ep. ${episodeNumber} · ${titleEs || "Sin título"}`
+                  : titleEs || "Sin título"}
+              </h1>
+            ) : (
+              <CanvasTextarea
+                autoFocus={!post}
+                disabled={!canEdit}
+                maxLength={200}
+                value={titleEs}
+                onChange={setTitleEs}
+                placeholder="Escribe el título de tu publicación…"
+                className="w-full break-words font-serif text-3xl leading-[1.08] text-[#1F2340] placeholder:text-[#B8B2A6] @md:text-4xl"
+              />
+            )}
+
+            {/* Live Subtitle / Excerpt */}
+            {cleanPreview ? (
+              excerptEs.trim() ? (
+                <p className="break-words text-[15px] leading-relaxed text-[#5A6B7E]">
+                  {excerptEs}
+                </p>
+              ) : null
+            ) : (
+              <CanvasTextarea
+                disabled={!canEdit}
+                maxLength={600}
+                value={excerptEs}
+                onChange={setExcerptEs}
+                placeholder="Resumen corto (opcional — también se usa automáticamente para Google)…"
+                className="w-full break-words text-[15px] leading-relaxed text-[#5A6B7E] placeholder:text-[#A3AAB5]"
+              />
+            )}
+
+            {/* Hero Cover Image Slot */}
+            {coverUrl ? (
+              <div className="space-y-2">
+                <div className="relative overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#F3EBDD]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverUrl}
+                    alt={titleEs || "Portada"}
+                    className="max-h-[380px] w-full object-cover"
+                  />
+                  {canEdit && !cleanPreview && (
+                    <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setCoverUploadOpen((v) => !v)}
+                        className="rounded-md border border-[#E6E0D6] bg-[#FBF8F3]/95 px-2.5 py-1 text-[11px] font-medium text-[#1F2340] shadow-sm backdrop-blur-xs hover:border-[#B8893E]"
+                      >
+                        Cambiar portada
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setCoverKey(null);
+                          setCoverUploadOpen(false);
+                          if (post) {
+                            await updatePostAction(post.id, { cover_key: null });
+                            setToast("Portada eliminada.");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E6E0D6] bg-[#FBF8F3]/95 px-2.5 py-1 text-[11px] text-[#5A6B7E] shadow-sm backdrop-blur-xs hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Quitar</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {coverUploadOpen && canEdit && !cleanPreview && (
+                  <div className="rounded-xl border border-[#E6E0D6] bg-white p-3">
+                    <MediaUploadField
+                      kind="post_cover"
+                      entityId={uploadEntityId}
+                      accept="image/*"
+                      label="Reemplazar portada"
+                      hint="JPG, PNG, WebP, HEIC… · máx. 20 MB"
+                      currentKey={coverKey}
+                      disabled={!canEdit}
+                      onUploaded={async (res) => {
+                        setCoverKey(res.key);
+                        setCoverUploadOpen(false);
+                        if (post) {
+                          await updatePostAction(post.id, { cover_key: res.key });
+                          setToast("Portada actualizada.");
+                        }
+                      }}
+                    />
+                  </div>
                 )}
               </div>
-            ) : (
-              <VideoUploadField
-                videoId={videoId}
-                access={membershipEnabled ? access : "free"}
-                currentKey={inlineVideoKey}
-                disabled={!canEdit}
-                onUploaded={async ({ key, durationSeconds }) => {
-                  setInlineVideoKey(key);
-                  setInlineDuration(durationSeconds);
-                  await syncInlineVideoAction({
-                    videoId,
-                    video_key: key,
-                    duration_seconds: durationSeconds,
-                  });
-                  setToast("Video subido y listo.");
-                }}
-                onPosterCaptured={async (posterKey) => {
-                  setInlinePosterKey(posterKey);
-                  await syncInlineVideoAction({ videoId, poster_key: posterKey });
-                  setToast("Portada del video capturada automáticamente.");
-                }}
-              />
-            )}
-
-            {videoId && seriesList.length > 0 && (
-              <div className="space-y-1 border-t border-border pt-3">
-                <label className="block text-xs font-medium text-fg">
-                  Serie en Aprende <span className="font-normal text-fg-muted">(opcional)</span>
-                </label>
-                <select
-                  value={seriesId}
-                  onChange={(e) => setSeriesId(e.target.value)}
-                  disabled={!canEdit}
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+            ) : !cleanPreview && canEdit ? (
+              coverUploadOpen ? (
+                <div className="space-y-2 rounded-2xl border border-dashed border-[#D8CBB8] bg-white/80 p-4">
+                  <MediaUploadField
+                    kind="post_cover"
+                    entityId={uploadEntityId}
+                    accept="image/*"
+                    label="Imagen de portada (opcional)"
+                    hint="JPG, PNG, WebP, HEIC… · máx. 20 MB"
+                    currentKey={coverKey}
+                    disabled={!canEdit}
+                    onUploaded={async (res) => {
+                      setCoverKey(res.key);
+                      setCoverUploadOpen(false);
+                      if (post) {
+                        await updatePostAction(post.id, { cover_key: res.key });
+                        setToast("Portada actualizada.");
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCoverUploadOpen(false)}
+                    className="text-[11px] text-[#5A6B7E] hover:text-[#1F2340]"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCoverUploadOpen(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D8CBB8] bg-[#F3EBDD]/40 py-4 text-xs font-medium text-[#6B5430] transition hover:border-[#B8893E] hover:bg-[#F3EBDD]/70"
                 >
-                  <option value="">Sin serie (video suelto)</option>
-                  {seriesList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title_es || s.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <ImageIcon className="h-4 w-4 text-[#B8893E]" />
+                  <span>+ Agregar imagen de portada arriba (opcional)</span>
+                </button>
+              )
+            ) : null}
+
+            {/* Live Video / Episode Player Frame */}
+            {(type === "video" || type === "episode") &&
+              (cleanPreview ? (
+                inlineVideoKey ? (
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#E6E0D6] bg-[#161A31] px-5 py-4 text-xs text-[#F6F1E9]">
+                    <Film className="h-4 w-4 text-[#C59B43]" />
+                    <span>Video listo para reproducirse en el sitio</span>
+                  </div>
+                ) : null
+              ) : (
+                <div className="space-y-3 rounded-2xl border border-[#2B3050]/20 bg-[#161A31] p-4 text-[#F6F1E9]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Film className="h-4 w-4 text-[#C59B43]" />
+                      <p className="text-xs font-semibold">
+                        {type === "video" ? "Video de la publicación" : "Video del episodio (opcional)"}
+                      </p>
+                    </div>
+                    {videos.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPickExistingVideo((v) => !v)}
+                        className="text-[11px] font-medium text-[#C59B43] hover:underline"
+                      >
+                        {pickExistingVideo
+                          ? "Subir un video nuevo"
+                          : "O elegir un video ya subido"}
+                      </button>
+                    )}
+                  </div>
+
+                  {pickExistingVideo ? (
+                    <select
+                      value={videoId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setVideoId(nextId);
+                        const found = videos.find((v) => v.id === nextId);
+                        setInlineVideoKey(found?.video_key ?? null);
+                        setInlinePosterKey(found?.poster_key ?? null);
+                        setInlineDuration(found?.duration_seconds ?? null);
+                      }}
+                      disabled={!canEdit}
+                      className="h-10 w-full rounded-md border border-white/15 bg-white/10 px-3 text-sm text-[#F6F1E9]"
+                    >
+                      <option value="" className="text-[#1F2340]">
+                        Seleccionar video existente…
+                      </option>
+                      {videos.map((v) => (
+                        <option key={v.id} value={v.id} className="text-[#1F2340]">
+                          {v.title_es || v.title}
+                        </option>
+                      ))}
+                    </select>
+                  ) : !videoId ? (
+                    <div className="space-y-2">
+                      <p className="text-xs text-[#C7CDD8]">
+                        Sube el video aquí mismo (MP4, MOV, WebM…). Se guarda automáticamente en
+                        tu biblioteca y en esta publicación.
+                      </p>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          disabled={preparingVideo}
+                          onClick={() => void prepareInlineVideoUpload()}
+                          className="inline-flex min-h-[38px] items-center gap-2 rounded-md bg-[#C59B43] px-4 text-xs font-semibold text-[#161A31] hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Film className="h-3.5 w-3.5" />
+                          <span>{preparingVideo ? "Preparando…" : "Subir video"}</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-[#FBF8F3] p-3 text-[#1F2340]">
+                      <VideoUploadField
+                        videoId={videoId}
+                        access={membershipEnabled ? access : "free"}
+                        currentKey={inlineVideoKey}
+                        disabled={!canEdit}
+                        onUploaded={async ({ key, durationSeconds }) => {
+                          setInlineVideoKey(key);
+                          setInlineDuration(durationSeconds);
+                          await syncInlineVideoAction({
+                            videoId,
+                            video_key: key,
+                            duration_seconds: durationSeconds,
+                          });
+                          setToast("Video subido y listo.");
+                        }}
+                        onPosterCaptured={async (posterKey) => {
+                          setInlinePosterKey(posterKey);
+                          await syncInlineVideoAction({ videoId, poster_key: posterKey });
+                          setToast("Portada del video capturada automáticamente.");
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {videoId && seriesList.length > 0 && (
+                    <div className="space-y-1 border-t border-white/10 pt-2.5">
+                      <label className="block text-[11px] text-[#C7CDD8]">
+                        Serie en Aprende (opcional)
+                      </label>
+                      <select
+                        value={seriesId}
+                        onChange={(e) => setSeriesId(e.target.value)}
+                        disabled={!canEdit}
+                        className="h-9 w-full rounded-md border border-white/15 bg-white/10 px-3 text-xs text-[#F6F1E9]"
+                      >
+                        <option value="" className="text-[#1F2340]">
+                          Sin serie (video suelto)
+                        </option>
+                        {seriesList.map((s) => (
+                          <option key={s.id} value={s.id} className="text-[#1F2340]">
+                            {s.title_es || s.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+            {/* Episode Platform Links */}
+            {type === "episode" &&
+              (cleanPreview ? (
+                youtubeUrl || appleUrl || spotifyUrl ? (
+                  <div className="flex flex-wrap gap-2">
+                    {youtubeUrl && (
+                      <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                        Ver en YouTube
+                      </span>
+                    )}
+                    {appleUrl && (
+                      <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                        Apple Podcasts
+                      </span>
+                    )}
+                    {spotifyUrl && (
+                      <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                        Spotify
+                      </span>
+                    )}
+                  </div>
+                ) : null
+              ) : (
+                <div className="grid gap-2 rounded-xl border border-[#E6E0D6] bg-white/75 p-3 @md:grid-cols-3">
+                  <input
+                    type="url"
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    disabled={!canEdit}
+                    placeholder="Enlace YouTube"
+                    className="h-9 rounded-md border border-[#E6E0D6] bg-white px-2.5 text-xs text-[#1F2340]"
+                  />
+                  <input
+                    type="url"
+                    value={appleUrl}
+                    onChange={(e) => setAppleUrl(e.target.value)}
+                    disabled={!canEdit}
+                    placeholder="Enlace Apple Podcasts"
+                    className="h-9 rounded-md border border-[#E6E0D6] bg-white px-2.5 text-xs text-[#1F2340]"
+                  />
+                  <input
+                    type="url"
+                    value={spotifyUrl}
+                    onChange={(e) => setSpotifyUrl(e.target.value)}
+                    disabled={!canEdit}
+                    placeholder="Enlace Spotify"
+                    className="h-9 rounded-md border border-[#E6E0D6] bg-white px-2.5 text-xs text-[#1F2340]"
+                  />
+                </div>
+              ))}
+
+            {/* LIVE BLOCKS & COLUMNS CANVAS */}
+            <div className="pt-1">
+              <RichTextBlocksEditor
+                blocks={bodyEs}
+                uploadEntityId={uploadEntityId}
+                disabled={!canEdit}
+                canvasMode
+                cleanPreview={cleanPreview}
+                hideToolbar
+                defaultAltFallback={titleEs}
+                onChange={setBodyEs}
+              />
+            </div>
+
+            {/* Galene editorial footer note */}
+            <div className="mt-8 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-5 py-4 text-xs leading-relaxed text-[#5A6B7E]">
+              Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
+              sientes muy cansada de día, vale la pena hablarlo con tu médica.
+            </div>
+          </article>
+        </div>
+      </div>
+
+      {/* AUTOMATIC SEO & VISIBILITY CARD (Zero busywork — auto-filled!) */}
+      <div className="mx-auto max-w-[920px] space-y-4 rounded-xl border border-border bg-bg p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Search className="h-4 w-4 text-accent" />
+            <p className="text-xs font-semibold text-fg">Google, SEO y accesibilidad</p>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <Sparkles className="h-3 w-3" />
+              <span>Se llena automáticamente</span>
+            </span>
+            {imgStatus.total > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <Check className="h-3 w-3" />
+                <span>
+                  {imgStatus.total === 1
+                    ? "1 imagen con Alt listo"
+                    : `${imgStatus.total} imágenes con Alt listo`}
+                </span>
+              </span>
             )}
           </div>
-        )}
 
-        {/* Conditional: Episode fields (ONLY for type = episode) */}
-        {type === "episode" && (
-          <div className="space-y-3 rounded-lg border border-border bg-bg-subtle/50 p-4">
-            <p className="text-xs font-semibold text-fg">Datos del episodio</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Nº de episodio</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={episodeNumber}
-                  onChange={(e) => setEpisodeNumber(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="12"
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">YouTube</label>
-                <input
-                  type="url"
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="https://youtube.com/..."
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Apple Podcasts</label>
-                <input
-                  type="url"
-                  value={appleUrl}
-                  onChange={(e) => setAppleUrl(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="https://podcasts.apple.com/..."
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Spotify</label>
-                <input
-                  type="url"
-                  value={spotifyUrl}
-                  onChange={(e) => setSpotifyUrl(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="https://open.spotify.com/..."
-                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-                />
-              </div>
+          <button
+            type="button"
+            onClick={() => setCustomSeoOpen((v) => !v)}
+            className="text-xs font-medium text-accent hover:underline"
+          >
+            {customSeoOpen ? "Ocultar ajustes SEO" : "Personalizar SEO (opcional)"}
+          </button>
+        </div>
+
+        {/* Live Google Search Snippet Preview */}
+        <div className="rounded-lg border border-border bg-bg-subtle/40 p-3.5 space-y-0.5">
+          <p className="truncate font-mono text-[11px] text-fg-muted">
+            {webBaseUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/comunidad/{effectiveSlug}
+          </p>
+          <p className="truncate text-sm font-medium text-blue-600 dark:text-blue-400">
+            {autoSeoTitle} · Galene
+          </p>
+          <p className="line-clamp-2 text-xs text-fg-muted">{autoSeoDescription}</p>
+        </div>
+
+        {customSeoOpen && (
+          <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-fg">Enlace (slug)</label>
+              <input
+                value={slugTouched ? slug : slugify(titleEs)}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                }}
+                disabled={!canEdit}
+                maxLength={120}
+                className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-fg">
+                Título para Google (SEO)
+              </label>
+              <input
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                disabled={!canEdit}
+                maxLength={160}
+                placeholder={`Automático: ${titleEs || "título de la publicación"}`}
+                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <label className="block text-xs font-medium text-fg">
+                Descripción para Google (SEO)
+              </label>
+              <input
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                disabled={!canEdit}
+                maxLength={320}
+                placeholder={`Automático: ${autoSeoDescription.slice(0, 80)}…`}
+                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+              />
             </div>
           </div>
         )}
 
-        {/* Body */}
-        <div className="space-y-2">
-          <label className="block text-xs font-medium text-fg">Contenido</label>
-          <p className="text-[11px] text-fg-muted">
-            Agrega párrafos, imágenes, citas o filas en columnas. Arrastra cualquier bloque desde el
-            ícono lateral para moverlo o colocarlo dentro de una columna.
-          </p>
-          <RichTextBlocksEditor
-            blocks={bodyEs}
-            uploadEntityId={uploadEntityId}
-            disabled={!canEdit}
-            onChange={setBodyEs}
-          />
-        </div>
-
-        {/* Pin toggle + optional Access (only when membership enabled) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        {/* Pin toggle + optional Access */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
           <label className="flex min-h-[36px] items-center gap-2 text-xs text-fg">
             <input
               type="checkbox"
@@ -976,140 +1303,103 @@ export function PostEditor({
         </div>
       </div>
 
-      {/* Collapsed Advanced Section */}
-      <AdvancedSection
-        title="Opciones avanzadas"
-        description="Enlace (slug), SEO, versión en inglés, historial y archivar."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-fg">Enlace (slug)</label>
-            <input
-              value={slugTouched ? slug : slugify(titleEs)}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-              }}
-              disabled={!canEdit}
-              maxLength={120}
-              className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-fg">Título para Google (SEO)</label>
-            <input
-              value={seoTitle}
-              onChange={(e) => setSeoTitle(e.target.value)}
-              disabled={!canEdit}
-              maxLength={160}
-              placeholder="Si queda vacío, usa el título"
-              className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-            />
-          </div>
-        </div>
+      {/* Collapsed Advanced Section (English version, History, Archive/Delete) */}
+      <div className="mx-auto max-w-[920px]">
+        <AdvancedSection
+          title="Opciones avanzadas"
+          description="Versión en inglés, historial de cambios, archivar o eliminar."
+        >
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 text-xs font-medium text-fg">
+              <input
+                type="checkbox"
+                checked={showEnglish}
+                onChange={(e) => setShowEnglish(e.target.checked)}
+                disabled={!canEdit}
+              />
+              <span>Agregar versión en inglés</span>
+            </label>
 
-        <div className="space-y-1">
-          <label className="block text-xs font-medium text-fg">
-            Descripción para Google (SEO)
-          </label>
-          <input
-            value={seoDescription}
-            onChange={(e) => setSeoDescription(e.target.value)}
-            disabled={!canEdit}
-            maxLength={320}
-            placeholder="Resumen corto para buscadores"
-            className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-          />
-        </div>
-
-        {/* Single English toggle */}
-        <div className="space-y-3 border-t border-border pt-3">
-          <label className="flex items-center gap-2 text-xs font-medium text-fg">
-            <input
-              type="checkbox"
-              checked={showEnglish}
-              onChange={(e) => setShowEnglish(e.target.checked)}
-              disabled={!canEdit}
-            />
-            <span>Agregar versión en inglés</span>
-          </label>
-
-          {showEnglish && (
-            <div className="space-y-3 rounded-lg border border-border bg-bg-subtle/40 p-3">
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Title (EN)</label>
-                <input
-                  value={titleEn}
-                  onChange={(e) => setTitleEn(e.target.value)}
-                  disabled={!canEdit}
-                  maxLength={200}
-                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                />
+            {showEnglish && (
+              <div className="space-y-3 rounded-lg border border-border bg-bg-subtle/40 p-3">
+                <div className="space-y-1">
+                  <label className="block text-xs text-fg-muted">Title (EN)</label>
+                  <input
+                    value={titleEn}
+                    onChange={(e) => setTitleEn(e.target.value)}
+                    disabled={!canEdit}
+                    maxLength={200}
+                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs text-fg-muted">Excerpt (EN)</label>
+                  <textarea
+                    rows={2}
+                    maxLength={600}
+                    value={excerptEn}
+                    onChange={(e) => setExcerptEn(e.target.value)}
+                    disabled={!canEdit}
+                    className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs text-fg-muted">Body (EN)</label>
+                  <RichTextBlocksEditor
+                    blocks={bodyEn}
+                    uploadEntityId={uploadEntityId}
+                    defaultAltFallback={titleEn || titleEs}
+                    disabled={!canEdit}
+                    onChange={setBodyEn}
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Excerpt (EN)</label>
-                <textarea
-                  rows={2}
-                  maxLength={600}
-                  value={excerptEn}
-                  onChange={(e) => setExcerptEn(e.target.value)}
-                  disabled={!canEdit}
-                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs text-fg-muted">Body (EN)</label>
-                <RichTextBlocksEditor
-                  blocks={bodyEn}
-                  uploadEntityId={uploadEntityId}
-                  disabled={!canEdit}
-                  onChange={setBodyEn}
-                />
+            )}
+          </div>
+
+          {post && (
+            <div className="space-y-3 border-t border-border pt-3">
+              <AuditHistoryTab tableName="posts" rowId={post.id} />
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                {canEdit && post.status !== "archived" && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void saveWithStatus("archived")}
+                    className="min-h-[38px] rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
+                  >
+                    Archivar publicación
+                  </button>
+                )}
+                {isOwner && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setDeleteOpen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-red-500/30 px-3 text-xs text-red-500 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Eliminar permanentemente</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
-        </div>
-
-        {post && (
-          <div className="space-y-3 border-t border-border pt-3">
-            <AuditHistoryTab tableName="posts" rowId={post.id} />
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              {canEdit && post.status !== "archived" && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void saveWithStatus("archived")}
-                  className="min-h-[38px] rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
-                >
-                  Archivar publicación
-                </button>
-              )}
-              {isOwner && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setDeleteOpen(true)}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-red-500/30 px-3 text-xs text-red-500 hover:bg-red-500/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Eliminar permanentemente</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </AdvancedSection>
+        </AdvancedSection>
+      </div>
 
       {/* Sticky mobile action bar */}
       {canEdit && (
         <div className="admin-mobile-bar flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setPreviewOpen(true)}
-            aria-label="Vista previa"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border bg-bg px-3 text-fg"
+            onClick={() => setCleanPreview((v) => !v)}
+            aria-label={cleanPreview ? "Seguir editando" : "Vista limpia"}
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-3 text-fg ${
+              cleanPreview ? "border-accent bg-accent/15" : "border-border bg-bg"
+            }`}
           >
-            <Eye className="h-4 w-4" />
+            {cleanPreview ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
           <button
             type="button"
@@ -1142,107 +1432,6 @@ export function PostEditor({
           </button>
         </div>
       )}
-
-      <AdminPreviewModal
-        open={previewOpen}
-        title={titleEs || "Nueva publicación"}
-        liveUrl={isLive ? liveUrl : null}
-        onClose={() => setPreviewOpen(false)}
-      >
-        <article className="mx-auto max-w-[680px] px-6 py-8">
-          <div className="flex flex-wrap items-center gap-2">
-            {pillar && (
-              <span className="rounded-full bg-[#EFE7D9] px-3 py-1 text-[11px] font-medium text-[#6B5430]">
-                {pillars.find((pl) => pl.slug === pillar)?.title_es ||
-                  pillars.find((pl) => pl.slug === pillar)?.title ||
-                  pillar}
-              </span>
-            )}
-            <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
-              {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
-            </span>
-          </div>
-
-          <h1 className="mt-4 font-serif text-3xl leading-[1.08] text-[#1F2340] sm:text-4xl">
-            {type === "episode" && episodeNumber
-              ? `Ep. ${episodeNumber} · ${titleEs || "Sin título"}`
-              : titleEs || "Sin título"}
-          </h1>
-
-          {excerptEs && (
-            <p className="mt-3 text-[15px] leading-relaxed text-[#5A6B7E]">{excerptEs}</p>
-          )}
-
-          {coverUrl && (
-            <div className="mt-6 overflow-hidden rounded-2xl border border-[#E6E0D6]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={coverUrl}
-                alt={titleEs || "Portada"}
-                className="max-h-[360px] w-full object-cover"
-              />
-            </div>
-          )}
-
-          {(type === "video" || type === "episode") && inlineVideoKey && (
-            <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#E6E0D6] bg-[#161A31] px-4 py-3 text-xs text-[#F6F1E9]">
-              <Film className="h-4 w-4 text-[#C59B43]" />
-              <span>Video listo para reproducirse en el sitio</span>
-            </div>
-          )}
-
-          {type === "episode" && (youtubeUrl || appleUrl || spotifyUrl) && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {youtubeUrl && (
-                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
-                  Ver en YouTube
-                </span>
-              )}
-              {appleUrl && (
-                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
-                  Apple Podcasts
-                </span>
-              )}
-              {spotifyUrl && (
-                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
-                  Spotify
-                </span>
-              )}
-            </div>
-          )}
-
-          <div className="mt-7 space-y-5 text-[16px] leading-relaxed text-[#2B3050]">
-            {bodyEs.length === 0 ? (
-              <p className="text-sm italic text-[#8E96A4]">
-                Aún no has agregado bloques de texto.
-              </p>
-            ) : (
-              bodyEs.map((block, i) => {
-                if (block.type === "columns") {
-                  return (
-                    <div
-                      key={i}
-                      className={`grid gap-5 ${previewColumnsClass(block.layout)}`}
-                    >
-                      {block.columns.map((col, ci) => (
-                        <div key={ci} className="space-y-3">
-                          {col.map((leaf, li) => renderPreviewLeaf(leaf, `${i}-${ci}-${li}`))}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                }
-                return renderPreviewLeaf(block, i);
-              })
-            )}
-          </div>
-
-          <div className="mt-8 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-5 py-4 text-xs leading-relaxed text-[#5A6B7E]">
-            Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
-            sientes muy cansada de día, vale la pena hablarlo con tu médica.
-          </div>
-        </article>
-      </AdminPreviewModal>
 
       <ConfirmDialog
         open={deleteOpen}
