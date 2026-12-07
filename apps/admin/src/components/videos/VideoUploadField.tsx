@@ -15,6 +15,7 @@ interface CompletedPart {
 }
 
 interface ActiveSession {
+  videoId: string;
   file: File;
   uploadId: string;
   key: string;
@@ -99,23 +100,34 @@ function uploadPartXhr(
 
 export function VideoUploadField({
   videoId,
+  onEnsureVideoId,
   access,
   currentKey,
   disabled = false,
   onUploaded,
   onPosterCaptured,
 }: {
-  videoId: string;
+  videoId: string | null;
+  onEnsureVideoId?: () => Promise<string | null>;
   access: "free" | "members";
   currentKey: string | null;
   disabled?: boolean;
-  onUploaded: (result: { key: string; durationSeconds: number | null }) => Promise<void>;
-  onPosterCaptured: (posterKey: string) => Promise<void>;
+  onUploaded: (result: {
+    key: string;
+    durationSeconds: number | null;
+    videoId: string;
+  }) => Promise<void>;
+  onPosterCaptured: (posterKey: string, videoId: string) => Promise<void>;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sessionRef = useRef<ActiveSession | null>(null);
+  const resolvedVideoIdRef = useRef<string | null>(videoId);
+
+  useEffect(() => {
+    if (videoId) resolvedVideoIdRef.current = videoId;
+  }, [videoId]);
 
   const [dragging, setDragging] = useState(false);
   const [phase, setPhase] = useState<"idle" | "inspecting" | "uploading" | "paused_error" | "completing">("idle");
@@ -138,7 +150,7 @@ export function VideoUploadField({
     setPhase("uploading");
     setError(null);
 
-    const { file, uploadId, partSize, totalParts, completedParts } = session;
+    const { videoId: activeVideoId, file, uploadId, partSize, totalParts, completedParts } = session;
     const inFlightBytes = new Map<number, number>();
     const startTime = Date.now();
     const initialDoneBytes = Array.from(completedParts.keys()).reduce((sum, pn) => {
@@ -186,7 +198,7 @@ export function VideoUploadField({
             const signRes = await fetch("/api/media/multipart/part", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ videoId, uploadId, partNumber }),
+              body: JSON.stringify({ videoId: activeVideoId, uploadId, partNumber }),
               signal: controller.signal,
             });
             const signData = (await signRes.json()) as { uploadUrl?: string; error?: string };
@@ -248,7 +260,7 @@ export function VideoUploadField({
       const completeRes = await fetch("/api/media/multipart/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, uploadId, parts }),
+        body: JSON.stringify({ videoId: activeVideoId, uploadId, parts }),
       });
       const completeData = (await completeRes.json()) as { key?: string; error?: string };
       if (!completeRes.ok || !completeData.key) {
@@ -258,6 +270,7 @@ export function VideoUploadField({
       await onUploaded({
         key: completeData.key,
         durationSeconds: session.durationSeconds,
+        videoId: activeVideoId,
       });
 
       sessionRef.current = null;
@@ -290,11 +303,20 @@ export function VideoUploadField({
     setLocalPreviewUrl(URL.createObjectURL(file));
 
     try {
+      let activeVideoId = videoId || resolvedVideoIdRef.current;
+      if (!activeVideoId && onEnsureVideoId) {
+        activeVideoId = await onEnsureVideoId();
+      }
+      if (!activeVideoId) {
+        throw new Error("No se pudo preparar la subida del video.");
+      }
+      resolvedVideoIdRef.current = activeVideoId;
+
       const startRes = await fetch("/api/media/multipart/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          videoId,
+          videoId: activeVideoId,
           contentType,
           sizeBytes: file.size,
         }),
@@ -311,6 +333,7 @@ export function VideoUploadField({
       }
 
       const session: ActiveSession = {
+        videoId: activeVideoId,
         file,
         uploadId: startData.uploadId,
         key: startData.key,
@@ -342,7 +365,7 @@ export function VideoUploadField({
       await fetch("/api/media/multipart/abort", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, uploadId: session.uploadId }),
+        body: JSON.stringify({ videoId: session.videoId, uploadId: session.uploadId }),
       }).catch(() => {});
     }
   }
@@ -350,6 +373,8 @@ export function VideoUploadField({
   async function captureLocalFrameAsPoster() {
     const el = localVideoRef.current;
     if (!el || disabled) return;
+    const activeVideoId = videoId || resolvedVideoIdRef.current;
+    if (!activeVideoId) return;
     setCapturingPoster(true);
     setError(null);
     try {
@@ -370,7 +395,7 @@ export function VideoUploadField({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind: "poster",
-          entityId: videoId,
+          entityId: activeVideoId,
           contentType: "image/jpeg",
           sizeBytes: blob.size,
         }),
@@ -391,7 +416,7 @@ export function VideoUploadField({
       });
       if (!putRes.ok) throw new Error(`Poster upload failed (${putRes.status})`);
 
-      await onPosterCaptured(presignData.key);
+      await onPosterCaptured(presignData.key, activeVideoId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to capture poster.");
     } finally {

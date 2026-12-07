@@ -215,7 +215,6 @@ export function PostEditor({
   );
   const [seriesId, setSeriesId] = useState<string>(initialSeriesId ?? "");
   const [pickExistingVideo, setPickExistingVideo] = useState(false);
-  const [preparingVideo, setPreparingVideo] = useState(false);
 
   const [episodeNumber, setEpisodeNumber] = useState(
     initialPost?.episode_number !== null && initialPost?.episode_number !== undefined
@@ -332,21 +331,21 @@ export function PostEditor({
     };
   }
 
-  async function prepareInlineVideoUpload() {
-    if (!canEdit || videoId) return;
-    setPreparingVideo(true);
+  async function ensureVideoIdForUpload(): Promise<string | null> {
+    if (!canEdit) return null;
+    if (videoId) return videoId;
     setErrorMsg(null);
     const res = await ensureInlineVideoDraftAction({
-      title: titleEs.trim() || "Nuevo video",
+      title: titleEs.trim() || (type === "episode" ? "Nuevo episodio" : "Nuevo video"),
       pillar: pillar || pillars[0]?.slug || "environment",
       access: membershipEnabled ? access : "free",
     });
-    setPreparingVideo(false);
     if (res.error || !res.data) {
       setErrorMsg(res.error ?? "No se pudo preparar la subida del video.");
-      return;
+      return null;
     }
     setVideoId(res.data.id);
+    return res.data.id;
   }
 
   async function syncAttachedVideo(
@@ -663,7 +662,7 @@ export function PostEditor({
               {(
                 [
                   ["article", "Artículo"],
-                  ["episode", "Episodio"],
+                  ["episode", "Podcast"],
                   ["video", "Video"],
                 ] as const
               ).map(([val, lbl]) => (
@@ -848,7 +847,7 @@ export function PostEditor({
                     </span>
                   )}
                   <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
-                    {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
+                    {type === "episode" ? "Podcast" : type === "video" ? "Video" : "Artículo"}
                   </span>
                 </>
               ) : (
@@ -868,7 +867,7 @@ export function PostEditor({
                     ))}
                   </select>
                   <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
-                    {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
+                    {type === "episode" ? "Podcast" : type === "video" ? "Video" : "Artículo"}
                   </span>
                   {type === "episode" && (
                     <label className="inline-flex items-center gap-1 rounded-full border border-[#E6E0D6] bg-white px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
@@ -1040,7 +1039,9 @@ export function PostEditor({
                     <div className="flex items-center gap-2">
                       <Film className="h-4 w-4 text-[#C59B43]" />
                       <p className="text-xs font-semibold">
-                        {type === "video" ? "Video de la publicación" : "Video del episodio (opcional)"}
+                        {type === "video"
+                          ? "Video de la publicación"
+                          : "Video / audio del podcast (opcional)"}
                       </p>
                     </div>
                     {videos.length > 0 && (
@@ -1079,44 +1080,32 @@ export function PostEditor({
                         </option>
                       ))}
                     </select>
-                  ) : !videoId ? (
-                    <div className="space-y-2">
-                      <p className="text-xs text-[#C7CDD8]">
-                        Sube el video aquí mismo (MP4, MOV, WebM…). Se guarda automáticamente en
-                        tu biblioteca y en esta publicación.
-                      </p>
-                      {canEdit && (
-                        <button
-                          type="button"
-                          disabled={preparingVideo}
-                          onClick={() => void prepareInlineVideoUpload()}
-                          className="inline-flex min-h-[38px] items-center gap-2 rounded-md bg-[#C59B43] px-4 text-xs font-semibold text-[#161A31] hover:opacity-90 disabled:opacity-50"
-                        >
-                          <Film className="h-3.5 w-3.5" />
-                          <span>{preparingVideo ? "Preparando…" : "Subir video"}</span>
-                        </button>
-                      )}
-                    </div>
                   ) : (
                     <div className="rounded-xl bg-[#FBF8F3] p-3 text-[#1F2340]">
                       <VideoUploadField
-                        videoId={videoId}
+                        videoId={videoId || null}
+                        onEnsureVideoId={ensureVideoIdForUpload}
                         access={membershipEnabled ? access : "free"}
                         currentKey={inlineVideoKey}
                         disabled={!canEdit}
-                        onUploaded={async ({ key, durationSeconds }) => {
+                        onUploaded={async ({ key, durationSeconds, videoId: activeId }) => {
+                          setVideoId(activeId);
                           setInlineVideoKey(key);
                           setInlineDuration(durationSeconds);
                           await syncInlineVideoAction({
-                            videoId,
+                            videoId: activeId,
                             video_key: key,
                             duration_seconds: durationSeconds,
                           });
                           setToast("Video subido y listo.");
                         }}
-                        onPosterCaptured={async (posterKey) => {
+                        onPosterCaptured={async (posterKey, activeId) => {
+                          setVideoId(activeId);
                           setInlinePosterKey(posterKey);
-                          await syncInlineVideoAction({ videoId, poster_key: posterKey });
+                          await syncInlineVideoAction({
+                            videoId: activeId,
+                            poster_key: posterKey,
+                          });
                           setToast("Portada del video capturada automáticamente.");
                         }}
                       />
