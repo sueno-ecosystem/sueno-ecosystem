@@ -147,11 +147,11 @@ export function AdminShell({
 
   function renderNavList(isMobileDrawer: boolean) {
     return (
-      <nav className="flex-1 space-y-5 overflow-y-auto px-2 py-3">
+      <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
         {groups.map((group) => (
           <div key={group.label}>
             {(!collapsed || isMobileDrawer) && (
-              <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-fg-muted">
+              <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8E96B0]">
                 {group.label}
               </p>
             )}
@@ -173,15 +173,17 @@ export function AdminShell({
                       onClick={isMobileDrawer ? () => setDrawerOpen(false) : undefined}
                       title={!isMobileDrawer && collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-md px-2.5 transition-colors ${
-                        isMobileDrawer ? "min-h-[44px] py-2 text-base" : "py-1.5 text-sm"
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 transition-colors ${
+                        isMobileDrawer ? "min-h-[44px] py-2 text-base" : "py-2 text-sm"
                       } ${
                         active
-                          ? "bg-bg-muted font-medium text-fg"
-                          : "text-fg-muted hover:bg-bg-muted/60 hover:text-fg"
+                          ? "bg-[#232949] font-medium text-[#F6F1E9] ring-1 ring-inset ring-[#E9CD92]/25"
+                          : "text-[#C4CBD9] hover:bg-white/5 hover:text-[#F6F1E9]"
                       }`}
                     >
-                      <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} />
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${active ? "text-[#E9CD92]" : "text-[#8E96B0]"}`}
+                      />
                       {(!collapsed || isMobileDrawer) && (
                         <span className="truncate">{item.label}</span>
                       )}
@@ -198,9 +200,9 @@ export function AdminShell({
 
   return (
     <div className="flex min-h-screen bg-bg text-fg">
-      {/* Desktop Left Sidebar (>= 1024px) */}
+      {/* Desktop Left Sidebar (>= 1024px) — Full Galene Midnight */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-border bg-bg-subtle transition-[width] duration-150 lg:flex ${
+        className={`hidden shrink-0 flex-col border-r border-[#252B4A] bg-[#161A31] text-[#F6F1E9] transition-[width] duration-150 lg:flex ${
           collapsed ? "w-14" : "w-56"
         }`}
       >
@@ -239,19 +241,19 @@ export function AdminShell({
 
         {renderNavList(false)}
 
-        <div className="border-t border-border p-2.5">
+        <div className="border-t border-[#252B4A] p-3">
           {!collapsed ? (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-fg">{email ?? "Admin"}</p>
-                <p className="text-[11px] uppercase tracking-wider text-fg-muted">{role}</p>
+                <p className="truncate text-xs font-medium text-[#F6F1E9]">{email ?? "Admin"}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[#E9CD92]/80">{role}</p>
               </div>
               <button
                 type="button"
                 onClick={signOut}
-                title="Sign out"
-                aria-label="Sign out"
-                className="rounded-md p-1.5 text-fg-muted hover:bg-bg-muted hover:text-fg"
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                className="rounded-md p-1.5 text-[#C4CBD9] hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -260,9 +262,9 @@ export function AdminShell({
             <button
               type="button"
               onClick={signOut}
-              title="Sign out"
-              aria-label="Sign out"
-              className="flex w-full justify-center rounded-md p-1.5 text-fg-muted hover:bg-bg-muted hover:text-fg"
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="flex w-full justify-center rounded-md p-1.5 text-[#C4CBD9] hover:bg-white/10 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -287,7 +289,7 @@ export function AdminShell({
           />
           <div
             ref={drawerRef}
-            className="safe-top safe-bottom relative z-10 flex h-full w-[min(84vw,300px)] flex-col border-r border-border bg-bg-subtle shadow-xl"
+            className="safe-top safe-bottom relative z-10 flex h-full w-[min(84vw,300px)] flex-col border-r border-[#252B4A] bg-[#161A31] text-[#F6F1E9] shadow-xl"
           >
             <div className="flex h-14 items-center justify-between border-b border-[#252B4A] bg-[#161A31] px-4 text-[#F6F1E9]">
               <Link
@@ -315,17 +317,17 @@ export function AdminShell({
 
             {renderNavList(true)}
 
-            <div className="border-t border-border p-3">
+            <div className="border-t border-[#252B4A] p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-fg">{email ?? "Admin"}</p>
-                  <p className="text-[11px] uppercase tracking-wider text-fg-muted">{role}</p>
+                  <p className="truncate text-sm font-medium text-[#F6F1E9]">{email ?? "Admin"}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#E9CD92]/80">{role}</p>
                 </div>
                 <button
                   type="button"
                   onClick={signOut}
-                  aria-label="Sign out"
-                  className="flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-bg-muted hover:text-fg"
+                  aria-label="Cerrar sesión"
+                  className="flex h-11 w-11 items-center justify-center rounded-md text-[#C4CBD9] hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>

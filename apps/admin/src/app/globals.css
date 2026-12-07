@@ -3,25 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #ffffff;
-  --bg-subtle: #fafafa;
-  --bg-muted: #f4f4f5;
-  --fg: #09090b;
-  --fg-muted: #71717a;
-  --border: #e4e4e7;
-  --accent: #4f46e5;
-  --accent-fg: #ffffff;
+  /* Galene Editorial Cream, Midnight Ink & Burnished Gold */
+  --bg: #fbf8f3;
+  --bg-subtle: #f4efe6;
+  --bg-muted: #efe7d9;
+  --fg: #1f2340;
+  --fg-muted: #5a6b7e;
+  --border: #e6e0d6;
+  --accent: #b8893e;
+  --accent-fg: #fbf8f3;
 }
 
 .dark {
-  --bg: #09090b;
-  --bg-subtle: #111113;
-  --bg-muted: #18181b;
-  --fg: #fafafa;
-  --fg-muted: #a1a1aa;
-  --border: #27272a;
-  --accent: #6366f1;
-  --accent-fg: #ffffff;
+  /* Galene 4am Midnight & Champagne Gold */
+  --bg: #101325;
+  --bg-subtle: #161a31;
+  --bg-muted: #1e2340;
+  --fg: #f6f1e9;
+  --fg-muted: #a7b0c4;
+  --border: #262c4d;
+  --accent: #e9cd92;
+  --accent-fg: #161a31;
 }
 
 @theme inline {
@@ -33,7 +35,8 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-cormorant);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -45,7 +48,7 @@ html {
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
