@@ -257,6 +257,10 @@ type DragSource =
   | { kind: "top"; index: number }
   | { kind: "col"; rowIndex: number; colIndex: number; itemIndex: number };
 
+export type PaletteDragPayload =
+  | { kind: "palette-leaf"; blockType: LeafRichTextBlock["type"] }
+  | { kind: "palette-columns"; presetId: string };
+
 type DropTarget =
   | { kind: "top"; index: number }
   | { kind: "col"; rowIndex: number; colIndex: number; itemIndex: number };
@@ -779,6 +783,8 @@ export function RichTextBlocksEditor({
   cleanPreview = false,
   hideToolbar = false,
   defaultAltFallback = "",
+  externalDrag = null,
+  onExternalDragEnd,
   onChange,
 }: {
   blocks: RichTextBlock[];
@@ -788,6 +794,8 @@ export function RichTextBlocksEditor({
   cleanPreview?: boolean;
   hideToolbar?: boolean;
   defaultAltFallback?: string;
+  externalDrag?: PaletteDragPayload | null;
+  onExternalDragEnd?: () => void;
   onChange: (next: RichTextBlock[]) => void;
 }) {
   const [armedKey, setArmedKey] = useState<string | null>(null);
@@ -924,9 +932,46 @@ export function RichTextBlocksEditor({
     updateAt(rowIndex, { ...row, columns: nextCols });
   }
 
+  const hasActiveDrag = Boolean(dragSource || externalDrag);
+
   function isDraggingColumns(): boolean {
+    if (externalDrag?.kind === "palette-columns") return true;
     if (!dragSource || dragSource.kind !== "top") return false;
     return blocks[dragSource.index]?.type === "columns";
+  }
+
+  function buildPaletteBlock(payload: PaletteDragPayload): RichTextBlock | null {
+    if (payload.kind === "palette-leaf") {
+      return createEmptyLeaf(payload.blockType);
+    }
+    const preset = COLUMN_PRESETS.find((p) => p.id === payload.presetId);
+    return preset ? preset.build() : null;
+  }
+
+  function executePaletteDrop(payload: PaletteDragPayload, target: DropTarget) {
+    const created = buildPaletteBlock(payload);
+    if (!created) return;
+
+    const next: RichTextBlock[] = blocks.map((b) =>
+      b.type === "columns"
+        ? { ...b, columns: b.columns.map((c) => [...c]) }
+        : { ...b }
+    );
+
+    if (target.kind === "top") {
+      const insertIdx = Math.max(0, Math.min(next.length, target.index));
+      next.splice(insertIdx, 0, created);
+    } else {
+      if (created.type === "columns") return;
+      const dstRow = next[target.rowIndex];
+      if (!dstRow || dstRow.type !== "columns") return;
+      const dstCol = dstRow.columns[target.colIndex];
+      if (!dstCol) return;
+      const insertIdx = Math.max(0, Math.min(dstCol.length, target.itemIndex));
+      dstCol.splice(insertIdx, 0, created);
+    }
+
+    onChange(next);
   }
 
   function executeDrop(source: DragSource, target: DropTarget) {
@@ -990,6 +1035,7 @@ export function RichTextBlocksEditor({
     setDragSource(null);
     setDropTarget(null);
     setArmedKey(null);
+    onExternalDragEnd?.();
   }
 
   function handleStartDrag(e: DragEvent, source: DragSource) {
@@ -1000,9 +1046,10 @@ export function RichTextBlocksEditor({
   }
 
   function handleDragOverTop(e: DragEvent, rowIndex: number) {
-    if (!dragSource) return;
+    if (!hasActiveDrag) return;
     e.preventDefault();
     e.stopPropagation();
+    e.dataTransfer.dropEffect = externalDrag ? "copy" : "move";
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const after = e.clientY > rect.top + rect.height / 2;
     setDropTarget({ kind: "top", index: after ? rowIndex + 1 : rowIndex });
@@ -1011,7 +1058,9 @@ export function RichTextBlocksEditor({
   function handleDropTop(e: DragEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (dragSource && dropTarget) {
+    if (externalDrag && dropTarget) {
+      executePaletteDrop(externalDrag, dropTarget);
+    } else if (dragSource && dropTarget) {
       executeDrop(dragSource, dropTarget);
     }
     clearDrag();
@@ -1023,9 +1072,10 @@ export function RichTextBlocksEditor({
     colIndex: number,
     itemIndex: number
   ) {
-    if (!dragSource || isDraggingColumns()) return;
+    if (!hasActiveDrag || isDraggingColumns()) return;
     e.preventDefault();
     e.stopPropagation();
+    e.dataTransfer.dropEffect = externalDrag ? "copy" : "move";
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const after = e.clientY > rect.top + rect.height / 2;
     setDropTarget({
@@ -1042,9 +1092,10 @@ export function RichTextBlocksEditor({
     colIndex: number,
     colLength: number
   ) {
-    if (!dragSource || isDraggingColumns()) return;
+    if (!hasActiveDrag || isDraggingColumns()) return;
     e.preventDefault();
     e.stopPropagation();
+    e.dataTransfer.dropEffect = externalDrag ? "copy" : "move";
     setDropTarget({
       kind: "col",
       rowIndex,
@@ -1056,25 +1107,47 @@ export function RichTextBlocksEditor({
   function handleDropCol(e: DragEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (dragSource && dropTarget && !isDraggingColumns()) {
+    if (isDraggingColumns()) {
+      clearDrag();
+      return;
+    }
+    if (externalDrag && dropTarget) {
+      executePaletteDrop(externalDrag, dropTarget);
+    } else if (dragSource && dropTarget) {
       executeDrop(dragSource, dropTarget);
     }
     clearDrag();
+  }
+
+  function handleDragOverEmptyOrEnd(e: DragEvent) {
+    if (!hasActiveDrag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = externalDrag ? "copy" : "move";
+    setDropTarget({ kind: "top", index: blocks.length });
   }
 
   return (
     <div className="space-y-3" onDragEnd={clearDrag}>
       {blocks.length === 0 ? (
         <div
+          onDragOver={handleDragOverEmptyOrEnd}
+          onDrop={handleDropTop}
           className={
             canvasMode
-              ? "rounded-2xl border border-dashed border-[#D8CBB8] bg-[#F3EBDD]/50 p-6 text-center text-xs text-[#5A6B7E]"
+              ? `rounded-2xl border-2 border-dashed p-7 text-center text-xs transition ${
+                  hasActiveDrag
+                    ? "border-[#B8893E] bg-[#B8893E]/10 font-medium text-[#1F2340]"
+                    : "border-[#D8CBB8] bg-[#F3EBDD]/50 text-[#5A6B7E]"
+                }`
               : "rounded-lg border border-dashed border-border bg-bg-subtle/40 p-5 text-center text-xs text-fg-muted"
           }
         >
-          {canvasMode
-            ? "Usa la barra de arriba para agregar tu primer párrafo, imagen o fila en columnas. Todo aparece exactamente como se verá publicado."
-            : "Aún no hay bloques. Agrega un párrafo, imagen o columnas abajo."}
+          {hasActiveDrag
+            ? "Suelta aquí para agregar este bloque a la página"
+            : canvasMode
+              ? "Arrastra o haz clic en cualquier bloque de la barra de arriba para empezar a construir tu página."
+              : "Aún no hay bloques. Agrega un párrafo, imagen o columnas abajo."}
         </div>
       ) : (
         <div className="space-y-3">
@@ -1452,6 +1525,20 @@ export function RichTextBlocksEditor({
               </div>
             );
           })}
+
+          {hasActiveDrag && (
+            <div
+              onDragOver={handleDragOverEmptyOrEnd}
+              onDrop={handleDropTop}
+              className={`rounded-xl border-2 border-dashed py-3 text-center text-xs transition ${
+                dropTarget?.kind === "top" && dropTarget.index === blocks.length
+                  ? "border-[#B8893E] bg-[#B8893E]/10 font-medium text-[#1F2340]"
+                  : "border-[#D8CBB8] text-[#8E96A4]"
+              }`}
+            >
+              Suelta aquí para agregar al final
+            </div>
+          )}
         </div>
       )}
 

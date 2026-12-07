@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   Film,
+  GripVertical,
   ImageIcon,
   Monitor,
   Pencil,
@@ -49,6 +50,7 @@ import {
   RichTextBlocksEditor,
   type ColumnsRichTextBlock,
   type LeafRichTextBlock,
+  type PaletteDragPayload,
   type RichTextBlock,
 } from "@/components/posts/RichTextBlocksEditor";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
@@ -164,6 +166,7 @@ export function PostEditor({
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const [cleanPreview, setCleanPreview] = useState(false);
   const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [paletteDrag, setPaletteDrag] = useState<PaletteDragPayload | null>(null);
   const [coverUploadOpen, setCoverUploadOpen] = useState(false);
   const [customSeoOpen, setCustomSeoOpen] = useState(false);
 
@@ -734,18 +737,30 @@ export function PostEditor({
           </div>
         </div>
 
-        {/* Row 2: TOP Block Palette (always at the top!) */}
+        {/* Row 2: TOP Block Palette (click OR drag onto the page!) */}
         {canEdit && !cleanPreview && (
           <div className="space-y-2 border-t border-border/70 pt-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-medium text-fg-muted">Agregar:</span>
+              <span className="mr-1 text-[11px] font-medium text-fg-muted">
+                Arrastra o haz clic:
+              </span>
               {LEAF_BUTTONS.map(({ type: bt, label }) => (
                 <button
                   key={bt}
                   type="button"
+                  draggable
+                  onDragStart={(e) => {
+                    const payload: PaletteDragPayload = { kind: "palette-leaf", blockType: bt };
+                    setPaletteDrag(payload);
+                    e.dataTransfer.effectAllowed = "copy";
+                    e.dataTransfer.setData("text/plain", JSON.stringify(payload));
+                  }}
+                  onDragEnd={() => setPaletteDrag(null)}
                   onClick={() => addLeafBlock(bt)}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border bg-bg-subtle/60 px-2.5 py-1 text-xs text-fg hover:border-accent hover:bg-bg"
+                  title="Haz clic para agregar al final o arrastra al lugar exacto"
+                  className="inline-flex min-h-[32px] cursor-grab items-center gap-1 rounded-md border border-border bg-bg-subtle/60 px-2.5 py-1 text-xs text-fg hover:border-accent hover:bg-bg active:cursor-grabbing"
                 >
+                  <GripVertical className="h-3 w-3 text-fg-muted" />
                   <Plus className="h-3 w-3 text-accent" />
                   <span>{label}</span>
                 </button>
@@ -769,15 +784,31 @@ export function PostEditor({
             {columnsMenuOpen && (
               <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/5 p-2">
                 <span className="mr-1 text-[11px] font-medium text-fg-muted">
-                  Diseño en columnas:
+                  Arrastra o elige diseño:
                 </span>
                 {COLUMN_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      const payload: PaletteDragPayload = {
+                        kind: "palette-columns",
+                        presetId: preset.id,
+                      };
+                      setPaletteDrag(payload);
+                      e.dataTransfer.effectAllowed = "copy";
+                      e.dataTransfer.setData("text/plain", JSON.stringify(payload));
+                    }}
+                    onDragEnd={() => {
+                      setPaletteDrag(null);
+                      setColumnsMenuOpen(false);
+                    }}
                     onClick={() => addColumnsBlock(preset.build())}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-fg hover:border-accent"
+                    title="Haz clic o arrastra directamente a la página"
+                    className="inline-flex min-h-[30px] cursor-grab items-center gap-1 rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-fg hover:border-accent active:cursor-grabbing"
                   >
+                    <GripVertical className="h-3 w-3 text-fg-muted" />
                     <Plus className="h-3 w-3 text-accent" />
                     <span>{preset.label}</span>
                   </button>
@@ -1178,6 +1209,11 @@ export function PostEditor({
                 cleanPreview={cleanPreview}
                 hideToolbar
                 defaultAltFallback={titleEs}
+                externalDrag={paletteDrag}
+                onExternalDragEnd={() => {
+                  setPaletteDrag(null);
+                  setColumnsMenuOpen(false);
+                }}
                 onChange={setBodyEs}
               />
             </div>
