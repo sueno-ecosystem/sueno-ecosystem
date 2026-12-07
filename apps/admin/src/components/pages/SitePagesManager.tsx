@@ -647,9 +647,58 @@ export function SitePagesManager({
                 Cerrar
               </button>
             </div>
-            <pre className="mt-3 whitespace-pre-wrap break-words rounded-md bg-bg-subtle p-3 font-mono text-xs text-fg">
-              {JSON.stringify(draft, null, 2)}
-            </pre>
+            <div className="mt-4 space-y-3 text-sm text-fg">
+              {Object.keys(draft).length === 0 ? (
+                <p className="text-xs text-fg-muted">
+                  Aún no has escrito contenido en este borrador. La web mostrará el texto actual
+                  como respaldo hasta que publiques.
+                </p>
+              ) : (
+                Object.entries(draft).map(([k, v]) => {
+                  if (Array.isArray(v)) {
+                    return (
+                      <div key={k} className="space-y-2">
+                        {v.map((item, i) => {
+                          const o =
+                            item && typeof item === "object"
+                              ? (item as Record<string, unknown>)
+                              : null;
+                          const heading = o
+                            ? String(o.q ?? o.title ?? "")
+                            : String(item ?? "");
+                          const body = o ? String(o.a ?? o.body ?? "") : "";
+                          return (
+                            <div
+                              key={i}
+                              className="rounded-md border border-border bg-bg-subtle/60 p-3"
+                            >
+                              {heading && (
+                                <p className="font-medium text-fg">{heading}</p>
+                              )}
+                              {body && (
+                                <p className="mt-1 whitespace-pre-line text-xs text-fg-muted">
+                                  {body}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+                  if (typeof v === "string" && v.trim()) {
+                    return (
+                      <div key={k}>
+                        <p className="whitespace-pre-line text-sm leading-relaxed text-fg">
+                          {v}
+                        </p>
+                      </div>
+                    );
+                  }
+                  return null;
+                })
+              )}
+            </div>
           </div>
         </div>
       )}

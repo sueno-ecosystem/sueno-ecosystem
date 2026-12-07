@@ -282,22 +282,22 @@ export function PostEditor({
         )}
       </div>
 
-      {/* Checklist */}
-      <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-bg-subtle px-4 py-2.5 text-xs">
-        <span className="font-medium text-fg-muted">Checklist:</span>
-        <span className="inline-flex items-center gap-1.5">
-          {medicalOk ? (
-            <Check className="h-3.5 w-3.5 text-emerald-500" />
-          ) : (
-            <Circle className="h-3.5 w-3.5 text-amber-500" />
-          )}
-          {post.needs_medical_review
-            ? post.reviewed_at
-              ? "Medical review approved"
-              : "Medical review required (Medications)"
-            : "Medical review not required"}
-        </span>
-      </div>
+      {/* Medical review banner — shown ONLY when topic is Medications */}
+      {(pillar === "medications" || post.needs_medical_review) && (
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-bg-subtle px-4 py-2.5 text-xs">
+          <span className="font-medium text-fg-muted">Revisión médica:</span>
+          <span className="inline-flex items-center gap-1.5">
+            {medicalOk ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" />
+            ) : (
+              <Circle className="h-3.5 w-3.5 text-amber-500" />
+            )}
+            {post.reviewed_at
+              ? "Revisión médica aprobada"
+              : "Requiere aprobación médica antes de publicar (tema Medicamentos)"}
+          </span>
+        </div>
+      )}
 
       {toast && (
         <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-700 dark:text-emerald-300">
@@ -311,20 +311,32 @@ export function PostEditor({
       )}
 
       <div className="admin-tabs-scroll gap-1 border-b border-border">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium sm:px-3 sm:py-2 sm:text-xs ${
-              tab === t
-                ? "border-accent text-fg"
-                : "border-transparent text-fg-muted hover:text-fg"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+        {TABS.filter(
+          (t) => t !== "Review" || pillar === "medications" || post.needs_medical_review
+        ).map((t) => {
+          const labels: Record<Tab, string> = {
+            Content: "Contenido",
+            Spanish: "Español",
+            "Media & Episode": "Portada y episodio",
+            SEO: "Opciones avanzadas (SEO)",
+            Review: "Revisión médica",
+            History: "Historial",
+          };
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium sm:px-3 sm:py-2 sm:text-xs ${
+                tab === t
+                  ? "border-accent text-fg"
+                  : "border-transparent text-fg-muted hover:text-fg"
+              }`}
+            >
+              {labels[t]}
+            </button>
+          );
+        })}
       </div>
 
       {(tab === "Content" || tab === "Spanish" || tab === "Media & Episode" || tab === "SEO") && (

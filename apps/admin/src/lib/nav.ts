@@ -24,6 +24,7 @@ export interface NavItem {
     | "mic"
     | "file-text";
   ownerOnly?: boolean;
+  matchPrefixes?: string[];
 }
 
 export interface NavGroup {
@@ -32,54 +33,68 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+/**
+ * 5 clean sections for editors:
+ * Inicio · Contenido · Tienda (Productos, Pedidos) · Personas · Ajustes.
+ * Technical / owner-only tools (Health, Validation, Clicks, Audit, Bundles,
+ * Partners, Revenue) live under Ajustes → Avanzado.
+ */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Overview",
-    items: [{ label: "Dashboard", href: "/", icon: "layout-dashboard" }],
+    label: "Inicio",
+    items: [{ label: "Inicio", href: "/", icon: "layout-dashboard" }],
   },
   {
     label: "Contenido",
     items: [
-      { label: "Publicaciones", href: "/posts", icon: "layers" },
-      { label: "Biblioteca", href: "/videos", icon: "video" },
-      { label: "Podcast", href: "/podcast", icon: "mic" },
-      { label: "Comentarios", href: "/comments", icon: "users" },
-      { label: "Páginas del sitio", href: "/pages", icon: "file-text" },
-      { label: "Temas", href: "/topics", icon: "tag" },
+      {
+        label: "Contenido",
+        href: "/posts",
+        icon: "layers",
+        matchPrefixes: ["/posts", "/videos", "/podcast", "/comments", "/pages", "/topics"],
+      },
     ],
   },
   {
-    label: "Commerce",
+    label: "Tienda",
     items: [
-      { label: "Products", href: "/products", icon: "package" },
-      { label: "Bundles", href: "/bundles", icon: "boxes" },
-      { label: "Partners", href: "/partners", icon: "handshake" },
+      { label: "Productos", href: "/products", icon: "package" },
+      { label: "Pedidos", href: "/orders", icon: "ticket" },
     ],
   },
   {
-    label: "Growth",
+    label: "Personas",
     items: [
-      { label: "Validation", href: "/validation", icon: "bar-chart-3" },
-      { label: "Waitlist", href: "/waitlist", icon: "users" },
-      { label: "Clicks", href: "/clicks", icon: "mouse-pointer-click" },
+      {
+        label: "Cuentas y espera",
+        href: "/people",
+        icon: "users",
+        matchPrefixes: ["/people", "/waitlist"],
+      },
     ],
   },
   {
-    label: "Revenue",
-    ownerOnly: true,
+    label: "Ajustes",
     items: [
-      { label: "Overview", href: "/revenue", icon: "trending-up", ownerOnly: true },
-      { label: "Members", href: "/revenue/members", icon: "credit-card", ownerOnly: true },
-      { label: "Pre-sales", href: "/revenue/presales", icon: "ticket", ownerOnly: true },
-    ],
-  },
-  {
-    label: "Settings",
-    items: [
-      { label: "Ajustes", href: "/settings/general", icon: "sliders", ownerOnly: true },
-      { label: "Team", href: "/settings/team", icon: "shield" },
-      { label: "Audit log", href: "/settings/audit", icon: "history" },
-      { label: "Health", href: "/health", icon: "activity" },
+      { label: "Equipo", href: "/settings/team", icon: "shield" },
+      { label: "Membresía", href: "/settings/general", icon: "sliders", ownerOnly: true },
+      {
+        label: "Avanzado",
+        href: "/settings/advanced",
+        icon: "activity",
+        ownerOnly: true,
+        matchPrefixes: [
+          "/settings/advanced",
+          "/settings/audit",
+          "/health",
+          "/validation",
+          "/clicks",
+          "/bundles",
+          "/partners",
+          "/partner-products",
+          "/revenue",
+        ],
+      },
     ],
   },
 ];
@@ -92,17 +107,39 @@ export function visibleNavGroups(role: AdminRole): NavGroup[] {
   }));
 }
 
+const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: string }> = [
+  { prefix: "/posts", group: "Contenido", label: "Publicaciones", href: "/posts" },
+  { prefix: "/videos", group: "Contenido", label: "Biblioteca", href: "/videos" },
+  { prefix: "/podcast", group: "Contenido", label: "Podcast", href: "/podcast" },
+  { prefix: "/comments", group: "Contenido", label: "Comentarios", href: "/comments" },
+  { prefix: "/pages", group: "Contenido", label: "Páginas del sitio", href: "/pages" },
+  { prefix: "/topics", group: "Contenido", label: "Temas", href: "/topics" },
+  { prefix: "/products", group: "Tienda", label: "Productos", href: "/products" },
+  { prefix: "/orders", group: "Tienda", label: "Pedidos", href: "/orders" },
+  { prefix: "/people", group: "Personas", label: "Cuentas y espera", href: "/people" },
+  { prefix: "/waitlist", group: "Personas", label: "Lista de espera", href: "/people" },
+  { prefix: "/settings/team", group: "Ajustes", label: "Equipo", href: "/settings/team" },
+  { prefix: "/settings/general", group: "Ajustes", label: "Membresía", href: "/settings/general" },
+  { prefix: "/settings/advanced", group: "Ajustes", label: "Avanzado", href: "/settings/advanced" },
+  { prefix: "/settings/audit", group: "Ajustes", label: "Auditoría", href: "/settings/audit" },
+  { prefix: "/health", group: "Ajustes", label: "Estado del sistema", href: "/health" },
+  { prefix: "/validation", group: "Ajustes", label: "Validación", href: "/validation" },
+  { prefix: "/clicks", group: "Ajustes", label: "Clics salientes", href: "/clicks" },
+  { prefix: "/bundles", group: "Ajustes", label: "Paquetes", href: "/bundles" },
+  { prefix: "/partners", group: "Ajustes", label: "Aliados", href: "/partners" },
+  { prefix: "/partner-products", group: "Ajustes", label: "Productos de aliados", href: "/partner-products" },
+  { prefix: "/revenue", group: "Ajustes", label: "Ingresos", href: "/revenue" },
+];
+
 export function breadcrumbsForPath(pathname: string): { label: string; href: string }[] {
-  if (pathname === "/") return [{ label: "Overview", href: "/" }, { label: "Dashboard", href: "/" }];
-  for (const group of NAV_GROUPS) {
-    for (const item of group.items) {
-      if (item.href !== "/" && (pathname === item.href || pathname.startsWith(item.href + "/"))) {
-        return [
-          { label: group.label, href: item.href },
-          { label: item.label, href: item.href },
-        ];
-      }
+  if (pathname === "/") return [{ label: "Inicio", href: "/" }];
+  for (const entry of PATH_LABELS) {
+    if (pathname === entry.prefix || pathname.startsWith(entry.prefix + "/")) {
+      return [
+        { label: entry.group, href: entry.href },
+        { label: entry.label, href: entry.href },
+      ];
     }
   }
-  return [{ label: "Admin", href: "/" }];
+  return [{ label: "Galene", href: "/" }];
 }

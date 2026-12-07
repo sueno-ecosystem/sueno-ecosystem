@@ -14,6 +14,7 @@ import { formatDateTime, formatMinorCurrency, publicMediaUrl } from "@/lib/forma
 import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { AdvancedSection } from "@/components/AdvancedSection";
 import type {
   StoreImageRow,
   StorePriceRow,
@@ -266,20 +267,12 @@ export function StoreProductEditor({
             className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to store products</span>
+            <span>Volver a productos</span>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-lg font-semibold tracking-tight">{product.name}</h1>
             <StatusBadge status={product.status} />
-            <span className="rounded border border-border bg-bg-subtle px-2 py-0.5 font-mono text-[11px] text-fg-muted">
-              {product.type}
-            </span>
           </div>
-          {product.stripe_product_id && (
-            <p className="font-mono text-[11px] text-fg-muted">
-              Stripe: {product.stripe_product_id}
-            </p>
-          )}
         </div>
 
         <a
@@ -289,15 +282,13 @@ export function StoreProductEditor({
           className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          <span>Preview /tienda/{product.slug}</span>
+          <span>Ver en la tienda</span>
         </a>
       </div>
 
       {!stripeConfigured && (
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-400">
-          Store management is not configured in this environment. Set{" "}
-          <code>STRIPE_SECRET_KEY</code> (<code>rk_*</code>) and{" "}
-          <code>SUPABASE_SERVICE_ROLE_KEY</code> to save changes or update prices.
+          La tienda aún no está conectada para cobros en este entorno.
         </div>
       )}
 
@@ -315,11 +306,11 @@ export function StoreProductEditor({
       <div className="admin-tabs-scroll gap-1 border-b border-border">
         {(
           [
-            ["details", "Details & SEO"],
+            ["details", "Detalles"],
             ["variants", `Opciones y variantes (${initialVariants.length})`],
-            ["pricing", `Pricing (${activePrices.length})`],
-            ["images", `Images (${images.length})`],
-            ["audit", "History"],
+            ["pricing", `Precios (${activePrices.length})`],
+            ["images", `Fotos (${images.length})`],
+            ["audit", "Historial"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -342,95 +333,96 @@ export function StoreProductEditor({
           onSubmit={saveDetails}
           className="space-y-5 rounded-lg border border-border bg-bg-subtle p-6"
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-fg">Name</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={!canEdit}
-                required
-                maxLength={200}
-                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-fg">Slug</label>
-              <input
-                value={slug}
-                onChange={(e) =>
-                  setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                }
-                disabled={!canEdit}
-                required
-                maxLength={120}
-                className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg disabled:opacity-60"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-fg">Nombre del producto</label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!canEdit}
+              required
+              maxLength={200}
+              className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg disabled:opacity-60 md:h-10 md:text-sm"
+            />
+            <p className="text-[11px] text-fg-muted">
+              Es el nombre que verán las personas en la tienda y en su recibo.
+            </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-fg">Description</label>
+            <label className="block text-xs font-medium text-fg">Descripción</label>
             <textarea
               rows={4}
               maxLength={4000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={!canEdit}
-              className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg disabled:opacity-60"
+              className="w-full rounded-md border border-border bg-bg px-3 py-2 text-base text-fg disabled:opacity-60 md:text-sm"
             />
+            <p className="text-[11px] text-fg-muted">
+              Explica materiales, cómo se usa y qué incluye.
+            </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-fg">Status</label>
+              <label className="block text-xs font-medium text-fg">Estado</label>
               <select
                 value={status}
                 onChange={(e) =>
                   setStatus(e.target.value as "draft" | "active" | "archived")
                 }
                 disabled={!canEdit}
-                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
+                className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg disabled:opacity-60 md:h-10 md:text-sm"
               >
-                <option value="draft">Draft</option>
-                <option value="active">Active (live on /tienda)</option>
-                <option value="archived">Archived</option>
+                <option value="draft">Borrador (oculto)</option>
+                <option value="active">Activo (visible en la tienda)</option>
+                <option value="archived">Archivado</option>
               </select>
             </div>
 
-            {product.type === "access" && (
+            {product.type === "physical" && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">Access months</label>
+                <label className="block text-xs font-medium text-fg">
+                  Unidades disponibles
+                </label>
                 <input
                   type="number"
-                  min={1}
-                  max={120}
-                  value={accessMonths}
-                  onChange={(e) => setAccessMonths(e.target.value)}
+                  min={0}
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
                   disabled={!canEdit}
-                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
+                  placeholder="Sin límite"
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg disabled:opacity-60 md:h-10 md:text-sm"
                 />
+                <p className="text-[11px] text-fg-muted">
+                  Si el producto tiene tallas o colores, gestiona el stock en Opciones y variantes.
+                </p>
               </div>
             )}
+          </div>
 
-            {product.type === "physical" && (
-              <>
+          <AdvancedSection
+            title="Opciones avanzadas"
+            description="Enlace personalizado (slug), SEO, envío y peso."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-fg">Enlace (slug)</label>
+                <input
+                  value={slug}
+                  onChange={(e) =>
+                    setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                  }
+                  disabled={!canEdit}
+                  required
+                  maxLength={120}
+                  className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg disabled:opacity-60"
+                />
+              </div>
+
+              {product.type === "physical" && (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">
-                    Stock (blank = unlimited)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Weight (grams)</label>
+                  <label className="block text-xs font-medium text-fg">Peso (gramos)</label>
                   <input
                     type="number"
                     min={0}
@@ -440,55 +432,70 @@ export function StoreProductEditor({
                     className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
                   />
                 </div>
-              </>
+              )}
+
+              {product.type === "access" && (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-fg">Meses de acceso</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={accessMonths}
+                    onChange={(e) => setAccessMonths(e.target.value)}
+                    disabled={!canEdit}
+                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
+                  />
+                </div>
+              )}
+            </div>
+
+            {product.type === "physical" && (
+              <label className="flex items-center gap-2 text-xs text-fg">
+                <input
+                  type="checkbox"
+                  checked={requiresShipping}
+                  onChange={(e) => setRequiresShipping(e.target.checked)}
+                  disabled={!canEdit}
+                />
+                <span>Pedir dirección de envío al pagar</span>
+              </label>
             )}
-          </div>
 
-          {product.type === "physical" && (
-            <label className="flex items-center gap-2 text-xs text-fg">
-              <input
-                type="checkbox"
-                checked={requiresShipping}
-                onChange={(e) => setRequiresShipping(e.target.checked)}
-                disabled={!canEdit}
-              />
-              <span>Requires shipping address at Stripe Checkout</span>
-            </label>
-          )}
-
-          <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-fg">SEO title</label>
-              <input
-                value={seoTitle}
-                onChange={(e) => setSeoTitle(e.target.value)}
-                disabled={!canEdit}
-                maxLength={160}
-                placeholder="Defaults to product name"
-                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-fg">Título para buscadores (SEO)</label>
+                <input
+                  value={seoTitle}
+                  onChange={(e) => setSeoTitle(e.target.value)}
+                  disabled={!canEdit}
+                  maxLength={160}
+                  placeholder="Si queda vacío, usa el nombre del producto"
+                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-fg">Descripción para buscadores (SEO)</label>
+                <input
+                  value={seoDescription}
+                  onChange={(e) => setSeoDescription(e.target.value)}
+                  disabled={!canEdit}
+                  maxLength={320}
+                  placeholder="Resumen corto para Google y redes"
+                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-fg">SEO description</label>
-              <input
-                value={seoDescription}
-                onChange={(e) => setSeoDescription(e.target.value)}
-                disabled={!canEdit}
-                maxLength={320}
-                placeholder="Short meta description for search & social"
-                className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg disabled:opacity-60"
-              />
-            </div>
-          </div>
+          </AdvancedSection>
 
           {canEdit && (
             <div className="flex justify-end border-t border-border pt-4">
               <button
                 type="submit"
                 disabled={savingDetails || !stripeConfigured}
-                className="h-9 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-60"
+                className="min-h-[42px] rounded-md bg-accent px-5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-60"
               >
-                {savingDetails ? "Saving…" : "Save & sync to Stripe"}
+                {savingDetails ? "Guardando…" : "Guardar cambios"}
               </button>
             </div>
           )}

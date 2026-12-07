@@ -160,7 +160,11 @@ export function AdminShell({
                 const active =
                   item.href === "/"
                     ? pathname === "/"
-                    : pathname === item.href || pathname.startsWith(item.href + "/");
+                    : item.matchPrefixes
+                      ? item.matchPrefixes.some(
+                          (p) => pathname === p || pathname.startsWith(p + "/")
+                        )
+                      : pathname === item.href || pathname.startsWith(item.href + "/");
                 return (
                   <li key={item.href}>
                     <Link

@@ -16,6 +16,7 @@ import {
 } from "@/app/actions/admin";
 import { formatDateTime, formatDuration, publicMediaUrl, slugify } from "@/lib/format";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { AdvancedSection } from "@/components/AdvancedSection";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { VideoUploadField } from "@/components/videos/VideoUploadField";
@@ -423,20 +424,32 @@ export function VideoEditor({
 
       {/* Tabs */}
       <div className="admin-tabs-scroll gap-1 border-b border-border">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors sm:px-3 sm:py-2 sm:text-xs ${
-              tab === t
-                ? "border-accent text-fg"
-                : "border-transparent text-fg-muted hover:text-fg"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+        {TABS.filter(
+          (t) => t !== "Review" || video.pillar === "medications" || video.needs_medical_review
+        ).map((t) => {
+          const labels: Record<Tab, string> = {
+            Details: "Detalles",
+            Spanish: "Español",
+            Media: "Video y portada",
+            Tags: "Etiquetas",
+            Review: "Revisión médica",
+            History: "Historial",
+          };
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors sm:px-3 sm:py-2 sm:text-xs ${
+                tab === t
+                  ? "border-accent text-fg"
+                  : "border-transparent text-fg-muted hover:text-fg"
+              }`}
+            >
+              {labels[t]}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
@@ -454,18 +467,25 @@ export function VideoEditor({
                 </p>
               </div>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="block text-xs font-medium text-fg">Title</label>
-                  <input
-                    {...form.register("title")}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3.5 text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
-                  />
-                </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-medium text-fg">Título</label>
+                <input
+                  {...form.register("title")}
+                  disabled={!canEdit}
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3.5 text-base text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60 md:h-10 md:text-sm"
+                />
+                <p className="text-[11px] text-fg-muted">
+                  Título principal de la lección en la biblioteca.
+                </p>
+              </div>
+
+              <AdvancedSection
+                title="Opciones avanzadas"
+                description="Enlace personalizado (slug)."
+              >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-fg">Slug</label>
+                    <label className="block text-xs font-medium text-fg">Enlace (slug)</label>
                     {canEdit && (
                       <button
                         type="button"
@@ -474,7 +494,7 @@ export function VideoEditor({
                         }
                         className="text-[11px] font-medium text-accent hover:underline"
                       >
-                        Auto from title
+                        Generar desde el título
                       </button>
                     )}
                   </div>
@@ -484,7 +504,7 @@ export function VideoEditor({
                     className="h-10 w-full rounded-md border border-border bg-bg px-3.5 font-mono text-sm text-fg focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
                   />
                 </div>
-              </div>
+              </AdvancedSection>
 
               <div className="space-y-2">
                 <label className="block text-xs font-medium text-fg">Summary</label>

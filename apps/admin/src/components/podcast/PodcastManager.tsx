@@ -11,6 +11,7 @@ import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { AdvancedSection } from "@/components/AdvancedSection";
 import { getPostSiteVisibility } from "@/components/posts/PostsTable";
 
 type PodcastShowRow = Database["public"]["Tables"]["podcast_show"]["Row"];
@@ -61,6 +62,7 @@ export function PodcastManager({
   );
   const [descriptionEs, setDescriptionEs] = useState(initialDraft.description_es ?? "");
   const [description, setDescription] = useState(initialDraft.description ?? "");
+  const [showEnglish, setShowEnglish] = useState(Boolean(initialDraft.description));
   const [coverKey, setCoverKey] = useState<string | null>(initialDraft.cover_key ?? null);
   const [youtubeUrl, setYoutubeUrl] = useState(initialDraft.youtube_url ?? "");
   const [appleUrl, setAppleUrl] = useState(initialDraft.apple_url ?? "");
@@ -290,7 +292,7 @@ export function PodcastManager({
 
       {/* Show config form */}
       <section className="space-y-4 rounded-lg border border-border bg-bg p-4">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs text-fg-muted">Nombre del podcast</label>
             <input
@@ -299,6 +301,9 @@ export function PodcastManager({
               onChange={(e) => setName(e.target.value)}
               className="min-h-[44px] w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:text-sm"
             />
+            <p className="mt-1 text-[11px] text-fg-muted">
+              Aparece en la cabecera de la comunidad y en las páginas de episodios.
+            </p>
           </div>
           <div>
             <label className="mb-1 block text-xs text-fg-muted">Autor / Host</label>
@@ -310,43 +315,60 @@ export function PodcastManager({
               className="min-h-[44px] w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:text-sm"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs text-fg-muted">Idioma</label>
-            <select
-              disabled={!canEdit}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as "es" | "en" | "es-en")}
-              className="min-h-[44px] w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:text-sm"
-            >
-              <option value="es">Español (es)</option>
-              <option value="en">English (en)</option>
-              <option value="es-en">Bilingüe (es-en)</option>
-            </select>
-          </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs text-fg-muted">Descripción (ES)</label>
-            <textarea
-              disabled={!canEdit}
-              rows={3}
-              value={descriptionEs}
-              onChange={(e) => setDescriptionEs(e.target.value)}
-              className="w-full rounded-md border border-border bg-bg px-3 py-2 text-base text-fg md:text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-fg-muted">Description (EN)</label>
-            <textarea
-              disabled={!canEdit}
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-md border border-border bg-bg px-3 py-2 text-base text-fg md:text-sm"
-            />
-          </div>
+        <div>
+          <label className="mb-1 block text-xs text-fg-muted">Descripción</label>
+          <textarea
+            disabled={!canEdit}
+            rows={3}
+            value={descriptionEs}
+            onChange={(e) => setDescriptionEs(e.target.value)}
+            placeholder="De qué trata el podcast y cuándo sale cada episodio."
+            className="w-full rounded-md border border-border bg-bg px-3 py-2 text-base text-fg md:text-sm"
+          />
         </div>
+
+        <AdvancedSection
+          title="Opciones avanzadas"
+          description="Idioma y versión en inglés."
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-fg-muted">Idioma principal</label>
+              <select
+                disabled={!canEdit}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as "es" | "en" | "es-en")}
+                className="min-h-[44px] w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:max-w-xs md:text-sm"
+              >
+                <option value="es">Español</option>
+                <option value="en">Inglés</option>
+                <option value="es-en">Bilingüe</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-fg">
+              <input
+                type="checkbox"
+                checked={showEnglish}
+                onChange={(e) => setShowEnglish(e.target.checked)}
+              />
+              <span>Agregar versión en inglés</span>
+            </label>
+            {showEnglish && (
+              <div>
+                <label className="mb-1 block text-xs text-fg-muted">Descripción en inglés</label>
+                <textarea
+                  disabled={!canEdit}
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-base text-fg md:text-sm"
+                />
+              </div>
+            )}
+          </div>
+        </AdvancedSection>
 
         {canEdit && (
           <MediaUploadField

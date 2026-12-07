@@ -353,22 +353,9 @@ export function UnifiedProductsTable({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight">Products</h1>
-            {storeConfigured && (
-              <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
-                  livemode
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                }`}
-              >
-                {livemode ? "Stripe Live" : "Stripe Sandbox"}
-              </span>
-            )}
-          </div>
+          <h1 className="text-lg font-semibold tracking-tight">Productos</h1>
           <p className="text-sm text-fg-muted">
-            Direct Galene store products (Stripe) and curated partner links (La Selección).
+            Piezas de Galene Atelier y productos seleccionados en la tienda.
           </p>
         </div>
 
@@ -376,20 +363,17 @@ export function UnifiedProductsTable({
           <button
             type="button"
             onClick={openNewModal}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New product</span>
+            <span>Nuevo producto</span>
           </button>
         )}
       </div>
 
       {!storeConfigured && (
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-400">
-          Galene Stripe store management is not configured in this environment. Set{" "}
-          <code>STRIPE_SECRET_KEY</code> (<code>rk_*</code>) and{" "}
-          <code>SUPABASE_SERVICE_ROLE_KEY</code> to create or sync Galene products. Partner
-          products remain editable.
+          La tienda aún no está conectada para cobros en este entorno.
         </div>
       )}
 
