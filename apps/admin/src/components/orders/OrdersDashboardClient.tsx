@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Mail,
   MapPin,
   Package,
   Truck,
@@ -15,6 +16,11 @@ import {
 } from "lucide-react";
 import type { Json } from "@galene/shared";
 import { formatDateTime, formatMinorCurrency } from "@/lib/format";
+import {
+  buildDeliveredTemplate,
+  buildMailtoHref,
+  buildShippedTemplate,
+} from "@/lib/mailto";
 
 export type OrderItem = {
   id: string;
@@ -108,6 +114,7 @@ export function OrdersDashboardClient({
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedMsg, setCopiedMsg] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -440,6 +447,23 @@ export function OrdersDashboardClient({
             ? selectedOrder.variant_title
             : null;
         const addr = formatShippingAddress(selectedOrder.shipping);
+        const shippedTpl = buildShippedTemplate({
+          productName: prodName,
+          variantTitle: variant,
+          carrier: carrier || selectedOrder.carrier,
+          trackingNumber: tracking || selectedOrder.tracking_number,
+        });
+        const deliveredTpl = buildDeliveredTemplate({
+          productName: prodName,
+          variantTitle: variant,
+        });
+        const activeEmailTpl =
+          selectedOrder.fulfillment_status === "delivered" ? deliveredTpl : shippedTpl;
+        const emailHref = buildMailtoHref({
+          to: selectedOrder.email,
+          subject: activeEmailTpl.subject,
+          body: activeEmailTpl.body,
+        });
 
         return (
           <div
@@ -611,6 +635,44 @@ export function OrdersDashboardClient({
                         placeholder="Ej. Empacado con tarjeta de agradecimiento…"
                         className="w-full rounded-md border border-border bg-bg px-3 py-2 text-xs text-fg"
                       />
+                    </div>
+
+                    {/* 1-click Mailto & WhatsApp Template Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2.5 text-xs">
+                      <span className="font-medium text-fg">
+                        {selectedOrder.fulfillment_status === "delivered"
+                          ? "Aviso de entrega listo"
+                          : "Aviso de envío con guía listo"}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <a
+                          href={emailHref}
+                          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md bg-accent px-3 text-[11px] font-medium text-accent-fg hover:opacity-90"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>Abrir correo</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(activeEmailTpl.body);
+                              setCopiedMsg(true);
+                              setTimeout(() => setCopiedMsg(false), 2000);
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border bg-bg px-2.5 text-[11px] text-fg hover:border-accent"
+                        >
+                          {copiedMsg ? (
+                            <Check className="h-3 w-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          <span>{copiedMsg ? "Copiado" : "Copiar para WhatsApp"}</span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

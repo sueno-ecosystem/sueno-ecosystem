@@ -59,6 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Tienda",
     items: [
       { label: "Productos", href: "/products", icon: "package" },
+      { label: "Inventario", href: "/inventory", icon: "boxes" },
       { label: "Pedidos", href: "/orders", icon: "ticket" },
     ],
   },
@@ -114,6 +115,7 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/comments", group: "Contenido", label: "Comentarios", href: "/comments" },
   { prefix: "/topics", group: "Contenido", label: "Temas", href: "/topics" },
   { prefix: "/products", group: "Tienda", label: "Productos", href: "/products" },
+  { prefix: "/inventory", group: "Tienda", label: "Inventario", href: "/inventory" },
   { prefix: "/orders", group: "Tienda", label: "Pedidos", href: "/orders" },
   { prefix: "/people", group: "Personas", label: "Cuentas y espera", href: "/people" },
   { prefix: "/waitlist", group: "Personas", label: "Lista de espera", href: "/people" },
