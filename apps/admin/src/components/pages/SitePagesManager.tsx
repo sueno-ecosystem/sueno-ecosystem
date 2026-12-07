@@ -7,8 +7,10 @@ import type { Database, Json } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { PodcastManager } from "@/components/podcast/PodcastManager";
 
 type SiteContentRow = Database["public"]["Tables"]["site_content"]["Row"];
+type PodcastShowRow = Database["public"]["Tables"]["podcast_show"]["Row"];
 
 interface SectionDef {
   key: string;
@@ -37,6 +39,13 @@ const SECTIONS: SectionDef[] = [
     label: "Footer y redes",
     previewPath: "/",
     bindingNote: "Handles y enlaces mantienen el fallback hasta publicarse.",
+  },
+  {
+    key: "podcast.show",
+    group: "Pie y redes",
+    label: "Perfil del podcast",
+    previewPath: "/comunidad",
+    bindingNote: "Nombre, portada y enlaces del show (los episodios se crean en Publicaciones).",
   },
   {
     key: "legal.company",
@@ -91,10 +100,14 @@ function asPairs(
 
 export function SitePagesManager({
   initialRows,
+  initialPodcastShow = null,
+  initialSection,
   role,
   webBaseUrl,
 }: {
   initialRows: SiteContentRow[];
+  initialPodcastShow?: PodcastShowRow | null;
+  initialSection?: string;
   role: AdminRole;
   webBaseUrl: string;
 }) {
@@ -103,7 +116,7 @@ export function SitePagesManager({
   const canEditGeneral = role === "owner" || role === "editor";
 
   const [rows, setRows] = useState<SiteContentRow[]>(initialRows);
-  const [selectedKey, setSelectedKey] = useState<string>(SECTIONS[0].key);
+  const [selectedKey, setSelectedKey] = useState<string>(initialSection ?? SECTIONS[0].key);
   const [locale, setLocale] = useState<"es" | "en">("es");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -314,6 +327,16 @@ export function SitePagesManager({
         </aside>
 
         {/* Active editor */}
+        {selectedKey === "podcast.show" ? (
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <PodcastManager
+              initialShow={initialPodcastShow}
+              role={role}
+              webBaseUrl={webBaseUrl}
+              showEpisodes={false}
+            />
+          </div>
+        ) : (
         <div className="space-y-4 rounded-lg border border-border bg-bg p-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
             <div>
@@ -624,6 +647,7 @@ export function SitePagesManager({
 
           {historyOpen && <AuditHistoryTab tableName="site_content" rowId={docId} />}
         </div>
+        )}
       </div>
 
       {previewOpen && (

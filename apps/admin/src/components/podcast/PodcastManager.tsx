@@ -39,18 +39,20 @@ function asShowValue(raw: Json | null | undefined): PodcastShowValue {
 
 export function PodcastManager({
   initialShow,
-  initialEpisodes,
-  pillars,
+  initialEpisodes = [],
+  pillars = [],
   role,
   webBaseUrl,
   membershipEnabled = false,
+  showEpisodes = false,
 }: {
   initialShow: PodcastShowRow | null;
-  initialEpisodes: PostRow[];
-  pillars: PillarRow[];
+  initialEpisodes?: PostRow[];
+  pillars?: PillarRow[];
   role: AdminRole;
   webBaseUrl: string;
   membershipEnabled?: boolean;
+  showEpisodes?: boolean;
 }) {
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
@@ -433,7 +435,8 @@ export function PodcastManager({
 
       {historyOpen && <AuditHistoryTab tableName="podcast_show" rowId="1" />}
 
-      {/* Episodes list */}
+      {/* Episodes list (only shown when explicitly enabled; episodes are managed in Publicaciones) */}
+      {showEpisodes && (
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -558,6 +561,7 @@ export function PodcastManager({
           )}
         </div>
       </section>
+      )}
 
       {previewOpen && (
         <div
