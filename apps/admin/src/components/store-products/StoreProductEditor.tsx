@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  Eye,
   Trash2,
 } from "lucide-react";
 import type { AdminRole } from "@/lib/auth";
@@ -15,6 +16,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { AdvancedSection } from "@/components/AdvancedSection";
+import { AdminPreviewModal } from "@/components/AdminPreviewModal";
 import type {
   StoreImageRow,
   StorePriceRow,
@@ -86,6 +88,7 @@ export function StoreProductEditor({
 
   // Images state
   const [busyImage, setBusyImage] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const previewHref = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${product.slug}`;
   const activePrices = prices.filter((p) => p.active);
@@ -275,15 +278,27 @@ export function StoreProductEditor({
           </div>
         </div>
 
-        <a
-          href={previewHref}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-          <span>Ver en la tienda</span>
-        </a>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border bg-bg px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-subtle"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Vista previa</span>
+          </button>
+          {product.status === "active" && (
+            <a
+              href={previewHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg-muted hover:text-fg"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Ver en la tienda</span>
+            </a>
+          )}
+        </div>
       </div>
 
       {!stripeConfigured && (
@@ -742,6 +757,113 @@ export function StoreProductEditor({
       {tab === "audit" && (
         <AuditHistoryTab tableName="store_products" rowId={product.id} />
       )}
+
+      <AdminPreviewModal
+        open={previewOpen}
+        title={name || product.name}
+        liveUrl={product.status === "active" ? previewHref : null}
+        onClose={() => setPreviewOpen(false)}
+      >
+        <div className="grid gap-8 p-6 sm:grid-cols-[1.05fr_1fr] sm:p-8">
+          <div>
+            <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#EFE7D9]">
+              {images[0] ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={publicMediaUrl(images[0].r2_key) ?? ""}
+                  alt={name || product.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-xs text-[#5A6B7E]">
+                  Sin fotos todavía
+                </div>
+              )}
+            </div>
+            {images.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto">
+                {images.slice(0, 5).map((im) => (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    key={im.id}
+                    src={publicMediaUrl(im.r2_key) ?? ""}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-lg border border-[#E6E0D6] object-cover"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            <span className="inline-block rounded-full bg-[#EFE7D9] px-3 py-1 text-[11px] font-medium text-[#6B5430]">
+              Galene Atelier
+            </span>
+            <h2 className="font-serif text-3xl leading-[1.08] text-[#1F2340]">
+              {name || product.name}
+            </h2>
+            {activePrices[0] && (
+              <p className="font-mono text-xl font-semibold text-[#1F2340]">
+                {formatMinorCurrency(activePrices[0].amount, activePrices[0].currency)}
+              </p>
+            )}
+            {description && (
+              <p className="whitespace-pre-line text-sm leading-relaxed text-[#5A6B7E]">
+                {description}
+              </p>
+            )}
+
+            {initialOptions.length > 0 && (
+              <div className="space-y-3 pt-2">
+                {initialOptions.map((opt) => {
+                  const hasSwatches = opt.values.some((v) => Boolean(v.swatch_hex));
+                  return (
+                    <div key={opt.id}>
+                      <p className="mb-1.5 text-xs font-medium text-[#1F2340]">{opt.name}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {opt.values.map((val, idx) =>
+                          hasSwatches ? (
+                            <span
+                              key={`${opt.name}-${val.value}-${idx}`}
+                              title={val.value}
+                              className={`h-7 w-7 rounded-full border ${
+                                idx === 0
+                                  ? "border-[#C59B43] ring-2 ring-[#C59B43] ring-offset-2"
+                                  : "border-black/15"
+                              }`}
+                              style={{ backgroundColor: val.swatch_hex ?? "#D4C9B8" }}
+                            />
+                          ) : (
+                            <span
+                              key={`${opt.name}-${val.value}-${idx}`}
+                              className={`rounded-full border px-3 py-1 text-xs ${
+                                idx === 0
+                                  ? "border-[#C59B43] bg-[#C59B43]/15 font-medium text-[#1F2340]"
+                                  : "border-[#E6E0D6] bg-white text-[#5A6B7E]"
+                              }`}
+                            >
+                              {val.value}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="pt-2">
+              <span className="inline-flex rounded-full bg-[#C59B43] px-6 py-3 text-xs font-semibold text-[#1a1408]">
+                Comprar
+              </span>
+              <p className="mt-2.5 text-[11px] text-[#5A6B7E]">
+                Pago seguro con Stripe · Apple Pay y Google Pay
+              </p>
+            </div>
+          </div>
+        </div>
+      </AdminPreviewModal>
     </div>
   );
 }

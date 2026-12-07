@@ -7,6 +7,7 @@ import type { Database, Json } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { AdminPreviewModal } from "@/components/AdminPreviewModal";
 import { PodcastManager } from "@/components/podcast/PodcastManager";
 
 type SiteContentRow = Database["public"]["Tables"]["site_content"]["Row"];
@@ -650,82 +651,93 @@ export function SitePagesManager({
         )}
       </div>
 
-      {previewOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setPreviewOpen(false)}
-        >
-          <div
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-border bg-bg p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
-                Vista previa · {section.label} ({locale.toUpperCase()})
-              </p>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                className="text-xs text-fg-muted hover:text-fg"
-              >
-                Cerrar
-              </button>
-            </div>
-            <div className="mt-4 space-y-3 text-sm text-fg">
-              {Object.keys(draft).length === 0 ? (
-                <p className="text-xs text-fg-muted">
-                  Aún no has escrito contenido en este borrador. La web mostrará el texto actual
-                  como respaldo hasta que publiques.
-                </p>
-              ) : (
-                Object.entries(draft).map(([k, v]) => {
-                  if (Array.isArray(v)) {
-                    return (
-                      <div key={k} className="space-y-2">
-                        {v.map((item, i) => {
-                          const o =
-                            item && typeof item === "object"
-                              ? (item as Record<string, unknown>)
-                              : null;
-                          const heading = o
-                            ? String(o.q ?? o.title ?? "")
-                            : String(item ?? "");
-                          const body = o ? String(o.a ?? o.body ?? "") : "";
-                          return (
-                            <div
-                              key={i}
-                              className="rounded-md border border-border bg-bg-subtle/60 p-3"
-                            >
-                              {heading && (
-                                <p className="font-medium text-fg">{heading}</p>
-                              )}
-                              {body && (
-                                <p className="mt-1 whitespace-pre-line text-xs text-fg-muted">
-                                  {body}
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  }
-                  if (typeof v === "string" && v.trim()) {
-                    return (
-                      <div key={k}>
-                        <p className="whitespace-pre-line text-sm leading-relaxed text-fg">
-                          {v}
-                        </p>
-                      </div>
-                    );
-                  }
-                  return null;
-                })
-              )}
-            </div>
-          </div>
+      <AdminPreviewModal
+        open={previewOpen}
+        title={`${section.label} (${locale.toUpperCase()})`}
+        liveUrl={isPublished ? `${webBaseUrl.replace(/\/+$/, "")}${section.previewPath}` : null}
+        onClose={() => setPreviewOpen(false)}
+      >
+        <div className="bg-[#161A31] px-6 py-10 text-[#F6F1E9]">
+          {(!isPublished || hasUnpublished) && (
+            <span className="inline-block rounded-full bg-[#B8893E]/25 px-3 py-1 text-[11px] text-[#e9cd92]">
+              Borrador (vista previa)
+            </span>
+          )}
+          <p className="mt-3 text-[11px] uppercase tracking-[0.22em] text-[#C9CFD6]">
+            {section.label}
+          </p>
+          <h2 className="mt-2 font-serif text-3xl leading-[1.08]">
+            {asStr(draft, "title") ||
+              asStr(draft, "heading") ||
+              asStr(draft, "name") ||
+              asStr(draft, "llc_name") ||
+              section.label}
+          </h2>
+          {(asStr(draft, "subtitle") || asStr(draft, "intro") || asStr(draft, "tagline")) && (
+            <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-[#C9CFD6]">
+              {asStr(draft, "subtitle") || asStr(draft, "intro") || asStr(draft, "tagline")}
+            </p>
+          )}
         </div>
-      )}
+
+        <div className="space-y-4 px-6 py-8">
+          {Object.keys(draft).length === 0 ? (
+            <p className="text-xs text-[#5A6B7E]">
+              Aún no has escrito contenido en este borrador. La web mostrará el texto actual como
+              respaldo hasta que publiques.
+            </p>
+          ) : (
+            Object.entries(draft).map(([k, v]) => {
+              if (Array.isArray(v)) {
+                return (
+                  <div key={k} className="space-y-3">
+                    {v.map((item, i) => {
+                      const o =
+                        item && typeof item === "object"
+                          ? (item as Record<string, unknown>)
+                          : null;
+                      const heading = o ? String(o.q ?? o.title ?? "") : String(item ?? "");
+                      const body = o ? String(o.a ?? o.body ?? "") : "";
+                      return (
+                        <div
+                          key={i}
+                          className="rounded-xl border border-[#E6E0D6] bg-white/80 p-4"
+                        >
+                          {heading && (
+                            <p className="font-serif text-lg text-[#1F2340]">{heading}</p>
+                          )}
+                          {body && (
+                            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#5A6B7E]">
+                              {body}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+              if (
+                typeof v === "string" &&
+                v.trim() &&
+                !["title", "heading", "name", "llc_name", "subtitle", "intro", "tagline"].includes(
+                  k
+                )
+              ) {
+                return (
+                  <p
+                    key={k}
+                    className="whitespace-pre-line text-sm leading-relaxed text-[#2B3050]"
+                  >
+                    {v}
+                  </p>
+                );
+              }
+              return null;
+            })
+          )}
+        </div>
+      </AdminPreviewModal>
     </div>
   );
 }

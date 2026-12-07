@@ -9,6 +9,7 @@ import {
   Circle,
   Clock,
   ExternalLink,
+  Eye,
   Film,
   Save,
   Send,
@@ -35,6 +36,7 @@ import {
 } from "@/components/posts/RichTextBlocksEditor";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { AdvancedSection } from "@/components/AdvancedSection";
+import { AdminPreviewModal } from "@/components/AdminPreviewModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
@@ -107,6 +109,7 @@ export function PostEditor({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   // Spanish-first primary fields (fallback to title/excerpt/body for legacy rows)
@@ -425,9 +428,18 @@ export function PostEditor({
           )}
         </div>
 
-        {/* Desktop primary actions: Guardar borrador · Clock (Programar) · Publicar ahora */}
+        {/* Desktop primary actions: Vista previa · Guardar borrador · Clock (Programar) · Publicar ahora */}
         {canEdit && (
           <div className="hidden items-center gap-2 md:flex">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg hover:bg-bg-subtle"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>Vista previa</span>
+            </button>
+
             <button
               type="button"
               disabled={saving}
@@ -990,6 +1002,14 @@ export function PostEditor({
         <div className="admin-mobile-bar flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setPreviewOpen(true)}
+            aria-label="Vista previa"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border bg-bg px-3 text-fg"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
             disabled={saving}
             onClick={() => void saveWithStatus("draft")}
             className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg"
@@ -1019,6 +1039,135 @@ export function PostEditor({
           </button>
         </div>
       )}
+
+      <AdminPreviewModal
+        open={previewOpen}
+        title={titleEs || "Nueva publicación"}
+        liveUrl={isLive ? liveUrl : null}
+        onClose={() => setPreviewOpen(false)}
+      >
+        <article className="mx-auto max-w-[680px] px-6 py-8">
+          <div className="flex flex-wrap items-center gap-2">
+            {pillar && (
+              <span className="rounded-full bg-[#EFE7D9] px-3 py-1 text-[11px] font-medium text-[#6B5430]">
+                {pillars.find((pl) => pl.slug === pillar)?.title_es ||
+                  pillars.find((pl) => pl.slug === pillar)?.title ||
+                  pillar}
+              </span>
+            )}
+            <span className="rounded-full border border-[#E6E0D6] px-2.5 py-0.5 text-[11px] text-[#5A6B7E]">
+              {type === "episode" ? "Episodio" : type === "video" ? "Video" : "Artículo"}
+            </span>
+          </div>
+
+          <h1 className="mt-4 font-serif text-3xl leading-[1.08] text-[#1F2340] sm:text-4xl">
+            {type === "episode" && episodeNumber
+              ? `Ep. ${episodeNumber} · ${titleEs || "Sin título"}`
+              : titleEs || "Sin título"}
+          </h1>
+
+          {excerptEs && (
+            <p className="mt-3 text-[15px] leading-relaxed text-[#5A6B7E]">{excerptEs}</p>
+          )}
+
+          {coverUrl && (
+            <div className="mt-6 overflow-hidden rounded-2xl border border-[#E6E0D6]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverUrl}
+                alt={titleEs || "Portada"}
+                className="max-h-[360px] w-full object-cover"
+              />
+            </div>
+          )}
+
+          {(type === "video" || type === "episode") && inlineVideoKey && (
+            <div className="mt-5 flex items-center gap-2 rounded-xl border border-[#E6E0D6] bg-[#161A31] px-4 py-3 text-xs text-[#F6F1E9]">
+              <Film className="h-4 w-4 text-[#C59B43]" />
+              <span>Video listo para reproducirse en el sitio</span>
+            </div>
+          )}
+
+          {type === "episode" && (youtubeUrl || appleUrl || spotifyUrl) && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {youtubeUrl && (
+                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                  Ver en YouTube
+                </span>
+              )}
+              {appleUrl && (
+                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                  Apple Podcasts
+                </span>
+              )}
+              {spotifyUrl && (
+                <span className="rounded-full border border-[#E6E0D6] bg-white px-3 py-1 text-xs text-[#1F2340]">
+                  Spotify
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="mt-7 space-y-4 text-[16px] leading-relaxed text-[#2B3050]">
+            {bodyEs.length === 0 ? (
+              <p className="text-sm italic text-[#8E96A4]">
+                Aún no has agregado bloques de texto.
+              </p>
+            ) : (
+              bodyEs.map((block, i) => {
+                if (block.type === "heading") {
+                  return (
+                    <h2
+                      key={i}
+                      className="pt-2 font-serif text-2xl leading-snug text-[#1F2340]"
+                    >
+                      {block.text}
+                    </h2>
+                  );
+                }
+                if (block.type === "quote") {
+                  return (
+                    <blockquote
+                      key={i}
+                      className="border-l-2 border-[#B8893E] pl-4 font-serif text-lg italic text-[#1F2340]"
+                    >
+                      {block.text}
+                    </blockquote>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={i} className="list-disc space-y-1 pl-5">
+                      {block.items.map((it, j) => (
+                        <li key={j}>{it}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+                if (block.type === "link") {
+                  return (
+                    <p key={i}>
+                      <span className="underline decoration-[#B8893E] underline-offset-4">
+                        {block.label}
+                      </span>
+                    </p>
+                  );
+                }
+                return (
+                  <p key={i} className="whitespace-pre-line">
+                    {block.text}
+                  </p>
+                );
+              })
+            )}
+          </div>
+
+          <div className="mt-8 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-5 py-4 text-xs leading-relaxed text-[#5A6B7E]">
+            Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
+            sientes muy cansada de día, vale la pena hablarlo con tu médica.
+          </div>
+        </article>
+      </AdminPreviewModal>
 
       <ConfirmDialog
         open={deleteOpen}
