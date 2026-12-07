@@ -41,6 +41,9 @@ export type OrderItem = {
   shipping: Json | null;
   needs_manual_review: boolean;
   review_reason: string | null;
+  return_status?: string;
+  return_reason?: string | null;
+  returned_at?: string | null;
   created_at: string;
 };
 
@@ -115,6 +118,7 @@ export function OrdersDashboardClient({
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
   const [notes, setNotes] = useState("");
+  const [returnReason, setReturnReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
@@ -131,6 +135,7 @@ export function OrdersDashboardClient({
     setCarrier(o.carrier ?? "");
     setTracking(o.tracking_number ?? "");
     setNotes(o.internal_notes ?? "");
+    setReturnReason(o.return_reason ?? "");
     setCopied(false);
     setErrorMsg(null);
   }
@@ -205,6 +210,8 @@ export function OrdersDashboardClient({
     tracking_number?: string | null;
     internal_notes?: string | null;
     needs_manual_review?: boolean;
+    return_status?: "none" | "requested" | "received_restocked" | "received_damaged";
+    return_reason?: string | null;
   }) {
     if (!canEdit || !selectedOrder) return;
     setSaving(true);
@@ -216,12 +223,20 @@ export function OrdersDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
-      const data = (await res.json()) as { order?: OrderItem; error?: string };
+      const data = (await res.json()) as {
+        order?: OrderItem;
+        emailSent?: boolean;
+        error?: string;
+      };
       if (!res.ok || !data.order) {
         throw new Error(data.error ?? "No se pudo actualizar el pedido.");
       }
       setOrders((prev) => prev.map((o) => (o.id === selectedOrder.id ? data.order! : o)));
-      setToast("Pedido actualizado.");
+      setToast(
+        data.emailSent
+          ? "Pedido actualizado y correo enviado automáticamente."
+          : "Pedido actualizado."
+      );
       router.refresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "No se pudo actualizar el pedido.");
@@ -746,6 +761,72 @@ export function OrdersDashboardClient({
                         </button>
                       )}
                     </div>
+                  </div>
+                )}
+
+                {/* Physical Return & Inventory Reconciliation Card */}
+                {canEdit && (
+                  <div className="space-y-2.5 rounded-xl border border-border bg-bg p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-fg">Devolución e inventario</p>
+                      {selectedOrder.return_status && selectedOrder.return_status !== "none" && (
+                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                          {selectedOrder.return_status === "received_restocked"
+                            ? "Reingresado al inventario"
+                            : selectedOrder.return_status === "received_damaged"
+                              ? "Recibido dañado (no sumado)"
+                              : "Devolución solicitada"}
+                        </span>
+                      )}
+                    </div>
+
+                    {selectedOrder.return_status === "received_restocked" ||
+                    selectedOrder.return_status === "received_damaged" ? (
+                      <p className="text-xs text-fg-muted">
+                        Registrada el{" "}
+                        {selectedOrder.returned_at
+                          ? formatDateTime(selectedOrder.returned_at)
+                          : "—"}
+                        {selectedOrder.return_reason ? ` · ${selectedOrder.return_reason}` : ""}
+                      </p>
+                    ) : (
+                      <>
+                        <input
+                          value={returnReason}
+                          onChange={(e) => setReturnReason(e.target.value)}
+                          placeholder="Motivo de la devolución (opcional)…"
+                          className="h-9 w-full rounded-md border border-border bg-bg-subtle px-3 text-xs text-fg"
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void updateOrder({
+                                return_status: "received_restocked",
+                                return_reason: returnReason.trim() || null,
+                              })
+                            }
+                            className="min-h-[34px] rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
+                          >
+                            Buen estado (+{selectedOrder.quantity} al inventario)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void updateOrder({
+                                return_status: "received_damaged",
+                                return_reason: returnReason.trim() || null,
+                              })
+                            }
+                            className="min-h-[34px] rounded-md border border-red-500/30 bg-red-500/10 px-3 text-[11px] font-medium text-red-600 hover:bg-red-500/20 disabled:opacity-50 dark:text-red-400"
+                          >
+                            Dañado (no sumar al stock)
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

@@ -24,7 +24,7 @@ export default async function OrdersPage() {
     supabase
       .from("store_orders")
       .select(
-        "id, product_id, variant_title, email, quantity, amount, currency, status, fulfillment_status, carrier, tracking_number, shipped_at, delivered_at, internal_notes, shipping, needs_manual_review, review_reason, created_at"
+        "id, product_id, variant_title, email, quantity, amount, currency, status, fulfillment_status, carrier, tracking_number, shipped_at, delivered_at, internal_notes, shipping, needs_manual_review, review_reason, return_status, return_reason, returned_at, created_at"
       )
       .eq("livemode", livemode)
       .order("created_at", { ascending: false })

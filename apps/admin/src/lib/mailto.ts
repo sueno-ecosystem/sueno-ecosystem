@@ -1,8 +1,14 @@
 /**
- * Helpers for customizable, sanitized mailto: templates
+ * Helpers for customizable, sanitized mailto: & Resend email templates
  * (strips CR/LF from headers per docs/security.md §2.4).
  */
-export type EmailTemplateKey = "shipped" | "delivered" | "restock" | "waitlist";
+export type EmailTemplateKey =
+  | "receipt"
+  | "shipped"
+  | "delivered"
+  | "return_received"
+  | "restock"
+  | "waitlist";
 
 export interface EmailTemplate {
   subject: string;
@@ -12,6 +18,24 @@ export interface EmailTemplate {
 export type EmailTemplatesMap = Record<EmailTemplateKey, EmailTemplate>;
 
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplatesMap = {
+  receipt: {
+    subject: "Confirmación de tu compra en Galene · {producto}",
+    body: [
+      "Hola,",
+      "",
+      "¡Gracias por tu compra en Galene! Hemos recibido tu pedido y ya lo estamos preparando.",
+      "",
+      "Producto: {producto}{variante}",
+      "Total pagado: {total}",
+      "",
+      "Apenas despachemos tu pedido, te enviaremos un correo con la transportadora y el número de guía.",
+      "",
+      "Si necesitas ayuda o gestionar un cambio/devolución, responde directamente a este correo.",
+      "",
+      "Con calma,",
+      "Equipo Galene",
+    ].join("\n"),
+  },
   shipped: {
     subject: "Tu pedido de Galene ya va en camino · {producto}",
     body: [
@@ -41,6 +65,19 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplatesMap = {
       "Equipo Galene",
     ].join("\n"),
   },
+  return_received: {
+    subject: "Recibimos tu devolución · {producto} · Galene",
+    body: [
+      "Hola,",
+      "",
+      "Te confirmamos que recibimos la devolución de {producto}{variante}.",
+      "",
+      "Si corresponde reembolso o cambio, ya lo estamos gestionando y te avisaremos apenas quede reflejado.",
+      "",
+      "Gracias por confiar en Galene.",
+      "Equipo Galene",
+    ].join("\n"),
+  },
   restock: {
     subject: "¡Volvió a estar disponible! {producto} · Galene",
     body: [
@@ -67,16 +104,27 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplatesMap = {
   },
 };
 
+const ALL_KEYS: EmailTemplateKey[] = [
+  "receipt",
+  "shipped",
+  "delivered",
+  "return_received",
+  "restock",
+  "waitlist",
+];
+
 export function mergeEmailTemplates(raw: unknown): EmailTemplatesMap {
   const out: EmailTemplatesMap = {
+    receipt: { ...DEFAULT_EMAIL_TEMPLATES.receipt },
     shipped: { ...DEFAULT_EMAIL_TEMPLATES.shipped },
     delivered: { ...DEFAULT_EMAIL_TEMPLATES.delivered },
+    return_received: { ...DEFAULT_EMAIL_TEMPLATES.return_received },
     restock: { ...DEFAULT_EMAIL_TEMPLATES.restock },
     waitlist: { ...DEFAULT_EMAIL_TEMPLATES.waitlist },
   };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   const obj = raw as Record<string, unknown>;
-  for (const key of ["shipped", "delivered", "restock", "waitlist"] as const) {
+  for (const key of ALL_KEYS) {
     const entry = obj[key];
     if (entry && typeof entry === "object" && !Array.isArray(entry)) {
       const e = entry as Record<string, unknown>;
@@ -96,6 +144,7 @@ export function renderEmailTemplate(
   vars: {
     producto?: string | null;
     variante?: string | null;
+    total?: string | null;
     transportadora?: string | null;
     guia?: string | null;
     enlace?: string | null;
@@ -104,13 +153,17 @@ export function renderEmailTemplate(
   const map: Record<string, string> = {
     producto: vars.producto?.trim() || "tu producto",
     variante: vars.variante?.trim() ? ` (${vars.variante.trim()})` : "",
+    total: vars.total?.trim() || "",
     transportadora: vars.transportadora?.trim() || "Por confirmar",
     guia: vars.guia?.trim() || "Por confirmar",
     enlace: vars.enlace?.trim() || "https://galenerituals.com/tienda",
   };
 
   const replaceVars = (str: string) =>
-    str.replace(/\{(producto|variante|transportadora|guia|enlace)\}/g, (_, k: string) => map[k] ?? "");
+    str.replace(
+      /\{(producto|variante|total|transportadora|guia|enlace)\}/g,
+      (_, k: string) => map[k] ?? ""
+    );
 
   return {
     subject: replaceVars(tpl.subject),
@@ -164,6 +217,16 @@ export function buildDeliveredTemplate(
   custom?: EmailTemplate
 ): EmailTemplate {
   return renderEmailTemplate(custom ?? DEFAULT_EMAIL_TEMPLATES.delivered, {
+    producto: args.productName,
+    variante: args.variantTitle,
+  });
+}
+
+export function buildReturnReceivedTemplate(
+  args: { productName: string; variantTitle?: string | null },
+  custom?: EmailTemplate
+): EmailTemplate {
+  return renderEmailTemplate(custom ?? DEFAULT_EMAIL_TEMPLATES.return_received, {
     producto: args.productName,
     variante: args.variantTitle,
   });

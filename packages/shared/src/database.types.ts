@@ -348,6 +348,52 @@ export type Database = {
           },
         ]
       }
+      inventory_movements: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          livemode: boolean
+          order_id: string | null
+          product_id: string
+          quantity_delta: number
+          reason: string | null
+          sku: string | null
+          stock_after: number
+          type: string
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          livemode?: boolean
+          order_id?: string | null
+          product_id: string
+          quantity_delta: number
+          reason?: string | null
+          sku?: string | null
+          stock_after: number
+          type: string
+          variant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          livemode?: boolean
+          order_id?: string | null
+          product_id?: string
+          quantity_delta?: number
+          reason?: string | null
+          sku?: string | null
+          stock_after?: number
+          type?: string
+          variant_id?: string
+        }
+        Relationships: []
+      }
       outbound_clicks: {
         Row: {
           bundle_id: string | null
@@ -1052,6 +1098,9 @@ export type Database = {
           product_id: string | null
           quantity: number
           refunded_at: string | null
+          return_reason: string | null
+          return_status: string
+          returned_at: string | null
           review_reason: string | null
           shipped_at: string | null
           shipping: Json | null
@@ -1084,6 +1133,9 @@ export type Database = {
           product_id?: string | null
           quantity?: number
           refunded_at?: string | null
+          return_reason?: string | null
+          return_status?: string
+          returned_at?: string | null
           review_reason?: string | null
           shipped_at?: string | null
           shipping?: Json | null
@@ -1115,6 +1167,9 @@ export type Database = {
           product_id?: string | null
           quantity?: number
           refunded_at?: string | null
+          return_reason?: string | null
+          return_status?: string
+          returned_at?: string | null
           review_reason?: string | null
           shipped_at?: string | null
           shipping?: Json | null

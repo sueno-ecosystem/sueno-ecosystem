@@ -8,13 +8,35 @@ import {
   Bell,
   Check,
   Copy,
+  History,
   Mail,
   Minus,
   Package,
   Plus,
+  Send,
+  X,
 } from "lucide-react";
-import { publicMediaUrl } from "@/lib/format";
+import { formatDateTime, publicMediaUrl } from "@/lib/format";
 import { buildMailtoHref, buildRestockTemplate, type EmailTemplate } from "@/lib/mailto";
+
+type MovementRow = {
+  id: string;
+  type: string;
+  quantity_delta: number;
+  stock_after: number;
+  reason: string | null;
+  sku: string | null;
+  order_id: string | null;
+  created_at: string;
+};
+
+const MOVEMENT_LABELS: Record<string, string> = {
+  sale: "Venta",
+  return_restock: "Devolución (reingresada)",
+  return_damaged: "Devolución (dañada)",
+  restock_batch: "Nuevo lote",
+  adjustment: "Ajuste manual",
+};
 
 export type InventoryRow = {
   id: string;
@@ -50,6 +72,12 @@ export function InventoryDashboardClient({
   const [filter, setFilter] = useState<InventoryFilter>("all");
   const [search, setSearch] = useState("");
   const [draftStock, setDraftStock] = useState<Record<string, string>>({});
+  const [batchOpenId, setBatchOpenId] = useState<string | null>(null);
+  const [batchQty, setBatchQty] = useState("10");
+  const [batchNote, setBatchNote] = useState("");
+  const [historyRow, setHistoryRow] = useState<InventoryRow | null>(null);
+  const [movements, setMovements] = useState<MovementRow[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -92,6 +120,8 @@ export function InventoryDashboardClient({
       stock?: number;
       track_inventory?: boolean;
       allow_backorder?: boolean;
+      movement_type?: "restock_batch" | "adjustment";
+      reason?: string;
     }
   ) {
     if (!canEdit) return;
@@ -136,6 +166,50 @@ export function InventoryDashboardClient({
       router.refresh();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "No se pudo actualizar el inventario.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function openHistory(row: InventoryRow) {
+    setHistoryRow(row);
+    setLoadingHistory(true);
+    setMovements([]);
+    try {
+      const res = await fetch(`/api/inventory/${row.id}`);
+      const data = (await res.json()) as { movements?: MovementRow[] };
+      setMovements(data.movements ?? []);
+    } catch {
+      setMovements([]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }
+
+  async function sendRestockViaResend(variantId: string) {
+    if (!canEdit) return;
+    setBusyId(variantId);
+    setErrorMsg(null);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/inventory/${variantId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send_restock_emails" }),
+      });
+      const data = (await res.json()) as { sentCount?: number; skipped?: boolean; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "No se pudieron enviar los correos.");
+      if (data.skipped) {
+        setToast("Resend no está activado aún — usa 'Abrir correo' o configura RESEND_API_KEY.");
+      } else {
+        setRows((prev) =>
+          prev.map((r) => (r.id === variantId ? { ...r, waitlistEmails: [] } : r))
+        );
+        setToast(`Se enviaron ${data.sentCount ?? 0} avisos automáticos por Resend.`);
+        router.refresh();
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Error al enviar avisos.");
     } finally {
       setBusyId(null);
     }
@@ -375,73 +449,142 @@ export function InventoryDashboardClient({
                     </div>
                   </div>
 
-                  {/* Quick Inline Stock Adjuster */}
-                  {canEdit && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-[11px] text-fg-muted">
-                        <input
-                          type="checkbox"
-                          checked={r.allowBackorder}
-                          disabled={busyId === r.id}
-                          onChange={(e) =>
-                            void saveVariantPatch(r.id, { allow_backorder: e.target.checked })
-                          }
-                        />
-                        <span>Sobre pedido</span>
-                      </label>
+                  {/* Quick Inline Stock Adjuster + Batch + History */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void openHistory(r)}
+                      className="inline-flex h-9 items-center gap-1 rounded-md border border-border bg-bg-subtle px-2.5 text-[11px] font-medium text-fg-muted hover:border-accent hover:text-fg"
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      <span>Historial</span>
+                    </button>
 
-                      <div className="flex items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
+                    {canEdit && (
+                      <>
                         <button
                           type="button"
-                          disabled={busyId === r.id || r.stock <= 0}
-                          onClick={() =>
-                            void saveVariantPatch(r.id, {
-                              stock: Math.max(0, r.stock - 1),
-                              track_inventory: true,
-                            })
-                          }
-                          aria-label="Restar 1 unidad"
-                          className="flex h-8 w-8 items-center justify-center rounded-md bg-bg text-fg hover:text-accent disabled:opacity-35"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          value={currentVal}
-                          onChange={(e) =>
-                            setDraftStock((prev) => ({ ...prev, [r.id]: e.target.value }))
-                          }
-                          onBlur={() => {
-                            const parsed = parseInt(currentVal, 10);
-                            if (Number.isFinite(parsed) && parsed >= 0 && parsed !== r.stock) {
-                              void saveVariantPatch(r.id, {
-                                stock: parsed,
-                                track_inventory: true,
-                              });
-                            }
+                          onClick={() => {
+                            setBatchOpenId((prev) => (prev === r.id ? null : r.id));
+                            setBatchQty("10");
+                            setBatchNote("");
                           }}
-                          aria-label="Unidades en stock"
-                          className="h-8 w-16 rounded-md bg-bg px-2 text-center font-mono text-sm font-semibold text-fg focus:outline-none focus:ring-1 focus:ring-accent"
-                        />
-                        <button
-                          type="button"
-                          disabled={busyId === r.id}
-                          onClick={() =>
-                            void saveVariantPatch(r.id, {
-                              stock: r.stock + 1,
-                              track_inventory: true,
-                            })
-                          }
-                          aria-label="Sumar 1 unidad"
-                          className="flex h-8 w-8 items-center justify-center rounded-md bg-bg text-fg hover:text-accent disabled:opacity-35"
+                          className="inline-flex h-9 items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 text-[11px] font-medium text-fg hover:border-accent"
                         >
-                          <Plus className="h-3.5 w-3.5" />
+                          <Plus className="h-3 w-3 text-accent" />
+                          <span>Lote</span>
                         </button>
-                      </div>
-                    </div>
-                  )}
+
+                        <label className="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                          <input
+                            type="checkbox"
+                            checked={r.allowBackorder}
+                            disabled={busyId === r.id}
+                            onChange={(e) =>
+                              void saveVariantPatch(r.id, { allow_backorder: e.target.checked })
+                            }
+                          />
+                          <span>Sobre pedido</span>
+                        </label>
+
+                        <div className="flex items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
+                          <button
+                            type="button"
+                            disabled={busyId === r.id || r.stock <= 0}
+                            onClick={() =>
+                              void saveVariantPatch(r.id, {
+                                stock: Math.max(0, r.stock - 1),
+                                track_inventory: true,
+                                movement_type: "adjustment",
+                              })
+                            }
+                            aria-label="Restar 1 unidad"
+                            className="flex h-8 w-8 items-center justify-center rounded-md bg-bg text-fg hover:text-accent disabled:opacity-35"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            value={currentVal}
+                            onChange={(e) =>
+                              setDraftStock((prev) => ({ ...prev, [r.id]: e.target.value }))
+                            }
+                            onBlur={() => {
+                              const parsed = parseInt(currentVal, 10);
+                              if (Number.isFinite(parsed) && parsed >= 0 && parsed !== r.stock) {
+                                void saveVariantPatch(r.id, {
+                                  stock: parsed,
+                                  track_inventory: true,
+                                  movement_type: "adjustment",
+                                });
+                              }
+                            }}
+                            aria-label="Unidades en stock"
+                            className="h-8 w-16 rounded-md bg-bg px-2 text-center font-mono text-sm font-semibold text-fg focus:outline-none focus:ring-1 focus:ring-accent"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyId === r.id}
+                            onClick={() =>
+                              void saveVariantPatch(r.id, {
+                                stock: r.stock + 1,
+                                track_inventory: true,
+                                movement_type: "restock_batch",
+                              })
+                            }
+                            aria-label="Sumar 1 unidad"
+                            className="flex h-8 w-8 items-center justify-center rounded-md bg-bg text-fg hover:text-accent disabled:opacity-35"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
+
+                {/* Inline New Production Batch Form */}
+                {batchOpenId === r.id && canEdit && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const qty = parseInt(batchQty, 10);
+                      if (!Number.isFinite(qty) || qty <= 0) return;
+                      await saveVariantPatch(r.id, {
+                        stock: r.stock + qty,
+                        track_inventory: true,
+                        movement_type: "restock_batch",
+                        reason: batchNote.trim() || `Ingreso de lote (+${qty})`,
+                      });
+                      setBatchOpenId(null);
+                    }}
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-subtle/60 p-3 text-xs"
+                  >
+                    <span className="font-medium text-fg">Sumar lote:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      value={batchQty}
+                      onChange={(e) => setBatchQty(e.target.value)}
+                      className="h-9 w-20 rounded-md border border-border bg-bg px-2 text-center font-mono text-xs text-fg"
+                    />
+                    <input
+                      value={batchNote}
+                      onChange={(e) => setBatchNote(e.target.value)}
+                      placeholder="Nota del lote (ej. Taller Colombia · Lote #3)"
+                      className="h-9 min-w-[200px] flex-1 rounded-md border border-border bg-bg px-3 text-xs text-fg"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busyId === r.id}
+                      className="h-9 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg hover:opacity-90"
+                    >
+                      Registrar ingreso
+                    </button>
+                  </form>
+                )}
 
                 {/* Restock Waitlist Strip with 1-Click Mailto Template */}
                 {r.waitlistEmails.length > 0 && (
@@ -457,12 +600,23 @@ export function InventoryDashboardClient({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {canEdit && (
+                        <button
+                          type="button"
+                          disabled={busyId === r.id}
+                          onClick={() => void sendRestockViaResend(r.id)}
+                          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md bg-accent px-3 text-[11px] font-medium text-accent-fg hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Send className="h-3 w-3" />
+                          <span>Enviar aviso automático</span>
+                        </button>
+                      )}
                       <a
                         href={restockHref}
-                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md bg-accent px-3 text-[11px] font-medium text-accent-fg hover:opacity-90"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border bg-bg px-2.5 text-[11px] text-fg hover:border-accent"
                       >
-                        <Mail className="h-3.5 w-3.5" />
-                        <span>Abrir correo de aviso</span>
+                        <Mail className="h-3 w-3" />
+                        <span>Abrir correo</span>
                       </a>
                       <button
                         type="button"
@@ -498,6 +652,86 @@ export function InventoryDashboardClient({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* INVENTORY LEDGER HISTORY MODAL */}
+      {historyRow && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Historial de movimientos de inventario"
+          onClick={() => setHistoryRow(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-bg shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border bg-bg-subtle/60 px-5 py-4">
+              <div>
+                <p className="text-sm font-semibold text-fg">
+                  Historial · {historyRow.productName}
+                </p>
+                <p className="text-xs text-fg-muted">
+                  Stock actual: <strong>{historyRow.stock}</strong>
+                  {historyRow.sku ? ` · SKU: ${historyRow.sku}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryRow(null)}
+                aria-label="Cerrar"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-fg-muted hover:text-fg"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              {loadingHistory ? (
+                <p className="py-8 text-center text-xs text-fg-muted">Cargando movimientos…</p>
+              ) : movements.length === 0 ? (
+                <p className="py-8 text-center text-xs text-fg-muted">
+                  Aún no hay movimientos registrados para esta variante. Cada venta, devolución o
+                  ingreso de lote aparecerá aquí automáticamente.
+                </p>
+              ) : (
+                <div className="divide-y divide-border rounded-xl border border-border">
+                  {movements.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-fg">
+                          {MOVEMENT_LABELS[m.type] ?? m.type}
+                        </p>
+                        {m.reason && <p className="text-[11px] text-fg-muted">{m.reason}</p>}
+                        <p className="text-[10px] text-fg-muted">
+                          {formatDateTime(m.created_at)}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right font-mono">
+                        <p
+                          className={`text-sm font-semibold ${
+                            m.quantity_delta > 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : m.quantity_delta < 0
+                                ? "text-red-600 dark:text-red-400"
+                                : "text-fg-muted"
+                          }`}
+                        >
+                          {m.quantity_delta > 0 ? `+${m.quantity_delta}` : m.quantity_delta}
+                        </p>
+                        <p className="text-[10px] text-fg-muted">Saldo: {m.stock_after}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

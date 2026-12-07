@@ -15,8 +15,10 @@ const SingleTemplateSchema = z
 
 const EmailTemplatesSchema = z
   .object({
+    receipt: SingleTemplateSchema,
     shipped: SingleTemplateSchema,
     delivered: SingleTemplateSchema,
+    return_received: SingleTemplateSchema,
     restock: SingleTemplateSchema,
     waitlist: SingleTemplateSchema,
   })

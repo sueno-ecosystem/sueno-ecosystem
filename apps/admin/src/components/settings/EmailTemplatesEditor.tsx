@@ -19,9 +19,18 @@ const TEMPLATE_META: Record<
     vars: Array<{ token: string; label: string }>;
   }
 > = {
+  receipt: {
+    label: "Recibo de compra",
+    description: "Se envía automáticamente al comprador apenas Stripe confirma el pago.",
+    vars: [
+      { token: "{producto}", label: "Producto" },
+      { token: "{variante}", label: "Variante" },
+      { token: "{total}", label: "Total pagado" },
+    ],
+  },
   shipped: {
     label: "Pedido enviado",
-    description: "Se usa al hacer clic en 'Abrir correo' dentro de un pedido enviado.",
+    description: "Se envía al marcar un pedido como enviado (o al abrir tu correo).",
     vars: [
       { token: "{producto}", label: "Producto" },
       { token: "{variante}", label: "Variante" },
@@ -31,7 +40,15 @@ const TEMPLATE_META: Record<
   },
   delivered: {
     label: "Pedido entregado",
-    description: "Se usa cuando marcas un pedido como entregado y quieres confirmar al comprador.",
+    description: "Se envía cuando marcas un pedido como entregado.",
+    vars: [
+      { token: "{producto}", label: "Producto" },
+      { token: "{variante}", label: "Variante" },
+    ],
+  },
+  return_received: {
+    label: "Devolución",
+    description: "Se envía cuando registras la devolución recibida en un pedido.",
     vars: [
       { token: "{producto}", label: "Producto" },
       { token: "{variante}", label: "Variante" },
@@ -53,7 +70,14 @@ const TEMPLATE_META: Record<
   },
 };
 
-const KEYS: EmailTemplateKey[] = ["shipped", "delivered", "restock", "waitlist"];
+const KEYS: EmailTemplateKey[] = [
+  "receipt",
+  "shipped",
+  "delivered",
+  "return_received",
+  "restock",
+  "waitlist",
+];
 
 export function EmailTemplatesEditor({
   initialTemplates,
@@ -64,7 +88,7 @@ export function EmailTemplatesEditor({
 }) {
   const router = useRouter();
   const [templates, setTemplates] = useState<EmailTemplatesMap>(initialTemplates);
-  const [activeKey, setActiveKey] = useState<EmailTemplateKey>("shipped");
+  const [activeKey, setActiveKey] = useState<EmailTemplateKey>("receipt");
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -75,6 +99,7 @@ export function EmailTemplatesEditor({
   const sampleRendered = renderEmailTemplate(current, {
     producto: "Antifaz de Seda",
     variante: "Crema",
+    total: "$149.000 COP",
     transportadora: "Servientrega",
     guia: "9123456789",
     enlace: "https://galenerituals.com/tienda/antifaz-de-seda",

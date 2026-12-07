@@ -459,31 +459,144 @@ async function tryRecordStoreOrder(
       ? variant.title
       : null;
 
-  const { error: insertErr } = await supabase.from("store_orders").upsert(
-    {
-      product_id: priceRow.product_id,
-      price_id: priceRow.id,
-      variant_id: variant?.id ?? null,
-      variant_title: snapshotVariantTitle,
-      variant_sku: variant?.sku ?? null,
-      stripe_checkout_session_id: session.id,
-      stripe_payment_intent_id: paymentIntentId,
-      user_id: userId,
-      email,
-      quantity,
-      amount,
-      currency,
-      status: "paid",
-      needs_manual_review: needsManualReview,
-      review_reason: reviewReason,
-      shipping,
-      ph_distinct_id: phDistinctId,
-      livemode: Boolean(session.livemode),
-    },
-    { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true }
-  );
+  const { data: insertedOrder, error: insertErr } = await supabase
+    .from("store_orders")
+    .upsert(
+      {
+        product_id: priceRow.product_id,
+        price_id: priceRow.id,
+        variant_id: variant?.id ?? null,
+        variant_title: snapshotVariantTitle,
+        variant_sku: variant?.sku ?? null,
+        stripe_checkout_session_id: session.id,
+        stripe_payment_intent_id: paymentIntentId,
+        user_id: userId,
+        email,
+        quantity,
+        amount,
+        currency,
+        status: "paid",
+        needs_manual_review: needsManualReview,
+        review_reason: reviewReason,
+        shipping,
+        ph_distinct_id: phDistinctId,
+        livemode: Boolean(session.livemode),
+      },
+      { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true }
+    )
+    .select("id")
+    .maybeSingle();
 
   if (insertErr) throw insertErr;
+
+  // Record immutable inventory ledger entry for physical sales
+  if (product?.type === "physical" && variant && insertedOrder?.id) {
+    const { data: latestVariant } = await supabase
+      .from("store_product_variants")
+      .select("stock")
+      .eq("id", variant.id)
+      .maybeSingle();
+
+    await supabase.from("inventory_movements").insert({
+      variant_id: variant.id,
+      product_id: priceRow.product_id,
+      order_id: insertedOrder.id,
+      type: "sale",
+      quantity_delta: -quantity,
+      stock_after: latestVariant?.stock ?? 0,
+      reason: "Venta confirmada por Stripe",
+      sku: variant.sku ?? null,
+      livemode: Boolean(session.livemode),
+    });
+  }
+
+  // Send branded Galene receipt email via Resend if RESEND_API_KEY is configured
+  const resendApiKey = Deno.env.get("RESEND_API_KEY")?.trim();
+  if (resendApiKey && email && insertedOrder?.id) {
+    try {
+      const [{ data: prodRow }, { data: tplSetting }] = await Promise.all([
+        supabase.from("store_products").select("name").eq("id", priceRow.product_id).maybeSingle(),
+        supabase.from("app_settings").select("value").eq("key", "email_templates").maybeSingle(),
+      ]);
+
+      const productName = prodRow?.name ?? "tu producto";
+      const totalFormatted = `${(amount / 100).toLocaleString("es-CO", {
+        minimumFractionDigits: currency.toLowerCase() === "cop" ? 0 : 2,
+      })} ${currency.toUpperCase()}`;
+
+      const rawTemplates =
+        tplSetting?.value && typeof tplSetting.value === "object"
+          ? (tplSetting.value as Record<string, { subject?: string; body?: string }>)
+          : null;
+      const rawSubject =
+        rawTemplates?.receipt?.subject?.trim() ||
+        "Confirmación de tu compra en Galene · {producto}";
+      const rawBody =
+        rawTemplates?.receipt?.body?.trim() ||
+        [
+          "Hola,",
+          "",
+          "¡Gracias por tu compra en Galene! Hemos recibido tu pedido y ya lo estamos preparando.",
+          "",
+          "Producto: {producto}{variante}",
+          "Total pagado: {total}",
+          "",
+          "Apenas despachemos tu pedido, te enviaremos un correo con la transportadora y el número de guía.",
+          "",
+          "Con calma,",
+          "Equipo Galene",
+        ].join("\n");
+
+      const vars: Record<string, string> = {
+        producto: productName,
+        variante: snapshotVariantTitle ? ` (${snapshotVariantTitle})` : "",
+        total: totalFormatted,
+      };
+      const render = (s: string) =>
+        s.replace(/\{(producto|variante|total)\}/g, (_, k: string) => vars[k] ?? "");
+
+      const subject = render(rawSubject).replace(/[\r\n]+/g, " ").trim();
+      const textBody = render(rawBody);
+      const escapeHtml = (s: string) =>
+        s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      const htmlParagraphs = textBody
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map(
+          (p) =>
+            `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#2B3050;">${escapeHtml(
+              p
+            ).replace(/\n/g, "<br/>")}</p>`
+        )
+        .join("");
+
+      const from = (
+        Deno.env.get("RESEND_FROM_EMAIL")?.trim() || "Galene <hola@galenerituals.com>"
+      ).replace(/[\r\n]+/g, " ");
+
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [email.replace(/[\r\n]+/g, "")],
+          subject,
+          text: textBody,
+          html: `<div style="background:#F4EFE6;padding:24px;font-family:sans-serif;"><div style="max-width:560px;margin:0 auto;background:#FBF8F3;border:1px solid #E6E0D6;border-radius:16px;overflow:hidden;"><div style="background:#161A31;padding:20px;text-align:center;"><span style="font-size:12px;font-weight:600;letter-spacing:0.28em;color:#E9CD92;">GALENE</span></div><div style="padding:28px;">${htmlParagraphs}</div></div></div>`,
+        }),
+      });
+    } catch {
+      console.error(JSON.stringify({ event: "store_receipt_email_failed" }));
+    }
+  }
 
   await capturePostHog(phDistinctId ?? session.id, "store_order_paid", {
     product_id: priceRow.product_id,
