@@ -113,7 +113,7 @@ export function AdminPreviewModal({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`h-fit min-h-[420px] w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FBF8F3] text-[#1F2340] shadow-2xl transition-all ${
+          className={`@container h-fit min-h-[420px] w-full overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#FBF8F3] text-[#1F2340] shadow-2xl transition-all ${
             viewport === "mobile" ? "max-w-[390px]" : "max-w-[920px]"
           }`}
         >

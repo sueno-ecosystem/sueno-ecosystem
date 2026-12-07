@@ -38,8 +38,20 @@ const safeHrefUrl = z
     }
   }, "Only http, https, or mailto links are allowed");
 
+const safePostImageKey = z
+  .string()
+  .trim()
+  .max(300)
+  .refine(
+    (v) =>
+      v === "" ||
+      (!v.includes("..") &&
+        /^posts\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+\.(?:jpg|jpeg|png|webp|avif|gif|heic)$/i.test(v)),
+    "Invalid post image key"
+  );
+
 // Structured JSON rich-text blocks per docs/security.md §3.2 (zero raw HTML)
-const RichTextBlockSchema = z.discriminatedUnion("type", [
+const LeafRichTextBlockSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("paragraph"),
@@ -72,7 +84,25 @@ const RichTextBlockSchema = z.discriminatedUnion("type", [
       href: safeHrefUrl,
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("image"),
+      key: safePostImageKey,
+      alt: z.string().trim().max(200).optional(),
+      caption: z.string().trim().max(400).optional(),
+    })
+    .strict(),
 ]);
+
+const ColumnsRichTextBlockSchema = z
+  .object({
+    type: z.literal("columns"),
+    layout: z.enum(["50-50", "60-40", "40-60", "3-col"]),
+    columns: z.array(z.array(LeafRichTextBlockSchema).max(20)).min(2).max(3),
+  })
+  .strict();
+
+const RichTextBlockSchema = z.union([LeafRichTextBlockSchema, ColumnsRichTextBlockSchema]);
 
 const RichTextBodySchema = z.array(RichTextBlockSchema).max(200);
 

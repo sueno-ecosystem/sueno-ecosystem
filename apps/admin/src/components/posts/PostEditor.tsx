@@ -31,7 +31,10 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
 import { VideoUploadField } from "@/components/videos/VideoUploadField";
 import {
+  parseBlocks,
   RichTextBlocksEditor,
+  type ColumnLayout,
+  type LeafRichTextBlock,
   type RichTextBlock,
 } from "@/components/posts/RichTextBlocksEditor";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
@@ -52,11 +55,90 @@ type VideoOption = {
 };
 type SeriesOption = { id: string; title: string; title_es?: string | null };
 
-function parseBlocks(raw: unknown): RichTextBlock[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (b): b is RichTextBlock =>
-      typeof b === "object" && b !== null && "type" in b
+function previewColumnsClass(layout: ColumnLayout): string {
+  switch (layout) {
+    case "60-40":
+      return "@md:grid-cols-[3fr_2fr]";
+    case "40-60":
+      return "@md:grid-cols-[2fr_3fr]";
+    case "3-col":
+      return "@md:grid-cols-3";
+    case "50-50":
+    default:
+      return "@md:grid-cols-2";
+  }
+}
+
+function renderPreviewLeaf(block: LeafRichTextBlock, key: string | number) {
+  if (block.type === "heading") {
+    if (block.level === 3) {
+      return (
+        <h3 key={key} className="pt-2 font-serif text-xl leading-snug text-[#1F2340]">
+          {block.text}
+        </h3>
+      );
+    }
+    return (
+      <h2 key={key} className="pt-2 font-serif text-2xl leading-snug text-[#1F2340]">
+        {block.text}
+      </h2>
+    );
+  }
+  if (block.type === "quote") {
+    return (
+      <blockquote
+        key={key}
+        className="border-l-2 border-[#B8893E] pl-4 font-serif text-lg italic text-[#1F2340]"
+      >
+        {block.text}
+      </blockquote>
+    );
+  }
+  if (block.type === "list") {
+    const items = block.items.map((x) => x.trim()).filter(Boolean);
+    if (items.length === 0) return null;
+    return (
+      <ul key={key} className="list-disc space-y-1 pl-5">
+        {items.map((it, j) => (
+          <li key={j}>{it}</li>
+        ))}
+      </ul>
+    );
+  }
+  if (block.type === "link") {
+    return (
+      <p key={key}>
+        <span className="underline decoration-[#B8893E] underline-offset-4">
+          {block.label}
+        </span>
+      </p>
+    );
+  }
+  if (block.type === "image") {
+    const src = publicMediaUrl(block.key);
+    if (!src) return null;
+    return (
+      <figure key={key} className="space-y-1.5">
+        <div className="overflow-hidden rounded-xl border border-[#E6E0D6]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={block.alt || block.caption || ""}
+            className="w-full object-cover"
+          />
+        </div>
+        {block.caption && (
+          <figcaption className="text-xs leading-relaxed text-[#5A6B7E]">
+            {block.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+  return (
+    <p key={key} className="whitespace-pre-line">
+      {block.text}
+    </p>
   );
 }
 
@@ -649,9 +731,9 @@ export function PostEditor({
           <MediaUploadField
             kind="post_cover"
             entityId={uploadEntityId}
-            accept="image/jpeg,image/png,image/webp"
-            label="Portada"
-            hint="JPG, PNG o WebP · máx. 5 MB"
+            accept="image/*"
+            label="Portada (opcional)"
+            hint="JPG, PNG, WebP, HEIC… · máx. 20 MB"
             currentKey={coverKey}
             disabled={!canEdit}
             onUploaded={async (res) => {
@@ -663,12 +745,30 @@ export function PostEditor({
             }}
           />
           {coverUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={coverUrl}
-              alt={titleEs || "Portada"}
-              className="h-40 rounded-lg border border-border object-cover"
-            />
+            <div className="flex flex-wrap items-end gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverUrl}
+                alt={titleEs || "Portada"}
+                className="h-40 rounded-lg border border-border object-cover"
+              />
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setCoverKey(null);
+                    if (post) {
+                      await updatePostAction(post.id, { cover_key: null });
+                      setToast("Portada eliminada.");
+                    }
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-border px-2.5 text-xs text-fg-muted hover:text-red-500"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Quitar portada</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -839,10 +939,12 @@ export function PostEditor({
         <div className="space-y-2">
           <label className="block text-xs font-medium text-fg">Contenido</label>
           <p className="text-[11px] text-fg-muted">
-            Agrega párrafos, subtítulos, citas o listas.
+            Agrega párrafos, imágenes, citas o filas en columnas. Arrastra cualquier bloque desde el
+            ícono lateral para moverlo o colocarlo dentro de una columna.
           </p>
           <RichTextBlocksEditor
             blocks={bodyEs}
+            uploadEntityId={uploadEntityId}
             disabled={!canEdit}
             onChange={setBodyEs}
           />
@@ -959,6 +1061,7 @@ export function PostEditor({
                 <label className="block text-xs text-fg-muted">Body (EN)</label>
                 <RichTextBlocksEditor
                   blocks={bodyEn}
+                  uploadEntityId={uploadEntityId}
                   disabled={!canEdit}
                   onChange={setBodyEn}
                 />
@@ -1108,56 +1211,28 @@ export function PostEditor({
             </div>
           )}
 
-          <div className="mt-7 space-y-4 text-[16px] leading-relaxed text-[#2B3050]">
+          <div className="mt-7 space-y-5 text-[16px] leading-relaxed text-[#2B3050]">
             {bodyEs.length === 0 ? (
               <p className="text-sm italic text-[#8E96A4]">
                 Aún no has agregado bloques de texto.
               </p>
             ) : (
               bodyEs.map((block, i) => {
-                if (block.type === "heading") {
+                if (block.type === "columns") {
                   return (
-                    <h2
+                    <div
                       key={i}
-                      className="pt-2 font-serif text-2xl leading-snug text-[#1F2340]"
+                      className={`grid gap-5 ${previewColumnsClass(block.layout)}`}
                     >
-                      {block.text}
-                    </h2>
-                  );
-                }
-                if (block.type === "quote") {
-                  return (
-                    <blockquote
-                      key={i}
-                      className="border-l-2 border-[#B8893E] pl-4 font-serif text-lg italic text-[#1F2340]"
-                    >
-                      {block.text}
-                    </blockquote>
-                  );
-                }
-                if (block.type === "list") {
-                  return (
-                    <ul key={i} className="list-disc space-y-1 pl-5">
-                      {block.items.map((it, j) => (
-                        <li key={j}>{it}</li>
+                      {block.columns.map((col, ci) => (
+                        <div key={ci} className="space-y-3">
+                          {col.map((leaf, li) => renderPreviewLeaf(leaf, `${i}-${ci}-${li}`))}
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   );
                 }
-                if (block.type === "link") {
-                  return (
-                    <p key={i}>
-                      <span className="underline decoration-[#B8893E] underline-offset-4">
-                        {block.label}
-                      </span>
-                    </p>
-                  );
-                }
-                return (
-                  <p key={i} className="whitespace-pre-line">
-                    {block.text}
-                  </p>
-                );
+                return renderPreviewLeaf(block, i);
               })
             )}
           </div>
