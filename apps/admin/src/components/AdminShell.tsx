@@ -38,6 +38,7 @@ import type { AdminRole } from "@/lib/auth";
 import { breadcrumbsForPath, visibleNavGroups, type NavItem } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/client";
 import { CommandPalette } from "@/components/CommandPalette";
+import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 import { useTheme } from "@/components/ThemeProvider";
 
 const ICONS: Record<NavItem["icon"], React.ComponentType<{ className?: string }>> = {
@@ -203,25 +204,37 @@ export function AdminShell({
           collapsed ? "w-14" : "w-56"
         }`}
       >
-        <div className="flex h-12 items-center justify-between border-b border-border px-3">
-          {!collapsed && (
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="inline-block h-2 w-2 rounded-full bg-accent" />
-              <span>Galene</span>
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="rounded-md p-1.5 text-fg-muted hover:bg-bg-muted hover:text-fg"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
+        <div className="border-b border-[#252B4A] bg-[#161A31] text-[#F6F1E9]">
+          <div className="flex h-14 items-center justify-between gap-2 px-3">
+            {!collapsed ? (
+              <Link
+                href="/"
+                className="flex min-w-0 items-center gap-2.5"
+                aria-label="Galene Inicio"
+              >
+                <GaleneRingIntro maxWidth={44} compact priority className="shrink-0" />
+                <span className="truncate text-[11px] font-semibold tracking-[0.26em] text-[#F6F1E9]">
+                  GALENE
+                </span>
+              </Link>
             ) : (
-              <PanelLeftClose className="h-4 w-4" />
+              <Link href="/" aria-label="Galene Inicio" className="mx-auto">
+                <GaleneRingIntro maxWidth={28} compact priority />
+              </Link>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="shrink-0 rounded-md p-1.5 text-[#C9CFD6] hover:bg-white/10 hover:text-white"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {renderNavList(false)}
@@ -276,14 +289,16 @@ export function AdminShell({
             ref={drawerRef}
             className="safe-top safe-bottom relative z-10 flex h-full w-[min(84vw,300px)] flex-col border-r border-border bg-bg-subtle shadow-xl"
           >
-            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+            <div className="flex h-14 items-center justify-between border-b border-[#252B4A] bg-[#161A31] px-4 text-[#F6F1E9]">
               <Link
                 href="/"
                 onClick={() => setDrawerOpen(false)}
-                className="flex items-center gap-2 text-base font-semibold tracking-tight"
+                className="flex items-center gap-2.5"
               >
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" />
-                <span>Galene Admin</span>
+                <GaleneRingIntro maxWidth={46} compact priority className="shrink-0" />
+                <span className="text-xs font-semibold tracking-[0.26em] text-[#F6F1E9]">
+                  GALENE
+                </span>
               </Link>
               <button
                 type="button"
@@ -292,7 +307,7 @@ export function AdminShell({
                   hamburgerRef.current?.focus();
                 }}
                 aria-label="Close navigation"
-                className="flex h-11 w-11 items-center justify-center rounded-md text-fg-muted hover:bg-bg-muted hover:text-fg"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-[#C9CFD6] hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>

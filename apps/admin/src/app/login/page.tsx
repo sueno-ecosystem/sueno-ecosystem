@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { useTheme } from "@/components/ThemeProvider";
+import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 
 export default function LoginPage() {
-  const { mode, cycle } = useTheme();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -33,75 +31,80 @@ export default function LoginPage() {
       setStatus("sent");
     } catch (err) {
       setStatus("error");
-      setError(err instanceof Error ? err.message : "Could not send magic link.");
+      setError(err instanceof Error ? err.message : "No se pudo enviar el enlace de acceso.");
     }
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-bg px-4 text-fg">
-      <button
-        type="button"
-        onClick={cycle}
-        title={`Theme: ${mode}`}
-        className="absolute right-4 top-4 flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-2.5 py-1 text-xs text-fg-muted hover:bg-bg-muted hover:text-fg"
-      >
-        {mode === "light" && <Sun className="h-3.5 w-3.5" />}
-        {mode === "dark" && <Moon className="h-3.5 w-3.5" />}
-        {mode === "system" && <Monitor className="h-3.5 w-3.5" />}
-        <span className="capitalize">{mode}</span>
-      </button>
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#101325] px-4 py-10 text-[#F6F1E9]">
+      {/* Subtle warm Galene glow behind ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/4 h-[360px] w-[360px] rounded-full bg-[#B8893E]/15 blur-3xl"
+      />
 
-      <div className="w-full max-w-sm rounded-lg border border-border bg-bg-subtle p-7 sm:p-8">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-accent" />
-          <h1 className="text-base font-semibold tracking-tight">Galene Admin</h1>
+      <div className="relative z-10 w-full max-w-md space-y-6">
+        {/* Animated Landing Hero Ring */}
+        <div className="flex flex-col items-center">
+          <GaleneRingIntro maxWidth={280} priority />
+          <p className="mt-4 text-xs font-semibold tracking-[0.32em] text-[#E9CD92]">
+            GALENE · ADMIN
+          </p>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          Sign in with a magic link. Admin access is required.
-        </p>
 
-        {!configured ? (
-          <div className="mt-6 rounded-md border border-border bg-bg p-4 text-xs leading-relaxed text-fg-muted">
-            Supabase not configured. Set{" "}
-            <code className="font-mono text-fg">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="font-mono text-fg">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{" "}
-            <code className="font-mono text-fg">apps/admin/.env.local</code>.
-          </div>
-        ) : status === "sent" ? (
-          <div className="mt-6 rounded-md border border-border bg-bg p-4 text-sm leading-relaxed text-fg">
-            Check <span className="font-medium">{email}</span> for your sign-in link.
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="mt-6 space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="email" className="block text-xs font-medium text-fg">
-                Email address
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@<your-domain>"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-bg px-3.5 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-              />
+        {/* Auth Card */}
+        <div className="rounded-2xl border border-[#2B3154] bg-[#161A31]/90 p-7 shadow-2xl backdrop-blur-md sm:p-8">
+          <h1 className="font-serif text-2xl leading-snug text-[#F6F1E9]">
+            Bienvenida de vuelta
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#C9CFD6]">
+            Ingresa tu correo y te enviaremos un enlace mágico para entrar al panel.
+          </p>
+
+          {!configured ? (
+            <div className="mt-6 rounded-xl border border-[#2B3154] bg-[#101325] p-4 text-xs leading-relaxed text-[#C9CFD6]">
+              Supabase no configurado. Define{" "}
+              <code className="font-mono text-[#F6F1E9]">NEXT_PUBLIC_SUPABASE_URL</code> y{" "}
+              <code className="font-mono text-[#F6F1E9]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> en{" "}
+              <code className="font-mono text-[#F6F1E9]">apps/admin/.env.local</code>.
             </div>
+          ) : status === "sent" ? (
+            <div className="mt-6 rounded-xl border border-[#B8893E]/40 bg-[#B8893E]/10 p-4 text-sm leading-relaxed text-[#F6F1E9]">
+              Revisa <span className="font-semibold text-[#E9CD92]">{email}</span> y haz clic en el
+              enlace para ingresar.
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} className="mt-6 space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="email" className="block text-xs font-medium text-[#C9CFD6]">
+                  Correo electrónico
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="tu@correo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-[#2B3154] bg-[#101325] px-3.5 text-sm text-[#F6F1E9] placeholder:text-[#7E879D] focus:border-[#E9CD92] focus:outline-none focus:ring-2 focus:ring-[#E9CD92]/20"
+                />
+              </div>
 
-            {status === "error" && error && (
-              <p className="text-xs text-red-500">{error}</p>
-            )}
+              {status === "error" && error && (
+                <p className="text-xs text-red-400">{error}</p>
+              )}
 
-            <button
-              type="submit"
-              disabled={status === "loading"}
-              className="h-10 w-full rounded-md bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              {status === "loading" ? "Sending link…" : "Send magic link"}
-            </button>
-          </form>
-        )}
+              <button
+                type="submit"
+                disabled={status === "loading"}
+                className="h-11 w-full rounded-lg bg-[#E9CD92] px-4 text-sm font-semibold text-[#161A31] transition hover:bg-[#F3DEB1] disabled:opacity-60"
+              >
+                {status === "loading" ? "Enviando enlace…" : "Enviar enlace mágico"}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );
