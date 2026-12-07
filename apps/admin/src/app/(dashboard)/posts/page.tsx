@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function PostsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; type?: string }>;
 }) {
   const [supabase, session, params, membershipEnabled] = await Promise.all([
     createClient(),
@@ -41,6 +41,11 @@ export default async function PostsPage({
     process.env.NEXT_PUBLIC_WEB_URL ||
     "https://galenerituals.com";
 
+  const initialTypeFilter =
+    params.type === "article" || params.type === "episode" || params.type === "video"
+      ? params.type
+      : "all";
+
   return (
     <div className="space-y-4">
       <ContentTabs active="posts" membershipEnabled={membershipEnabled} />
@@ -51,6 +56,7 @@ export default async function PostsPage({
         canEdit={canEdit}
         webBaseUrl={webBaseUrl}
         membershipEnabled={membershipEnabled}
+        initialTypeFilter={initialTypeFilter}
         openNewOnMount={params.new === "1"}
       />
     </div>

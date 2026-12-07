@@ -17,7 +17,7 @@ const STATUS_FILTERS = ["all", "draft", "scheduled", "published", "archived"] as
 const TYPE_LABELS: Record<(typeof TYPE_FILTERS)[number], string> = {
   all: "Todos los tipos",
   article: "Artículo",
-  episode: "Episodio",
+  episode: "Podcast",
   video: "Video",
 };
 
@@ -57,6 +57,7 @@ export function PostsTable({
   canEdit,
   webBaseUrl = "https://galenerituals.com",
   membershipEnabled = false,
+  initialTypeFilter = "all",
 }: {
   initialPosts: PostRow[];
   likesByPostId: Record<string, number>;
@@ -64,12 +65,24 @@ export function PostsTable({
   canEdit: boolean;
   webBaseUrl?: string;
   membershipEnabled?: boolean;
+  initialTypeFilter?: (typeof TYPE_FILTERS)[number];
   openNewOnMount?: boolean;
 }) {
   const router = useRouter();
-  const [typeFilter, setTypeFilter] = useState<(typeof TYPE_FILTERS)[number]>("all");
+  const [typeFilter, setTypeFilter] =
+    useState<(typeof TYPE_FILTERS)[number]>(initialTypeFilter);
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
+
+  const typeCounts = useMemo(() => {
+    const counts = { all: initialPosts.length, article: 0, episode: 0, video: 0 };
+    for (const p of initialPosts) {
+      if (p.type === "article") counts.article += 1;
+      else if (p.type === "episode") counts.episode += 1;
+      else if (p.type === "video") counts.video += 1;
+    }
+    return counts;
+  }, [initialPosts]);
 
   const pillarMap = useMemo(
     () => new Map(pillars.map((p) => [p.slug, p.title_es || p.title])),
@@ -95,7 +108,8 @@ export function PostsTable({
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Publicaciones</h1>
           <p className="text-sm text-fg-muted">
-            Artículos, episodios y videos para la comunidad. Haz clic en cualquiera para editarlo.
+            Artículos, podcast y videos para la comunidad. Filtra por tipo o haz clic en cualquiera
+            para editarlo.
           </p>
         </div>
         {canEdit && (
@@ -162,7 +176,8 @@ export function PostsTable({
                     : "text-fg-muted hover:text-fg"
                 }`}
               >
-                {t === "all" ? "Todos" : TYPE_LABELS[t]}
+                {t === "all" ? "Todos" : TYPE_LABELS[t]}{" "}
+                <span className="opacity-60">({typeCounts[t]})</span>
               </button>
             ))}
           </div>
