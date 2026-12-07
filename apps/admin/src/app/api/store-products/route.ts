@@ -1,14 +1,24 @@
 import { z } from "zod";
+import type { Database } from "@galene/shared";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
 import { getAdminStripe, getAdminStripeLivemode, stripeIdempotencyKey } from "@/lib/stripe";
 import {
   AmountSchema,
   CurrencySchema,
+  R2ProductKeySchema,
   SlugSchema,
   jsonNoStore,
   readStrictJson,
   requireStoreAdmin,
+  syncStripeProductImages,
 } from "@/lib/store-products-api";
+
+const CharacteristicItemSchema = z
+  .object({
+    label: z.string().trim().min(1).max(120),
+    value: z.string().trim().min(1).max(400),
+  })
+  .strict();
 
 const CreateStoreProductSchema = z
   .object({
@@ -16,12 +26,29 @@ const CreateStoreProductSchema = z
     name: z.string().trim().min(1).max(200),
     description: z.string().trim().max(4000).nullable().optional(),
     type: z.enum(["access", "physical", "subscription"]),
+    status: z.enum(["draft", "active"]).optional(),
     seo_title: z.string().trim().max(160).nullable().optional(),
     seo_description: z.string().trim().max(320).nullable().optional(),
+    measurements: z.string().trim().max(2000).nullable().optional(),
+    characteristics: z.array(CharacteristicItemSchema).max(30).optional(),
+    shipping_returns_policy: z.string().trim().max(4000).nullable().optional(),
+    care_instructions: z.string().trim().max(4000).nullable().optional(),
+    why_we_made_it: z.string().trim().max(2000).nullable().optional(),
     access_months: z.number().int().min(1).max(120).nullable().optional(),
     requires_shipping: z.boolean().optional(),
     stock: z.number().int().min(0).max(1_000_000).nullable().optional(),
     weight_grams: z.number().int().min(0).max(1_000_000).nullable().optional(),
+    images: z
+      .array(
+        z
+          .object({
+            r2_key: R2ProductKeySchema,
+            alt: z.string().trim().max(200).optional(),
+          })
+          .strict()
+      )
+      .max(20)
+      .optional(),
     initial_price: z
       .object({
         amount: AmountSchema,
@@ -79,6 +106,14 @@ export async function POST(req: Request) {
     .limit(1)
     .maybeSingle();
 
+  const targetStatus = input.status ?? "draft";
+  if (targetStatus === "active" && !input.initial_price) {
+    return jsonNoStore(
+      { error: "Agrega un precio antes de publicar este producto en la tienda." },
+      400
+    );
+  }
+
   const nextSort = (maxSortRow?.sort ?? -1) + 1;
   const requiresShipping =
     input.type === "physical" ? (input.requires_shipping ?? true) : false;
@@ -90,10 +125,15 @@ export async function POST(req: Request) {
       name: input.name,
       description: input.description ?? null,
       type: input.type,
-      status: "draft",
+      status: targetStatus,
       sort: nextSort,
       seo_title: input.seo_title ?? null,
       seo_description: input.seo_description ?? null,
+      measurements: input.measurements ?? null,
+      characteristics: input.characteristics ?? [],
+      shipping_returns_policy: input.shipping_returns_policy ?? null,
+      care_instructions: input.care_instructions ?? null,
+      why_we_made_it: input.why_we_made_it ?? null,
       access_months: input.type === "access" ? (input.access_months ?? 12) : null,
       requires_shipping: requiresShipping,
       stock: input.type === "physical" ? (input.stock ?? null) : null,
@@ -118,7 +158,7 @@ export async function POST(req: Request) {
       {
         name: created.name,
         description: created.description ?? undefined,
-        active: false, // draft starts inactive in Stripe
+        active: targetStatus === "active",
         metadata: {
           galene_managed: "true",
           galene_product_id: created.id,
@@ -232,7 +272,25 @@ export async function POST(req: Request) {
       });
     }
 
-    return jsonNoStore({ product: synced, price: createdPrice }, 201);
+    let createdImages: Database["public"]["Tables"]["store_product_images"]["Row"][] = [];
+    if (input.images && input.images.length > 0) {
+      const rows = input.images.map((img, idx) => ({
+        product_id: synced.id,
+        r2_key: img.r2_key,
+        alt: img.alt?.trim() || synced.name,
+        sort: idx,
+      }));
+      const { data: insertedImgs } = await service
+        .from("store_product_images")
+        .insert(rows)
+        .select("*");
+      createdImages = insertedImgs ?? [];
+      if (createdImages.length > 0) {
+        await syncStripeProductImages(synced.id, stripeProduct.id, createdImages[0].id);
+      }
+    }
+
+    return jsonNoStore({ product: synced, price: createdPrice, images: createdImages }, 201);
   } catch (err) {
     // Roll back the unsynced draft row if Stripe product creation failed
     await service.from("store_products").delete().eq("id", created.id);

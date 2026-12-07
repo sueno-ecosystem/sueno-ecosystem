@@ -109,7 +109,7 @@ export function StoreProductEditor({
   webBaseUrl,
   stripeConfigured,
 }: {
-  initialProduct: StoreProductRow;
+  initialProduct: StoreProductRow | null;
   initialPrices: StorePriceRow[];
   initialImages: StoreImageRow[];
   initialOptions: OptionWithValues[];
@@ -122,7 +122,11 @@ export function StoreProductEditor({
   const canEdit = role === "owner" || role === "editor";
   const isOwner = role === "owner";
 
-  const [product, setProduct] = useState<StoreProductRow>(initialProduct);
+  const [product, setProduct] = useState<StoreProductRow | null>(initialProduct);
+  const [uploadEntityId] = useState(() => initialProduct?.id ?? crypto.randomUUID());
+  const [productType, setProductType] = useState<"physical" | "access">(
+    initialProduct?.type === "access" ? "access" : "physical"
+  );
   const [prices, setPrices] = useState<StorePriceRow[]>(initialPrices);
   const [images, setImages] = useState<StoreImageRow[]>(initialImages);
   const [selectedImgIdx, setSelectedImgIdx] = useState(0);
@@ -135,34 +139,42 @@ export function StoreProductEditor({
   const [customSeoOpen, setCustomSeoOpen] = useState(false);
 
   // Product copy & specificity fields
-  const [name, setName] = useState(initialProduct.name);
-  const [slug, setSlug] = useState(initialProduct.slug);
-  const [slugTouched, setSlugTouched] = useState(Boolean(initialProduct.slug));
-  const [description, setDescription] = useState(initialProduct.description ?? "");
-  const [measurements, setMeasurements] = useState(initialProduct.measurements ?? "");
+  const [name, setName] = useState(initialProduct?.name ?? "");
+  const [slug, setSlug] = useState(initialProduct?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialProduct?.slug));
+  const [description, setDescription] = useState(initialProduct?.description ?? "");
+  const [measurements, setMeasurements] = useState(initialProduct?.measurements ?? "");
   const [characteristics, setCharacteristics] = useState<CharacteristicItem[]>(() =>
-    parseCharacteristics(initialProduct.characteristics)
+    parseCharacteristics(initialProduct?.characteristics)
   );
   const [shippingPolicy, setShippingPolicy] = useState(
-    initialProduct.shipping_returns_policy ?? ""
+    initialProduct?.shipping_returns_policy ?? ""
   );
   const [careInstructions, setCareInstructions] = useState(
-    initialProduct.care_instructions ?? ""
+    initialProduct?.care_instructions ?? ""
   );
-  const [whyWeMadeIt, setWhyWeMadeIt] = useState(initialProduct.why_we_made_it ?? "");
+  const [whyWeMadeIt, setWhyWeMadeIt] = useState(initialProduct?.why_we_made_it ?? "");
 
   // SEO & Logistics
-  const [seoTitle, setSeoTitle] = useState(initialProduct.seo_title ?? "");
-  const [seoDescription, setSeoDescription] = useState(initialProduct.seo_description ?? "");
+  const [seoTitle, setSeoTitle] = useState(initialProduct?.seo_title ?? "");
+  const [seoDescription, setSeoDescription] = useState(initialProduct?.seo_description ?? "");
   const [accessMonths, setAccessMonths] = useState(
-    initialProduct.access_months !== null ? String(initialProduct.access_months) : ""
+    initialProduct?.access_months !== null && initialProduct?.access_months !== undefined
+      ? String(initialProduct.access_months)
+      : "12"
   );
-  const [requiresShipping, setRequiresShipping] = useState(initialProduct.requires_shipping);
+  const [requiresShipping, setRequiresShipping] = useState(
+    initialProduct?.requires_shipping ?? true
+  );
   const [stock, setStock] = useState(
-    initialProduct.stock !== null ? String(initialProduct.stock) : ""
+    initialProduct?.stock !== null && initialProduct?.stock !== undefined
+      ? String(initialProduct.stock)
+      : ""
   );
   const [weightGrams, setWeightGrams] = useState(
-    initialProduct.weight_grams !== null ? String(initialProduct.weight_grams) : ""
+    initialProduct?.weight_grams !== null && initialProduct?.weight_grams !== undefined
+      ? String(initialProduct.weight_grams)
+      : ""
   );
   const [savingDetails, setSavingDetails] = useState(false);
 
@@ -174,7 +186,7 @@ export function StoreProductEditor({
   // Images state
   const [busyImage, setBusyImage] = useState(false);
 
-  const effectiveSlug = (slugTouched ? slug : slugify(name)).trim() || product.slug;
+  const effectiveSlug = (slugTouched ? slug : slugify(name)).trim() || "producto";
   const previewHref = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${effectiveSlug}`;
   const activePrices = prices.filter((p) => p.active);
 
@@ -183,7 +195,7 @@ export function StoreProductEditor({
   const autoSeoDescription = (
     seoDescription.trim() ||
     description.trim() ||
-    `${name.trim()} — Galene Atelier`
+    `${name.trim() || "Producto"} — Galene Atelier`
   ).slice(0, 320);
 
   const safeImgIdx = Math.min(selectedImgIdx, Math.max(0, images.length - 1));
@@ -199,7 +211,7 @@ export function StoreProductEditor({
     setToast(null);
     setErrorMsg(null);
 
-    const nextStatus = targetStatus ?? (product.status as "draft" | "active" | "archived");
+    const nextStatus = targetStatus ?? ((product?.status as "draft" | "active" | "archived") || "draft");
     const cleanChars = characteristics
       .map((c) => ({ label: c.label.trim(), value: c.value.trim() }))
       .filter((c) => c.label.length > 0 && c.value.length > 0);
@@ -212,6 +224,77 @@ export function StoreProductEditor({
       ) || null;
 
     try {
+      // CREATE MODE (1-step live product builder!)
+      if (!product) {
+        let initialPrice: { amount: number; currency: "usd" | "cop" } | undefined;
+        if (isOwner && priceAmountMajor.trim()) {
+          const parsed = Number(priceAmountMajor.replace(/,/g, ""));
+          if (!Number.isFinite(parsed) || parsed <= 0) {
+            throw new Error("Ingresa un precio válido.");
+          }
+          initialPrice = { amount: Math.round(parsed * 100), currency: priceCurrency };
+        }
+        if (nextStatus === "active" && !initialPrice) {
+          throw new Error("Escribe un precio en el producto antes de publicar en la tienda.");
+        }
+
+        const res = await fetch("/api/store-products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            slug: effectiveSlug,
+            description: description.trim() || null,
+            type: productType,
+            status: nextStatus === "active" ? "active" : "draft",
+            seo_title: computedSeoTitle,
+            seo_description: computedSeoDesc,
+            measurements: measurements.trim() || null,
+            characteristics: cleanChars,
+            shipping_returns_policy: shippingPolicy.trim() || null,
+            care_instructions: careInstructions.trim() || null,
+            why_we_made_it: whyWeMadeIt.trim() || null,
+            ...(productType === "access"
+              ? { access_months: accessMonths.trim() === "" ? 12 : parseInt(accessMonths, 10) }
+              : {
+                  requires_shipping: requiresShipping,
+                  stock: stock.trim() === "" ? null : parseInt(stock, 10),
+                  weight_grams: weightGrams.trim() === "" ? null : parseInt(weightGrams, 10),
+                }),
+            ...(images.length > 0
+              ? {
+                  images: images.map((img) => ({
+                    r2_key: img.r2_key,
+                    alt: img.alt || name.trim(),
+                  })),
+                }
+              : {}),
+            ...(initialPrice ? { initial_price: initialPrice } : {}),
+          }),
+        });
+        const data = (await res.json()) as {
+          product?: StoreProductRow;
+          price?: StorePriceRow | null;
+          images?: StoreImageRow[];
+          error?: string;
+        };
+        if (!res.ok || !data.product) {
+          throw new Error(data.error ?? "No se pudo crear el producto.");
+        }
+        setProduct(data.product);
+        if (data.price) setPrices([data.price]);
+        if (data.images && data.images.length > 0) setImages(data.images);
+        setSlug(data.product.slug);
+        setSlugTouched(true);
+        setToast(
+          nextStatus === "active" ? "Producto publicado en la tienda." : "Borrador guardado."
+        );
+        router.replace(`/products/${data.product.id}`);
+        router.refresh();
+        return;
+      }
+
+      // UPDATE MODE
       const res = await fetch(`/api/store-products/${product.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -261,7 +344,7 @@ export function StoreProductEditor({
 
   async function submitNewPrice(e: React.FormEvent) {
     e.preventDefault();
-    if (!isOwner) return;
+    if (!isOwner || !product) return;
     setSavingPrice(true);
     setToast(null);
     setErrorMsg(null);
@@ -304,13 +387,37 @@ export function StoreProductEditor({
   }
 
   async function handleImageUploaded(r2Key: string, file: File) {
+    const autoAlt =
+      inferAltFromFilename(
+        file.name,
+        `${name.trim() || product?.name || "Producto Galene"} — foto ${images.length + 1}`
+      ) ||
+      name.trim() ||
+      product?.name ||
+      "Producto Galene";
+
+    // Stage locally when product hasn't been created yet
+    if (!product) {
+      const staged: StoreImageRow = {
+        id: crypto.randomUUID(),
+        product_id: uploadEntityId,
+        r2_key: r2Key,
+        alt: autoAlt,
+        sort: images.length,
+        created_at: new Date().toISOString(),
+      };
+      setImages((prev) => {
+        const next = [...prev, staged];
+        setSelectedImgIdx(next.length - 1);
+        return next;
+      });
+      setToast("Foto agregada con texto Alt automático.");
+      return;
+    }
+
     setBusyImage(true);
     setToast(null);
     setErrorMsg(null);
-    const autoAlt =
-      inferAltFromFilename(file.name, `${name.trim() || product.name} — foto ${images.length + 1}`) ||
-      name.trim() ||
-      product.name;
     try {
       const res = await fetch(`/api/store-products/${product.id}/images`, {
         method: "POST",
@@ -343,6 +450,8 @@ export function StoreProductEditor({
     setImages(next);
     setSelectedImgIdx(target);
 
+    if (!product) return;
+
     const res = await fetch(`/api/store-products/${product.id}/images`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -356,7 +465,13 @@ export function StoreProductEditor({
 
   async function saveImageAlt(imageId: string, alt: string) {
     if (!canEdit) return;
-    const cleanAlt = alt.trim() || name.trim() || product.name;
+    const cleanAlt = alt.trim() || name.trim() || product?.name || "Producto Galene";
+    if (!product) {
+      setImages((prev) =>
+        prev.map((img) => (img.id === imageId ? { ...img, alt: cleanAlt } : img))
+      );
+      return;
+    }
     const res = await fetch(`/api/store-products/${product.id}/images`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -374,6 +489,11 @@ export function StoreProductEditor({
 
   async function deleteImage(imageId: string) {
     if (!canEdit) return;
+    if (!product) {
+      setImages((prev) => prev.filter((i) => i.id !== imageId));
+      setSelectedImgIdx(0);
+      return;
+    }
     setBusyImage(true);
     setErrorMsg(null);
     try {
@@ -408,7 +528,7 @@ export function StoreProductEditor({
     setCharacteristics((prev) => prev.filter((_, i) => i !== index));
   }
 
-  const isLive = product.status === "active";
+  const isLive = product?.status === "active";
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24 md:pb-12">
@@ -422,7 +542,31 @@ export function StoreProductEditor({
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Productos</span>
           </Link>
-          <StatusBadge status={product.status} />
+          {product ? (
+            <StatusBadge status={product.status} />
+          ) : (
+            <div className="inline-flex rounded-lg border border-border bg-bg-subtle p-0.5">
+              {(
+                [
+                  ["physical", "Producto físico"],
+                  ["access", "Acceso"],
+                ] as const
+              ).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setProductType(val)}
+                  className={`min-h-[28px] rounded-md px-2.5 text-xs font-medium transition ${
+                    productType === val
+                      ? "bg-bg text-fg shadow-xs"
+                      : "text-fg-muted hover:text-fg"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
           {isLive && (
             <a
               href={previewHref}
@@ -659,7 +803,7 @@ export function StoreProductEditor({
                   <div className="rounded-xl border border-dashed border-[#D8CBB8] bg-white/80 p-3">
                     <MediaUploadField
                       kind="store_product_image"
-                      entityId={product.id}
+                      entityId={uploadEntityId}
                       accept="image/*"
                       label="Agregar foto del producto"
                       hint="JPG, PNG, WebP, HEIC… · Alt SEO se llena automáticamente"
@@ -696,7 +840,7 @@ export function StoreProductEditor({
                 />
               )}
 
-              {/* Live Price Display */}
+              {/* Live Price Display (or inline Price input when creating!) */}
               <div className="flex flex-wrap items-center gap-2">
                 {activePrices.length > 0 ? (
                   activePrices.map((pr) => (
@@ -707,9 +851,33 @@ export function StoreProductEditor({
                       {formatMinorCurrency(pr.amount, pr.currency)}
                     </span>
                   ))
+                ) : !product && isOwner && !cleanPreview ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E6D9C2] bg-white px-3 py-2">
+                    <select
+                      aria-label="Moneda"
+                      value={priceCurrency}
+                      onChange={(e) => setPriceCurrency(e.target.value as "usd" | "cop")}
+                      className="bg-transparent text-xs font-semibold text-[#6B5430] focus:outline-none"
+                    >
+                      <option value="cop">COP $</option>
+                      <option value="usd">USD $</option>
+                    </select>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={priceAmountMajor}
+                      onChange={(e) => setPriceAmountMajor(e.target.value)}
+                      placeholder={priceCurrency === "cop" ? "149000" : "48.00"}
+                      className="w-28 bg-transparent font-mono text-base font-semibold text-[#1F2340] placeholder:font-normal placeholder:text-[#A3AAB5] focus:outline-none"
+                    />
+                  </div>
+                ) : priceAmountMajor.trim() ? (
+                  <span className="font-mono text-lg font-semibold text-[#1F2340]">
+                    {priceCurrency.toUpperCase()} {priceAmountMajor}
+                  </span>
                 ) : (
                   <span className="text-xs italic text-[#8E96A4]">
-                    Agrega un precio abajo para poder publicar
+                    Agrega un precio para poder publicar
                   </span>
                 )}
               </div>
@@ -976,22 +1144,28 @@ export function StoreProductEditor({
         </div>
       </div>
 
-      {/* VARIANTS, COLORS, SIZES & STOCK */}
-      <div className="mx-auto max-w-[960px] rounded-xl border border-border bg-bg p-5">
-        <VariantsTab
-          productId={product.id}
-          initialOptions={initialOptions}
-          initialVariants={initialVariants}
-          prices={prices}
-          images={images}
-          canEdit={canEdit}
-          isOwner={isOwner}
-          stripeConfigured={stripeConfigured}
-        />
-      </div>
+      {/* VARIANTS, COLORS, SIZES & STOCK (available right after first save) */}
+      {product ? (
+        <div className="mx-auto max-w-[960px] rounded-xl border border-border bg-bg p-5">
+          <VariantsTab
+            productId={product.id}
+            initialOptions={initialOptions}
+            initialVariants={initialVariants}
+            prices={prices}
+            images={images}
+            canEdit={canEdit}
+            isOwner={isOwner}
+            stripeConfigured={stripeConfigured}
+          />
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[960px] rounded-xl border border-dashed border-border bg-bg-subtle/40 px-5 py-4 text-xs text-fg-muted">
+          Guarda el borrador una vez para agregar colores, tallas o variantes con stock individual.
+        </div>
+      )}
 
-      {/* BASE PRICE (Owner) */}
-      {isOwner && (
+      {/* BASE PRICE (Owner, edit mode) */}
+      {isOwner && product && (
         <div className="mx-auto max-w-[960px] space-y-3 rounded-xl border border-border bg-bg p-5">
           <div>
             <h2 className="text-sm font-semibold text-fg">Precio base del producto</h2>
@@ -1115,7 +1289,7 @@ export function StoreProductEditor({
           title="Opciones avanzadas"
           description="Logística física, historial de cambios y archivar producto."
         >
-          {product.type === "physical" ? (
+          {(product?.type ?? productType) === "physical" ? (
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="flex items-center gap-2 text-xs text-fg">
                 <input
@@ -1164,11 +1338,13 @@ export function StoreProductEditor({
             </div>
           )}
 
-          <div className="border-t border-border pt-3">
-            <AuditHistoryTab tableName="store_products" rowId={product.id} />
-          </div>
+          {product && (
+            <div className="border-t border-border pt-3">
+              <AuditHistoryTab tableName="store_products" rowId={product.id} />
+            </div>
+          )}
 
-          {canEdit && product.status !== "archived" && (
+          {canEdit && product && product.status !== "archived" && (
             <div className="border-t border-border pt-3">
               <button
                 type="button"

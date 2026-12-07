@@ -30,7 +30,7 @@ const QUICK_ACTIONS = [
   {
     title: "Nuevo producto",
     desc: "Crea una pieza en la tienda con fotos, precio y stock.",
-    href: "/products?new=1",
+    href: "/products/new",
     icon: Package,
   },
   {
