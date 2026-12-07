@@ -2,8 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, RefreshCw, Upload, X } from "lucide-react";
-import { MAX_VIDEO_BYTES, MULTIPART_PART_SIZE } from "@/lib/media/storage";
-import { inspectMp4File } from "@/lib/media/mp4-inspector";
+import {
+  MAX_VIDEO_BYTES,
+  MULTIPART_PART_SIZE,
+  inferMediaContentType,
+  isAllowedVideoContentType,
+} from "@/lib/media/storage";
 
 interface CompletedPart {
   partNumber: number;
@@ -270,18 +274,17 @@ export function VideoUploadField({
     setError(null);
 
     if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) {
-      setError("Video must be between 1 byte and 3.5 GB.");
+      setError("El video debe pesar entre 1 byte y 3.5 GB.");
+      return;
+    }
+
+    const contentType = inferMediaContentType(file.name, file.type);
+    if (!isAllowedVideoContentType(contentType)) {
+      setError("Formato de video no soportado. Usa MP4, MOV, WebM, M4V o MKV.");
       return;
     }
 
     setPhase("inspecting");
-    const inspection = await inspectMp4File(file);
-    if (!inspection.ok) {
-      setPhase("idle");
-      setError(inspection.error ?? "Invalid MP4 file.");
-      return;
-    }
-
     const durationSeconds = await readLocalVideoDuration(file);
     if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     setLocalPreviewUrl(URL.createObjectURL(file));
@@ -292,7 +295,7 @@ export function VideoUploadField({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           videoId,
-          contentType: "video/mp4",
+          contentType,
           sizeBytes: file.size,
         }),
       });
@@ -434,7 +437,7 @@ export function VideoUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept="video/mp4,video/quicktime,video/*"
+          accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.avi,.ogv"
           disabled={disabled || busy}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -446,15 +449,15 @@ export function VideoUploadField({
         <Upload className="h-4 w-4 text-fg-muted" />
         <p className="mt-1.5 text-xs text-fg">
           {phase === "inspecting"
-            ? "Checking MP4 codec & Fast Start header…"
+            ? "Preparando video…"
             : phase === "uploading"
-              ? `Uploading… ${pct}%`
+              ? `Subiendo… ${pct}%`
               : phase === "completing"
-                ? "Finalizing multipart upload…"
-                : "Drop MP4 video or click to upload"}
+                ? "Finalizando subida…"
+                : "Arrastra un video o haz clic para subir"}
         </p>
         <p className="mt-0.5 text-[11px] text-fg-muted">
-          Max 3.5 GB · 16 MB resumable parts · H.264 + AAC + Fast Start required
+          MP4, MOV (iPhone), WebM, M4V, MKV · máx. 3.5 GB
         </p>
       </div>
 

@@ -20,6 +20,7 @@ import {
   computePlaybackTtlSeconds,
   getMembersBucket,
   getPublicBucket,
+  isAllowedVideoContentType,
   isMediaConfigured,
   mediaPublicUrl,
   type MediaStorage,
@@ -87,16 +88,16 @@ export async function startMultipartVideoUpload(params: {
   contentType: string;
   sizeBytes: number;
 }): Promise<{ uploadId: string; key: string; partSize: number; totalParts: number }> {
-  if (params.contentType !== "video/mp4") {
-    throw new Error("Only MP4 (H.264 + AAC) video is accepted.");
+  if (!isAllowedVideoContentType(params.contentType)) {
+    throw new Error("Formato de video no soportado.");
   }
   if (!Number.isInteger(params.sizeBytes) || params.sizeBytes <= 0 || params.sizeBytes > MAX_VIDEO_BYTES) {
-    throw new Error("Video size out of allowed range (max 3.5 GB).");
+    throw new Error("El video supera el límite permitido (máx. 3.5 GB).");
   }
 
   const client = createR2Client();
   const bucket = bucketForVisibility(params.visibility);
-  const key = buildMediaKey("video", params.videoId, "video/mp4");
+  const key = buildMediaKey("video", params.videoId, params.contentType);
 
   const res = await client.send(
     new CreateMultipartUploadCommand({

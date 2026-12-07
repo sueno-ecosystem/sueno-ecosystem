@@ -34,7 +34,7 @@ export interface MediaStorage {
 
 export const MAX_VIDEO_BYTES = 3_500 * 1024 * 1024; // 3.5 GB
 export const MULTIPART_PART_SIZE = 16 * 1024 * 1024; // 16 MB (equal-size parts required by R2)
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 20 MB (supports high-res mobile photos)
 export const MAX_CAPTIONS_BYTES = 2 * 1024 * 1024;
 
 export function computePlaybackTtlSeconds(durationSeconds: number | null | undefined): number {
@@ -46,7 +46,87 @@ export function computePlaybackTtlSeconds(durationSeconds: number | null | undef
   return Math.min(4 * 3600, Math.max(1800, dur + 1800));
 }
 
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+// All standard raster image formats allowed; SVG explicitly blocked (XSS per docs/security.md §3.4).
+export const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+  "image/heic",
+  "image/heif",
+  "image/bmp",
+  "image/tiff",
+]);
+
+export const ALLOWED_VIDEO_TYPES = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-m4v",
+  "video/x-matroska",
+  "video/ogg",
+  "video/mpeg",
+  "video/3gpp",
+  "video/x-msvideo",
+]);
+
+export function isAllowedVideoContentType(contentType: string): boolean {
+  const ct = contentType.trim().toLowerCase();
+  return ALLOWED_VIDEO_TYPES.has(ct) || ct.startsWith("video/");
+}
+
+export function inferMediaContentType(fileName: string, rawType: string): string {
+  const clean = rawType.trim().toLowerCase();
+  if (clean && clean !== "application/octet-stream") {
+    return clean === "image/jpg" ? "image/jpeg" : clean;
+  }
+  const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
+  switch (ext) {
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "webp":
+      return "image/webp";
+    case "avif":
+      return "image/avif";
+    case "gif":
+      return "image/gif";
+    case "heic":
+      return "image/heic";
+    case "heif":
+      return "image/heif";
+    case "bmp":
+      return "image/bmp";
+    case "tif":
+    case "tiff":
+      return "image/tiff";
+    case "mp4":
+      return "video/mp4";
+    case "mov":
+      return "video/quicktime";
+    case "m4v":
+      return "video/x-m4v";
+    case "webm":
+      return "video/webm";
+    case "mkv":
+      return "video/x-matroska";
+    case "ogv":
+    case "ogg":
+      return "video/ogg";
+    case "avi":
+      return "video/x-msvideo";
+    case "vtt":
+      return "text/vtt";
+    case "srt":
+      return "text/plain";
+    default:
+      return clean || "application/octet-stream";
+  }
+}
 
 export function validateMediaUpload(req: PresignRequest): string | null {
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(req.entityId)) {
@@ -56,24 +136,31 @@ export function validateMediaUpload(req: PresignRequest): string | null {
     return "File size must be positive.";
   }
 
+  const ct = req.contentType.trim().toLowerCase();
+
   if (req.kind === "video") {
-    if (req.contentType !== "video/mp4") return "Only MP4 (H.264 + AAC) video is accepted.";
-    if (req.sizeBytes > MAX_VIDEO_BYTES) return "Video exceeds 3.5 GB limit.";
+    if (!isAllowedVideoContentType(ct)) {
+      return "Formato de video no soportado. Usa MP4, MOV, WebM, M4V o MKV.";
+    }
+    if (req.sizeBytes > MAX_VIDEO_BYTES) return "El video supera el límite de 3.5 GB.";
     return null;
   }
 
   if (req.kind === "captions_en" || req.kind === "captions_es") {
-    if (req.contentType !== "text/vtt" && req.contentType !== "text/plain") {
-      return "Only .vtt caption files are accepted.";
+    if (ct !== "text/vtt" && ct !== "text/plain" && ct !== "application/x-subrip") {
+      return "Solo se aceptan subtítulos .vtt o .srt.";
     }
-    if (req.sizeBytes > MAX_CAPTIONS_BYTES) return "Captions file is too large.";
+    if (req.sizeBytes > MAX_CAPTIONS_BYTES) return "El archivo de subtítulos es muy grande.";
     return null;
   }
 
-  if (!IMAGE_TYPES.has(req.contentType)) {
-    return "Only JPG, PNG, or WebP images are accepted.";
+  if (ct === "image/svg+xml") {
+    return "Por seguridad no se permiten archivos SVG. Usa JPG, PNG, WebP, AVIF o HEIC.";
   }
-  if (req.sizeBytes > MAX_IMAGE_BYTES) return "Image exceeds 5 MB limit.";
+  if (!ALLOWED_IMAGE_TYPES.has(ct)) {
+    return "Formato de imagen no soportado. Usa JPG, PNG, WebP, AVIF, GIF o HEIC.";
+  }
+  if (req.sizeBytes > MAX_IMAGE_BYTES) return "La imagen supera el límite de 20 MB.";
   return null;
 }
 
@@ -105,8 +192,12 @@ export function buildMediaKey(kind: MediaKind, entityId: string, contentType: st
 }
 
 function extForImage(contentType: string): string {
-  if (contentType === "image/png") return "png";
-  if (contentType === "image/webp") return "webp";
+  const ct = contentType.toLowerCase();
+  if (ct === "image/png") return "png";
+  if (ct === "image/webp") return "webp";
+  if (ct === "image/avif") return "avif";
+  if (ct === "image/gif") return "gif";
+  if (ct === "image/heic" || ct === "image/heif") return "heic";
   return "jpg";
 }
 

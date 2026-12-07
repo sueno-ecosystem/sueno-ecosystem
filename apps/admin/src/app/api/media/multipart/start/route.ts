@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { mediaStorage, startMultipartVideoUpload } from "@/lib/media/r2";
-import { MAX_VIDEO_BYTES } from "@/lib/media/storage";
+import { MAX_VIDEO_BYTES, isAllowedVideoContentType } from "@/lib/media/storage";
 
 const MAX_BODY_BYTES = 10_240;
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -9,7 +9,12 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 const StartSchema = z
   .object({
     videoId: z.string().uuid(),
-    contentType: z.literal("video/mp4"),
+    contentType: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((v) => isAllowedVideoContentType(v), "Unsupported video format"),
     sizeBytes: z.number().int().positive().max(MAX_VIDEO_BYTES),
   })
   .strict();

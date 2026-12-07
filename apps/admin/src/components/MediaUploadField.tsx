@@ -2,7 +2,12 @@
 
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
-import type { MediaKind, MediaVisibility, PresignResponse } from "@/lib/media/storage";
+import {
+  inferMediaContentType,
+  type MediaKind,
+  type MediaVisibility,
+  type PresignResponse,
+} from "@/lib/media/storage";
 
 export function MediaUploadField({
   kind,
@@ -35,7 +40,7 @@ export function MediaUploadField({
     setProgress(0);
 
     try {
-      const contentType = file.type || (file.name.endsWith(".vtt") ? "text/vtt" : "application/octet-stream");
+      const contentType = inferMediaContentType(file.name, file.type);
       const presignRes = await fetch("/api/media/presign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -50,7 +55,7 @@ export function MediaUploadField({
 
       const presignData = (await presignRes.json()) as Partial<PresignResponse> & { error?: string };
       if (!presignRes.ok || !presignData.uploadUrl || !presignData.key) {
-        throw new Error(presignData.error ?? "Failed to get upload URL.");
+        throw new Error(presignData.error ?? "No se pudo obtener el enlace de subida.");
       }
 
       await new Promise<void>((resolve, reject) => {
@@ -64,9 +69,14 @@ export function MediaUploadField({
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else reject(new Error(`Upload failed (${xhr.status})`));
+          else reject(new Error(`Error al subir a R2 (${xhr.status}).`));
         };
-        xhr.onerror = () => reject(new Error("Network error during upload."));
+        xhr.onerror = () =>
+          reject(
+            new Error(
+              "Error de red al subir a R2 (revisa la política CORS del bucket en Cloudflare R2)."
+            )
+          );
         xhr.send(file);
       });
 
@@ -74,15 +84,21 @@ export function MediaUploadField({
       setProgress(null);
     } catch (err) {
       setProgress(null);
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(err instanceof Error ? err.message : "No se pudo subir el archivo.");
     }
   }
+
+  const effectiveAccept = accept.includes("image/") ? "image/*" : accept;
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-fg">{label}</span>
-        {currentKey && <span className="font-mono text-[11px] text-fg-muted">{currentKey}</span>}
+        {currentKey && (
+          <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            Archivo cargado
+          </span>
+        )}
       </div>
 
       <div
@@ -106,7 +122,7 @@ export function MediaUploadField({
         <input
           ref={inputRef}
           type="file"
-          accept={accept}
+          accept={effectiveAccept}
           disabled={disabled}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -117,7 +133,7 @@ export function MediaUploadField({
         />
         <Upload className="h-4 w-4 text-fg-muted" />
         <p className="mt-1.5 text-xs text-fg">
-          {progress !== null ? `Uploading… ${progress}%` : "Drop file or click to upload"}
+          {progress !== null ? `Subiendo… ${progress}%` : "Arrastra un archivo o haz clic para subir"}
         </p>
         <p className="mt-0.5 text-[11px] text-fg-muted">{hint}</p>
       </div>
