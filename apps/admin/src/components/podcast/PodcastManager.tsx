@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Eye, Plus, RotateCcw, Upload } from "lucide-react";
@@ -444,14 +445,13 @@ export function PodcastManager({
             </p>
           </div>
           {canEdit && (
-            <button
-              type="button"
-              onClick={() => setNewEpOpen(true)}
+            <Link
+              href="/posts/new?type=episode"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Nuevo episodio</span>
-            </button>
+            </Link>
           )}
         </div>
 

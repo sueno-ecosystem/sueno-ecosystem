@@ -23,7 +23,11 @@ export default async function PostDetailPage({
   const [{ data: post }, { data: pillars }, { data: videos }] = await Promise.all([
     supabase.from("posts").select("*").eq("id", id).single(),
     supabase.from("pillars").select("*").order("sort", { ascending: true }),
-    supabase.from("videos").select("id, title, slug").order("updated_at", { ascending: false }).limit(100),
+    supabase
+      .from("videos")
+      .select("id, title, title_es, slug")
+      .order("updated_at", { ascending: false })
+      .limit(100),
   ]);
 
   if (!post) notFound();

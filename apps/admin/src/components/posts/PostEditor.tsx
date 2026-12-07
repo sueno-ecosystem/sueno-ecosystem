@@ -3,207 +3,313 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Check, Circle, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  Clock,
+  ExternalLink,
+  Save,
+  Send,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
 import {
   approvePostAction,
+  createPostAction,
   deletePostAction,
   updatePostAction,
 } from "@/app/actions/content";
-import { formatDateTime, publicMediaUrl } from "@/lib/format";
+import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
-import { AuditHistoryTab } from "@/components/AuditHistoryTab";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   RichTextBlocksEditor,
-  parseBlocks,
   type RichTextBlock,
 } from "@/components/posts/RichTextBlocksEditor";
+import { AuditHistoryTab } from "@/components/AuditHistoryTab";
+import { AdvancedSection } from "@/components/AdvancedSection";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
-type VideoOption = { id: string; title: string; slug: string };
+type VideoOption = { id: string; title: string; title_es?: string | null; slug: string };
 
-const TABS = ["Content", "Spanish", "Media & Episode", "SEO", "Review", "History"] as const;
-type Tab = (typeof TABS)[number];
+function parseBlocks(raw: unknown): RichTextBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (b): b is RichTextBlock =>
+      typeof b === "object" && b !== null && "type" in b
+  );
+}
 
 function toDatetimeLocal(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function defaultScheduleLocal(): string {
+  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  d.setMinutes(0, 0, 0);
+  return toDatetimeLocal(d.toISOString());
 }
 
 export function PostEditor({
   initialPost,
+  defaultType = "article",
   pillars,
   videos,
   role,
   membershipEnabled = false,
+  webBaseUrl = "https://galenerituals.com",
 }: {
-  initialPost: PostRow;
+  initialPost: PostRow | null;
+  defaultType?: "article" | "episode" | "video";
   pillars: PillarRow[];
   videos: VideoOption[];
   role: AdminRole;
   membershipEnabled?: boolean;
+  webBaseUrl?: string;
 }) {
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
   const canApprove = role === "owner" || role === "reviewer";
   const isOwner = role === "owner";
 
-  const [post, setPost] = useState<PostRow>(initialPost);
-  const [tab, setTab] = useState<Tab>("Content");
+  const [post, setPost] = useState<PostRow | null>(initialPost);
+  const [uploadEntityId] = useState(() => initialPost?.id ?? crypto.randomUUID());
+
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  // Fields
+  // Spanish-first primary fields (fallback to title/excerpt/body for legacy rows)
   const [type, setType] = useState<"article" | "episode" | "video">(
-    initialPost.type as "article" | "episode" | "video"
+    (initialPost?.type as "article" | "episode" | "video") ?? defaultType
   );
-  const [title, setTitle] = useState(initialPost.title);
-  const [slug, setSlug] = useState(initialPost.slug);
-  const [excerpt, setExcerpt] = useState(initialPost.excerpt ?? "");
-  const [body, setBody] = useState<RichTextBlock[]>(() => parseBlocks(initialPost.body));
+  const [titleEs, setTitleEs] = useState(
+    initialPost?.title_es || initialPost?.title || ""
+  );
+  const [excerptEs, setExcerptEs] = useState(
+    initialPost?.excerpt_es || initialPost?.excerpt || ""
+  );
+  const [bodyEs, setBodyEs] = useState<RichTextBlock[]>(() => {
+    const es = parseBlocks(initialPost?.body_es);
+    return es.length > 0 ? es : parseBlocks(initialPost?.body);
+  });
 
-  const [titleEs, setTitleEs] = useState(initialPost.title_es ?? "");
-  const [excerptEs, setExcerptEs] = useState(initialPost.excerpt_es ?? "");
-  const [bodyEs, setBodyEs] = useState<RichTextBlock[]>(() => parseBlocks(initialPost.body_es));
-
-  const [pillar, setPillar] = useState(initialPost.pillar ?? "");
+  const [coverKey, setCoverKey] = useState<string | null>(
+    initialPost?.cover_key ?? null
+  );
+  const [pillar, setPillar] = useState(initialPost?.pillar ?? pillars[0]?.slug ?? "");
   const [access, setAccess] = useState<"free" | "members">(
-    initialPost.access === "members" ? "members" : "free"
+    initialPost?.access === "members" ? "members" : "free"
   );
-  const [pinnedThisWeek, setPinnedThisWeek] = useState(initialPost.pinned_this_week);
-  const [publishedAtLocal, setPublishedAtLocal] = useState(() =>
-    toDatetimeLocal(initialPost.published_at)
+  const [pinnedThisWeek, setPinnedThisWeek] = useState(
+    initialPost?.pinned_this_week ?? false
+  );
+  const [scheduleLocal, setScheduleLocal] = useState(
+    () => toDatetimeLocal(initialPost?.published_at ?? null) || defaultScheduleLocal()
   );
 
-  const [videoId, setVideoId] = useState(initialPost.video_id ?? "");
+  // Type-specific fields
+  const [videoId, setVideoId] = useState(initialPost?.video_id ?? "");
   const [episodeNumber, setEpisodeNumber] = useState(
-    initialPost.episode_number !== null ? String(initialPost.episode_number) : ""
+    initialPost?.episode_number !== null && initialPost?.episode_number !== undefined
+      ? String(initialPost.episode_number)
+      : ""
   );
-  const [durationSeconds, setDurationSeconds] = useState(
-    initialPost.duration_seconds !== null ? String(initialPost.duration_seconds) : ""
+  const [youtubeUrl, setYoutubeUrl] = useState(initialPost?.youtube_url ?? "");
+  const [appleUrl, setAppleUrl] = useState(initialPost?.apple_podcasts_url ?? "");
+  const [spotifyUrl, setSpotifyUrl] = useState(initialPost?.spotify_url ?? "");
+
+  // Advanced fields (slug, SEO, optional English version)
+  const [slug, setSlug] = useState(initialPost?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialPost?.slug));
+  const [seoTitle, setSeoTitle] = useState(initialPost?.seo_title ?? "");
+  const [seoDescription, setSeoDescription] = useState(
+    initialPost?.seo_description ?? ""
   );
-  const [mediaKey, setMediaKey] = useState(initialPost.media_key ?? "");
-  const [youtubeUrl, setYoutubeUrl] = useState(initialPost.youtube_url ?? "");
-  const [appleUrl, setAppleUrl] = useState(initialPost.apple_podcasts_url ?? "");
-  const [spotifyUrl, setSpotifyUrl] = useState(initialPost.spotify_url ?? "");
 
-  const [seoTitle, setSeoTitle] = useState(initialPost.seo_title ?? "");
-  const [seoDescription, setSeoDescription] = useState(initialPost.seo_description ?? "");
+  const hasDistinctEnglish = Boolean(
+    initialPost &&
+      initialPost.title_es &&
+      initialPost.title &&
+      initialPost.title !== initialPost.title_es
+  );
+  const [showEnglish, setShowEnglish] = useState(hasDistinctEnglish);
+  const [titleEn, setTitleEn] = useState(
+    hasDistinctEnglish ? (initialPost?.title ?? "") : ""
+  );
+  const [excerptEn, setExcerptEn] = useState(
+    hasDistinctEnglish ? (initialPost?.excerpt ?? "") : ""
+  );
+  const [bodyEn, setBodyEn] = useState<RichTextBlock[]>(() =>
+    hasDistinctEnglish ? parseBlocks(initialPost?.body) : []
+  );
 
-  const medicalOk = !post.needs_medical_review || Boolean(post.reviewed_at);
-  const coverUrl = publicMediaUrl(post.cover_key);
+  const needsMedical = pillar === "medications" || Boolean(post?.needs_medical_review);
+  const medicalOk = !needsMedical || Boolean(post?.reviewed_at);
+  const coverUrl = publicMediaUrl(coverKey);
+  const effectiveSlug = (slugTouched ? slug : slugify(titleEs)).trim() || "publicacion";
 
-  async function savePatch(patch: Record<string, unknown>, successMsg = "Saved.") {
+  function buildPayload(
+    targetStatus: "draft" | "scheduled" | "published" | "archived",
+    publishedAtIso: string | null
+  ) {
+    const cleanTitleEs = titleEs.trim();
+    const cleanExcerptEs = excerptEs.trim() || null;
+    const cleanTitleEn = showEnglish && titleEn.trim() ? titleEn.trim() : cleanTitleEs;
+    const cleanExcerptEn =
+      showEnglish && excerptEn.trim() ? excerptEn.trim() : cleanExcerptEs;
+    const cleanBodyEn = showEnglish && bodyEn.length > 0 ? bodyEn : bodyEs;
+
+    const epNum = episodeNumber.trim() ? parseInt(episodeNumber.trim(), 10) : null;
+
+    return {
+      type,
+      slug: effectiveSlug,
+      title: cleanTitleEn,
+      title_es: cleanTitleEs,
+      excerpt: cleanExcerptEn,
+      excerpt_es: cleanExcerptEs,
+      body: cleanBodyEn,
+      body_es: bodyEs,
+      cover_key: coverKey,
+      pillar: pillar || null,
+      access: membershipEnabled ? access : "free",
+      pinned_this_week: pinnedThisWeek,
+      status: targetStatus,
+      published_at: publishedAtIso,
+      seo_title: seoTitle.trim() || null,
+      seo_description: seoDescription.trim() || null,
+      video_id: type === "video" ? videoId || null : null,
+      episode_number:
+        type === "episode" && epNum && Number.isFinite(epNum) && epNum > 0 ? epNum : null,
+      youtube_url: type === "episode" ? youtubeUrl.trim() || null : null,
+      apple_podcasts_url: type === "episode" ? appleUrl.trim() || null : null,
+      spotify_url: type === "episode" ? spotifyUrl.trim() || null : null,
+    };
+  }
+
+  async function saveWithStatus(
+    targetStatus: "draft" | "scheduled" | "published" | "archived",
+    customPublishedAtIso?: string | null
+  ) {
     if (!canEdit) return;
+    if (!titleEs.trim()) {
+      setErrorMsg("Escribe un título antes de guardar.");
+      return;
+    }
+    if ((targetStatus === "published" || targetStatus === "scheduled") && !medicalOk) {
+      setErrorMsg(
+        "El tema Medicamentos requiere aprobación médica antes de publicar o programar."
+      );
+      return;
+    }
+
+    let publishedAtIso: string | null = post?.published_at ?? null;
+    if (targetStatus === "published") {
+      publishedAtIso = publishedAtIso ?? new Date().toISOString();
+    } else if (targetStatus === "scheduled") {
+      publishedAtIso = customPublishedAtIso ?? null;
+      if (!publishedAtIso) {
+        setErrorMsg("Elige una fecha y hora para programar.");
+        return;
+      }
+    }
+
     setSaving(true);
     setToast(null);
     setErrorMsg(null);
-    const res = await updatePostAction(post.id, patch);
+
+    const payload = buildPayload(targetStatus, publishedAtIso);
+    const successMessages: Record<typeof targetStatus, string> = {
+      draft: "Borrador guardado.",
+      scheduled: "Publicación programada.",
+      published: "Publicado en el sitio.",
+      archived: "Publicación archivada.",
+    };
+
+    if (!post) {
+      const { status: st, ...rest } = payload;
+      const createPayload = {
+        ...rest,
+        status: st === "archived" ? "draft" : st,
+      };
+      const res = await createPostAction(createPayload);
+      setSaving(false);
+      if (res.error || !res.data) {
+        setErrorMsg(res.error ?? "No se pudo guardar la publicación.");
+        return;
+      }
+      setPost(res.data);
+      setSlug(res.data.slug);
+      setSlugTouched(true);
+      setScheduleOpen(false);
+      setToast(successMessages[targetStatus]);
+      router.replace(`/posts/${res.data.id}`);
+      router.refresh();
+      return;
+    }
+
+    const res = await updatePostAction(post.id, payload);
     setSaving(false);
     if (res.error || !res.data) {
-      setErrorMsg(res.error ?? "Failed to save post.");
+      setErrorMsg(res.error ?? "No se pudo actualizar la publicación.");
       return;
     }
     setPost(res.data);
-    setPublishedAtLocal(toDatetimeLocal(res.data.published_at));
-    setToast(successMsg);
+    setSlug(res.data.slug);
+    setScheduleOpen(false);
+    setToast(successMessages[targetStatus]);
     router.refresh();
   }
 
-  async function saveAllDetails(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanBody = body.map((b) =>
-      b.type === "list" ? { ...b, items: b.items.map((x) => x.trim()).filter(Boolean) } : b
-    );
-    const cleanBodyEs = bodyEs.map((b) =>
-      b.type === "list" ? { ...b, items: b.items.map((x) => x.trim()).filter(Boolean) } : b
-    );
-
-    const publishedIso = publishedAtLocal ? new Date(publishedAtLocal).toISOString() : null;
-
-    await savePatch({
-      type,
-      title: title.trim(),
-      slug: slug.trim(),
-      excerpt: excerpt.trim() || null,
-      body: cleanBody,
-      title_es: titleEs.trim() || null,
-      excerpt_es: excerptEs.trim() || null,
-      body_es: cleanBodyEs.length > 0 ? cleanBodyEs : null,
-      pillar: pillar || null,
-      access,
-      pinned_this_week: pinnedThisWeek,
-      published_at: publishedIso,
-      video_id: videoId || null,
-      episode_number: episodeNumber.trim() ? parseInt(episodeNumber, 10) : null,
-      duration_seconds: durationSeconds.trim() ? parseInt(durationSeconds, 10) : null,
-      media_key: mediaKey.trim() || null,
-      youtube_url: youtubeUrl.trim() || null,
-      apple_podcasts_url: appleUrl.trim() || null,
-      spotify_url: spotifyUrl.trim() || null,
-      seo_title: seoTitle.trim() || null,
-      seo_description: seoDescription.trim() || null,
-    });
-  }
-
-  async function handlePublish() {
-    if (!medicalOk) {
-      setErrorMsg("Medical review approval is required before publishing.");
+  async function handleConfirmSchedule() {
+    if (!scheduleLocal) {
+      setErrorMsg("Elige fecha y hora para programar.");
       return;
     }
-    const iso = publishedAtLocal
-      ? new Date(publishedAtLocal).toISOString()
-      : new Date().toISOString();
-    await savePatch({ status: "published", published_at: iso }, "Post published.");
-  }
-
-  async function handleSchedule() {
-    if (!medicalOk) {
-      setErrorMsg("Medical review approval is required before scheduling.");
+    const dt = new Date(scheduleLocal);
+    if (Number.isNaN(dt.getTime())) {
+      setErrorMsg("Fecha inválida.");
       return;
     }
-    if (!publishedAtLocal) {
-      setErrorMsg("Choose a Publish date/time before scheduling.");
-      return;
-    }
-    await savePatch(
-      { status: "scheduled", published_at: new Date(publishedAtLocal).toISOString() },
-      "Post scheduled."
-    );
+    await saveWithStatus("scheduled", dt.toISOString());
   }
 
-  async function handleApprove() {
-    if (!canApprove) return;
+  async function handleApproveMedical() {
+    if (!canApprove || !post) return;
     setSaving(true);
-    setToast(null);
     setErrorMsg(null);
     const res = await approvePostAction(post.id);
     setSaving(false);
     if (res.error || !res.data) {
-      setErrorMsg(res.error ?? "Failed to approve post.");
+      setErrorMsg(res.error ?? "No se pudo aprobar la revisión médica.");
       return;
     }
     setPost(res.data);
-    setToast("Medical review approved.");
+    setToast("Revisión médica aprobada.");
     router.refresh();
   }
 
   async function handleDelete() {
-    if (!isOwner) return;
+    if (!isOwner || !post) return;
     setSaving(true);
     const res = await deletePostAction(post.id);
-    setSaving(false);
     if (res.error) {
       setErrorMsg(res.error);
+      setSaving(false);
       setDeleteOpen(false);
       return;
     }
@@ -211,91 +317,126 @@ export function PostEditor({
     router.refresh();
   }
 
+  const isLive = post?.status === "published";
+  const liveUrl = post ? `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${post.slug}` : null;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-        <div className="space-y-1">
+    <div className="mx-auto max-w-3xl space-y-5 pb-24 md:pb-10">
+      {/* Top bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <Link
             href="/posts"
-            className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-border px-2.5 text-xs text-fg-muted hover:text-fg"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Posts</span>
+            <span>Publicaciones</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-semibold tracking-tight">{post.title}</h1>
+          {post ? (
             <StatusBadge status={post.status} />
-            <span className="rounded border border-border bg-bg-subtle px-2 py-0.5 font-mono text-[11px] capitalize text-fg-muted">
-              {post.type}
+          ) : (
+            <span className="rounded border border-border bg-bg-subtle px-2 py-0.5 text-[11px] font-medium text-fg-muted">
+              Nueva
             </span>
-          </div>
-          <p className="font-mono text-xs text-fg-muted">
-            /{post.slug} · Updated {formatDateTime(post.updated_at)}
-          </p>
+          )}
+          {isLive && liveUrl && (
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
+            >
+              <span>Ver en el sitio</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
         </div>
 
+        {/* Desktop primary actions: Guardar borrador · Clock (Programar) · Publicar ahora */}
         {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
-            {post.status !== "scheduled" && (
-              <button
-                type="button"
-                disabled={saving || !medicalOk}
-                onClick={() => void handleSchedule()}
-                className="rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-muted disabled:opacity-45"
-              >
-                Schedule
-              </button>
-            )}
-            {post.status !== "published" && (
-              <button
-                type="button"
-                disabled={saving || !medicalOk}
-                onClick={() => void handlePublish()}
-                title={medicalOk ? "Publish now" : "Requires medical review approval first"}
-                className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-45"
-              >
-                Publish
-              </button>
-            )}
-            {post.status !== "archived" && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void savePatch({ status: "archived" }, "Post archived.")}
-                className="rounded-md border border-border px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
-              >
-                Archive
-              </button>
-            )}
-            {isOwner && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => setDeleteOpen(true)}
-                className="inline-flex items-center gap-1 rounded-md border border-red-500/30 px-2.5 py-1.5 text-xs text-red-500 hover:bg-red-500/10"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete</span>
-              </button>
-            )}
+          <div className="hidden items-center gap-2 md:flex">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void saveWithStatus("draft")}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-3 text-xs font-medium text-fg hover:border-accent disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>Guardar borrador</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setScheduleOpen((v) => !v)}
+              title="Programar fecha de publicación"
+              aria-label="Programar publicación"
+              aria-expanded={scheduleOpen}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition disabled:opacity-50 ${
+                scheduleOpen || post?.status === "scheduled"
+                  ? "border-accent bg-accent/15 text-fg"
+                  : "border-border bg-bg text-fg-muted hover:text-fg"
+              }`}
+            >
+              <Clock className="h-4 w-4" />
+              <span>Programar</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || !medicalOk}
+              onClick={() => void saveWithStatus("published")}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>{isLive ? "Actualizar" : "Publicar ahora"}</span>
+            </button>
           </div>
         )}
       </div>
 
-      {/* Medical review banner — shown ONLY when topic is Medications */}
-      {(pillar === "medications" || post.needs_medical_review) && (
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-bg-subtle px-4 py-2.5 text-xs">
-          <span className="font-medium text-fg-muted">Revisión médica:</span>
-          <span className="inline-flex items-center gap-1.5">
-            {medicalOk ? (
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
-            ) : (
-              <Circle className="h-3.5 w-3.5 text-amber-500" />
-            )}
-            {post.reviewed_at
-              ? "Revisión médica aprobada"
-              : "Requiere aprobación médica antes de publicar (tema Medicamentos)"}
-          </span>
+      {/* Inline Schedule Popover (triggered by Clock button) */}
+      {scheduleOpen && canEdit && (
+        <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-accent/40 bg-accent/5 p-4">
+          <div className="space-y-1">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+              <Clock className="h-3.5 w-3.5 text-accent" />
+              <span>Programar publicación</span>
+            </p>
+            <p className="text-[11px] text-fg-muted">
+              Se publicará automáticamente en la fecha y hora que elijas.
+            </p>
+            <input
+              type="datetime-local"
+              value={scheduleLocal}
+              onChange={(e) => setScheduleLocal(e.target.value)}
+              className="mt-2 h-11 rounded-md border border-border bg-bg px-3 text-base text-fg md:h-9 md:text-xs"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScheduleOpen(false)}
+              className="min-h-[38px] rounded-md border border-border px-3 text-xs text-fg-muted"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={saving || !medicalOk}
+              onClick={() => void handleConfirmSchedule()}
+              className="min-h-[38px] rounded-md bg-accent px-4 text-xs font-medium text-accent-fg disabled:opacity-50"
+            >
+              Confirmar programación
+            </button>
+          </div>
+        </div>
+      )}
+
+      {post?.status === "scheduled" && post.published_at && (
+        <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200">
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          <span>Programado para: {formatDateTime(post.published_at)}</span>
         </div>
       )}
 
@@ -310,398 +451,420 @@ export function PostEditor({
         </div>
       )}
 
-      <div className="admin-tabs-scroll gap-1 border-b border-border">
-        {TABS.filter(
-          (t) => t !== "Review" || pillar === "medications" || post.needs_medical_review
-        ).map((t) => {
-          const labels: Record<Tab, string> = {
-            Content: "Contenido",
-            Spanish: "Español",
-            "Media & Episode": "Portada y episodio",
-            SEO: "Opciones avanzadas (SEO)",
-            Review: "Revisión médica",
-            History: "Historial",
-          };
-          return (
+      {/* Medical review card — ONLY when topic is Medicamentos */}
+      {needsMedical && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs">
+          <div className="flex items-center gap-2">
+            {medicalOk ? (
+              <Check className="h-4 w-4 text-emerald-600" />
+            ) : (
+              <Circle className="h-4 w-4 text-amber-600" />
+            )}
+            <span className="text-fg">
+              {post?.reviewed_at
+                ? "Revisión médica aprobada."
+                : "El tema Medicamentos requiere revisión médica antes de publicar (guarda borrador primero si es nueva)."}
+            </span>
+          </div>
+          {canApprove && post && !post.reviewed_at && (
             <button
-              key={t}
               type="button"
-              onClick={() => setTab(t)}
-              className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium sm:px-3 sm:py-2 sm:text-xs ${
-                tab === t
-                  ? "border-accent text-fg"
-                  : "border-transparent text-fg-muted hover:text-fg"
-              }`}
+              disabled={saving}
+              onClick={() => void handleApproveMedical()}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg"
             >
-              {labels[t]}
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Aprobar revisión</span>
             </button>
-          );
-        })}
+          )}
+        </div>
+      )}
+
+      {/* Main 1-screen composer */}
+      <div className="space-y-5 rounded-xl border border-border bg-bg p-5 sm:p-6">
+        {/* Type pill selector + Topic */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-fg">Tipo</label>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-bg-subtle p-1">
+              {(
+                [
+                  ["article", "Artículo"],
+                  ["episode", "Episodio"],
+                  ["video", "Video"],
+                ] as const
+              ).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => setType(val)}
+                  className={`min-h-[36px] rounded-md text-xs font-medium transition ${
+                    type === val
+                      ? "bg-bg text-fg shadow-sm"
+                      : "text-fg-muted hover:text-fg"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-fg">Tema</label>
+            <select
+              value={pillar}
+              onChange={(e) => setPillar(e.target.value)}
+              disabled={!canEdit}
+              className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-[46px] md:text-sm"
+            >
+              <option value="">Sin tema</option>
+              {pillars.map((pl) => (
+                <option key={pl.slug} value={pl.slug}>
+                  {pl.title_es || pl.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Title */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-fg">Título</label>
+          <input
+            autoFocus={!post}
+            value={titleEs}
+            onChange={(e) => setTitleEs(e.target.value)}
+            disabled={!canEdit}
+            maxLength={200}
+            placeholder="Por qué te despiertas a las 4am"
+            className="h-12 w-full rounded-md border border-border bg-bg px-3.5 text-base font-medium text-fg placeholder:text-fg-muted"
+          />
+        </div>
+
+        {/* Excerpt */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-fg">
+            Resumen corto <span className="font-normal text-fg-muted">(opcional)</span>
+          </label>
+          <textarea
+            rows={2}
+            maxLength={600}
+            value={excerptEs}
+            onChange={(e) => setExcerptEs(e.target.value)}
+            disabled={!canEdit}
+            placeholder="Una o dos líneas para invitar a leer en la comunidad."
+            className="w-full rounded-md border border-border bg-bg px-3.5 py-2 text-base text-fg placeholder:text-fg-muted md:text-sm"
+          />
+        </div>
+
+        {/* Cover image */}
+        <div className="space-y-2">
+          <MediaUploadField
+            kind="post_cover"
+            entityId={uploadEntityId}
+            accept="image/jpeg,image/png,image/webp"
+            label="Portada"
+            hint="JPG, PNG o WebP · máx. 5 MB"
+            currentKey={coverKey}
+            disabled={!canEdit}
+            onUploaded={async (res) => {
+              setCoverKey(res.key);
+              if (post) {
+                await updatePostAction(post.id, { cover_key: res.key });
+                setToast("Portada actualizada.");
+              }
+            }}
+          />
+          {coverUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={coverUrl}
+              alt={titleEs || "Portada"}
+              className="h-40 rounded-lg border border-border object-cover"
+            />
+          )}
+        </div>
+
+        {/* Conditional: Video picker (ONLY for type = video) */}
+        {type === "video" && (
+          <div className="space-y-1.5 rounded-lg border border-border bg-bg-subtle/50 p-4">
+            <label className="block text-xs font-medium text-fg">
+              Video de la biblioteca
+            </label>
+            <select
+              value={videoId}
+              onChange={(e) => setVideoId(e.target.value)}
+              disabled={!canEdit}
+              className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+            >
+              <option value="">Seleccionar video…</option>
+              {videos.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.title_es || v.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Conditional: Episode fields (ONLY for type = episode) */}
+        {type === "episode" && (
+          <div className="space-y-3 rounded-lg border border-border bg-bg-subtle/50 p-4">
+            <p className="text-xs font-semibold text-fg">Datos del episodio</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Nº de episodio</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={episodeNumber}
+                  onChange={(e) => setEpisodeNumber(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="12"
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">YouTube</label>
+                <input
+                  type="url"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="https://youtube.com/..."
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Apple Podcasts</label>
+                <input
+                  type="url"
+                  value={appleUrl}
+                  onChange={(e) => setAppleUrl(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="https://podcasts.apple.com/..."
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Spotify</label>
+                <input
+                  type="url"
+                  value={spotifyUrl}
+                  onChange={(e) => setSpotifyUrl(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="https://open.spotify.com/..."
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-fg">Contenido</label>
+          <p className="text-[11px] text-fg-muted">
+            Agrega párrafos, subtítulos, citas o listas.
+          </p>
+          <RichTextBlocksEditor
+            blocks={bodyEs}
+            disabled={!canEdit}
+            onChange={setBodyEs}
+          />
+        </div>
+
+        {/* Pin toggle + optional Access (only when membership enabled) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          <label className="flex min-h-[36px] items-center gap-2 text-xs text-fg">
+            <input
+              type="checkbox"
+              checked={pinnedThisWeek}
+              onChange={(e) => setPinnedThisWeek(e.target.checked)}
+              disabled={!canEdit}
+            />
+            <span>Destacar en &ldquo;Esta semana&rdquo; en Inicio</span>
+          </label>
+
+          {membershipEnabled && (
+            <select
+              value={access}
+              onChange={(e) => setAccess(e.target.value as "free" | "members")}
+              disabled={!canEdit}
+              className="h-9 rounded-md border border-border bg-bg px-3 text-xs text-fg"
+            >
+              <option value="free">Gratis</option>
+              <option value="members">Solo miembros</option>
+            </select>
+          )}
+        </div>
       </div>
 
-      {(tab === "Content" || tab === "Spanish" || tab === "Media & Episode" || tab === "SEO") && (
-        <form
-          onSubmit={saveAllDetails}
-          className="space-y-5 rounded-lg border border-border bg-bg-subtle p-6"
-        >
-          {tab === "Content" && (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Title</label>
-                  <input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    disabled={!canEdit}
-                    required
-                    maxLength={200}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Slug</label>
-                  <input
-                    value={slug}
-                    onChange={(e) =>
-                      setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                    }
-                    disabled={!canEdit}
-                    required
-                    maxLength={120}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg"
-                  />
-                </div>
-              </div>
+      {/* Collapsed Advanced Section */}
+      <AdvancedSection
+        title="Opciones avanzadas"
+        description="Enlace (slug), SEO, versión en inglés, historial y archivar."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-fg">Enlace (slug)</label>
+            <input
+              value={slugTouched ? slug : slugify(titleEs)}
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+              }}
+              disabled={!canEdit}
+              maxLength={120}
+              className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-fg">Título para Google (SEO)</label>
+            <input
+              value={seoTitle}
+              onChange={(e) => setSeoTitle(e.target.value)}
+              disabled={!canEdit}
+              maxLength={160}
+              placeholder="Si queda vacío, usa el título"
+              className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+            />
+          </div>
+        </div>
 
-              <div className="grid gap-4 sm:grid-cols-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Type</label>
-                  <select
-                    value={type}
-                    onChange={(e) =>
-                      setType(e.target.value as "article" | "episode" | "video")
-                    }
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  >
-                    <option value="article">Article</option>
-                    <option value="episode">Episode</option>
-                    <option value="video">Video</option>
-                  </select>
-                </div>
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-fg">
+            Descripción para Google (SEO)
+          </label>
+          <input
+            value={seoDescription}
+            onChange={(e) => setSeoDescription(e.target.value)}
+            disabled={!canEdit}
+            maxLength={320}
+            placeholder="Resumen corto para buscadores"
+            className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+          />
+        </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Pillar</label>
-                  <select
-                    value={pillar}
-                    onChange={(e) => setPillar(e.target.value)}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  >
-                    <option value="">None</option>
-                    {pillars.map((pl) => (
-                      <option key={pl.slug} value={pl.slug}>
-                        {pl.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+        {/* Single English toggle */}
+        <div className="space-y-3 border-t border-border pt-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-fg">
+            <input
+              type="checkbox"
+              checked={showEnglish}
+              onChange={(e) => setShowEnglish(e.target.checked)}
+              disabled={!canEdit}
+            />
+            <span>Agregar versión en inglés</span>
+          </label>
 
-                {membershipEnabled && (
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-fg">Access</label>
-                    <select
-                      value={access}
-                      onChange={(e) => setAccess(e.target.value as "free" | "members")}
-                      disabled={!canEdit}
-                      className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                    >
-                      <option value="free">Free</option>
-                      <option value="members">Members only</option>
-                    </select>
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Publish date</label>
-                  <input
-                    type="datetime-local"
-                    value={publishedAtLocal}
-                    onChange={(e) => setPublishedAtLocal(e.target.value)}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-2.5 text-xs text-fg"
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-fg">
+          {showEnglish && (
+            <div className="space-y-3 rounded-lg border border-border bg-bg-subtle/40 p-3">
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Title (EN)</label>
                 <input
-                  type="checkbox"
-                  checked={pinnedThisWeek}
-                  onChange={(e) => setPinnedThisWeek(e.target.checked)}
-                  disabled={!canEdit}
-                />
-                <span>Pin to &ldquo;Esta semana&rdquo; on /inicio</span>
-              </label>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">Excerpt</label>
-                <textarea
-                  rows={2}
-                  maxLength={600}
-                  value={excerpt}
-                  onChange={(e) => setExcerpt(e.target.value)}
-                  disabled={!canEdit}
-                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-fg">
-                  Body (structured blocks — no raw HTML)
-                </label>
-                <RichTextBlocksEditor
-                  blocks={body}
-                  disabled={!canEdit}
-                  onChange={setBody}
-                />
-              </div>
-            </>
-          )}
-
-          {tab === "Spanish" && (
-            <>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">Title (ES)</label>
-                <input
-                  value={titleEs}
-                  onChange={(e) => setTitleEs(e.target.value)}
+                  value={titleEn}
+                  onChange={(e) => setTitleEn(e.target.value)}
                   disabled={!canEdit}
                   maxLength={200}
                   className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
                 />
               </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">Excerpt (ES)</label>
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Excerpt (EN)</label>
                 <textarea
                   rows={2}
                   maxLength={600}
-                  value={excerptEs}
-                  onChange={(e) => setExcerptEs(e.target.value)}
+                  value={excerptEn}
+                  onChange={(e) => setExcerptEn(e.target.value)}
                   disabled={!canEdit}
                   className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-fg">Body (ES)</label>
+              <div className="space-y-1">
+                <label className="block text-xs text-fg-muted">Body (EN)</label>
                 <RichTextBlocksEditor
-                  blocks={bodyEs}
+                  blocks={bodyEn}
                   disabled={!canEdit}
-                  onChange={setBodyEs}
+                  onChange={setBodyEn}
                 />
               </div>
-            </>
+            </div>
           )}
+        </div>
 
-          {tab === "Media & Episode" && (
-            <>
-              <MediaUploadField
-                kind="post_cover"
-                entityId={post.id}
-                accept="image/jpeg,image/png,image/webp"
-                label="Cover image (R2 public)"
-                hint="JPG, PNG, or WebP · max 5 MB"
-                currentKey={post.cover_key}
-                disabled={!canEdit}
-                onUploaded={async (res) => {
-                  await savePatch({ cover_key: res.key }, "Cover image updated.");
-                }}
-              />
-
-              {coverUrl && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={coverUrl}
-                  alt={post.title}
-                  className="h-36 rounded-md border border-border object-cover"
-                />
-              )}
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">Linked video (optional)</label>
-                <select
-                  value={videoId}
-                  onChange={(e) => setVideoId(e.target.value)}
-                  disabled={!canEdit}
-                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
+        {post && (
+          <div className="space-y-3 border-t border-border pt-3">
+            <AuditHistoryTab tableName="posts" rowId={post.id} />
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {canEdit && post.status !== "archived" && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveWithStatus("archived")}
+                  className="min-h-[38px] rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
                 >
-                  <option value="">None</option>
-                  {videos.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.title} ({v.slug})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Episode #</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={episodeNumber}
-                    onChange={(e) => setEpisodeNumber(e.target.value)}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Duration (seconds)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={durationSeconds}
-                    onChange={(e) => setDurationSeconds(e.target.value)}
-                    disabled={!canEdit}
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">R2 audio/video key</label>
-                  <input
-                    value={mediaKey}
-                    onChange={(e) => setMediaKey(e.target.value)}
-                    disabled={!canEdit}
-                    placeholder="videos/.../main.mp4"
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 font-mono text-xs text-fg"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">YouTube URL</label>
-                  <input
-                    type="url"
-                    value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
-                    disabled={!canEdit}
-                    placeholder="https://youtube.com/..."
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-xs text-fg"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Apple Podcasts URL</label>
-                  <input
-                    type="url"
-                    value={appleUrl}
-                    onChange={(e) => setAppleUrl(e.target.value)}
-                    disabled={!canEdit}
-                    placeholder="https://podcasts.apple.com/..."
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-xs text-fg"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-fg">Spotify URL</label>
-                  <input
-                    type="url"
-                    value={spotifyUrl}
-                    onChange={(e) => setSpotifyUrl(e.target.value)}
-                    disabled={!canEdit}
-                    placeholder="https://open.spotify.com/..."
-                    className="h-10 w-full rounded-md border border-border bg-bg px-3 text-xs text-fg"
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          {tab === "SEO" && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">SEO title</label>
-                <input
-                  value={seoTitle}
-                  onChange={(e) => setSeoTitle(e.target.value)}
-                  disabled={!canEdit}
-                  maxLength={160}
-                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-fg">SEO description</label>
-                <input
-                  value={seoDescription}
-                  onChange={(e) => setSeoDescription(e.target.value)}
-                  disabled={!canEdit}
-                  maxLength={320}
-                  className="h-10 w-full rounded-md border border-border bg-bg px-3 text-sm text-fg"
-                />
-              </div>
-            </div>
-          )}
-
-          {canEdit && (
-            <div className="flex justify-end border-t border-border pt-4">
-              <button
-                type="submit"
-                disabled={saving}
-                className="h-9 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-60"
-              >
-                {saving ? "Saving…" : "Save changes"}
-              </button>
-            </div>
-          )}
-        </form>
-      )}
-
-      {tab === "Review" && (
-        <div className="space-y-4 rounded-lg border border-border bg-bg-subtle p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-fg">Medical &amp; clinical review</p>
-              <p className="text-xs text-fg-muted">
-                Posts in the Medications pillar automatically require approval from an owner or
-                reviewer before publishing or scheduling. Editing approved content clears approval.
-              </p>
-            </div>
-            {canApprove && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleApprove()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-60"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Approve</span>
-              </button>
-            )}
-          </div>
-          <div className="grid gap-3 border-t border-border pt-4 text-xs sm:grid-cols-3">
-            <div>
-              <span className="text-fg-muted">Needs review</span>
-              <p className="mt-1 font-medium text-fg">{post.needs_medical_review ? "Yes" : "No"}</p>
-            </div>
-            <div>
-              <span className="text-fg-muted">Reviewed at</span>
-              <p className="mt-1 font-medium text-fg">{formatDateTime(post.reviewed_at)}</p>
-            </div>
-            <div>
-              <span className="text-fg-muted">Reviewed by</span>
-              <p className="mt-1 font-mono text-fg">{post.reviewed_by ?? "—"}</p>
+                  Archivar publicación
+                </button>
+              )}
+              {isOwner && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setDeleteOpen(true)}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-md border border-red-500/30 px-3 text-xs text-red-500 hover:bg-red-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Eliminar permanentemente</span>
+                </button>
+              )}
             </div>
           </div>
+        )}
+      </AdvancedSection>
+
+      {/* Sticky mobile action bar */}
+      {canEdit && (
+        <div className="admin-mobile-bar flex items-center gap-2">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveWithStatus("draft")}
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Borrador</span>
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setScheduleOpen((v) => !v)}
+            aria-label="Programar publicación"
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-3 text-fg ${
+              scheduleOpen ? "border-accent bg-accent/15" : "border-border bg-bg"
+            }`}
+          >
+            <Clock className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            disabled={saving || !medicalOk}
+            onClick={() => void saveWithStatus("published")}
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            <span>{isLive ? "Actualizar" : "Publicar"}</span>
+          </button>
         </div>
       )}
 
-      {tab === "History" && <AuditHistoryTab tableName="posts" rowId={post.id} />}
-
       <ConfirmDialog
         open={deleteOpen}
-        title="Delete post permanently?"
-        description="This permanently deletes the post and its comments. Editors should archive instead."
-        confirmLabel="Delete"
+        title={`¿Eliminar "${titleEs || post?.title || "esta publicación"}"?`}
+        description="Esta acción es solo para propietarios y no se puede deshacer."
+        confirmLabel="Eliminar"
         destructive
         loading={saving}
         onCancel={() => setDeleteOpen(false)}

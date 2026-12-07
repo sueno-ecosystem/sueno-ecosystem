@@ -116,35 +116,81 @@ const CreatePostSchema = z
     type: z.enum(["article", "episode", "video"]),
     title: z.string().trim().min(1).max(200),
     slug: SlugSchema,
+    title_es: z.string().trim().max(200).nullable().optional(),
+    excerpt: z.string().trim().max(600).nullable().optional(),
+    excerpt_es: z.string().trim().max(600).nullable().optional(),
+    body: RichTextBodySchema.optional(),
+    body_es: RichTextBodySchema.nullable().optional(),
+    cover_key: z
+      .string()
+      .trim()
+      .max(300)
+      .regex(/^posts\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)+$/, "Invalid cover key")
+      .nullable()
+      .optional(),
     pillar: z.string().trim().min(1).max(60).nullable().optional(),
     access: z.enum(["free", "members"]).optional(),
+    status: z.enum(["draft", "scheduled", "published"]).optional(),
+    published_at: z.string().datetime({ offset: true }).nullable().optional(),
+    pinned_this_week: z.boolean().optional(),
+    seo_title: z.string().trim().max(160).nullable().optional(),
+    seo_description: z.string().trim().max(320).nullable().optional(),
+    video_id: UuidSchema.nullable().optional(),
+    episode_number: z.number().int().positive().max(100_000).nullable().optional(),
+    duration_seconds: z.number().int().positive().max(86_400).nullable().optional(),
+    youtube_url: safeHttpsUrl.nullable().optional(),
+    apple_podcasts_url: safeHttpsUrl.nullable().optional(),
+    spotify_url: safeHttpsUrl.nullable().optional(),
   })
   .strict();
 
 export async function createPostAction(input: unknown) {
   const { supabase, user } = await requireEditor();
   const parsed = CreatePostSchema.safeParse(input);
-  if (!parsed.success) return { error: "Invalid post fields." };
+  if (!parsed.success) return { error: "Revisa los campos de la publicación." };
 
-  const p = parsed.data;
-  const { data, error } = await supabase
-    .from("posts")
-    .insert({
-      type: p.type,
-      title: p.title,
-      slug: p.slug,
-      pillar: p.pillar ?? null,
-      access: p.access ?? "free",
-      status: "draft",
-      body: [] as unknown as NonNullable<Json>,
-      created_by: user.id,
-      updated_by: user.id,
-    })
-    .select("*")
-    .single();
+  const { body, body_es, ...p } = parsed.data;
+  const insertRow = {
+    type: p.type,
+    title: p.title,
+    slug: p.slug,
+    title_es: p.title_es ?? null,
+    excerpt: p.excerpt ?? null,
+    excerpt_es: p.excerpt_es ?? null,
+    body: (body ?? []) as unknown as NonNullable<Json>,
+    body_es: (body_es ?? null) as unknown as Json | null,
+    cover_key: p.cover_key ?? null,
+    pillar: p.pillar ?? null,
+    access: p.access ?? "free",
+    status: p.status ?? "draft",
+    published_at: p.published_at ?? null,
+    pinned_this_week: p.pinned_this_week ?? false,
+    seo_title: p.seo_title ?? null,
+    seo_description: p.seo_description ?? null,
+    video_id: p.video_id ?? null,
+    episode_number: p.episode_number ?? null,
+    duration_seconds: p.duration_seconds ?? null,
+    youtube_url: p.youtube_url ?? null,
+    apple_podcasts_url: p.apple_podcasts_url ?? null,
+    spotify_url: p.spotify_url ?? null,
+    created_by: user.id,
+    updated_by: user.id,
+  };
 
-  if (error) return { error: error.message };
-  return { data };
+  let res = await supabase.from("posts").insert(insertRow).select("*").single();
+  // If auto-generated slug collides, append a short unique suffix automatically.
+  if (res.error?.code === "23505") {
+    const suffix = Math.random().toString(36).slice(2, 6);
+    const uniqueSlug = `${p.slug.slice(0, 114)}-${suffix}`;
+    res = await supabase
+      .from("posts")
+      .insert({ ...insertRow, slug: uniqueSlug })
+      .select("*")
+      .single();
+  }
+
+  if (res.error) return { error: res.error.message };
+  return { data: res.data };
 }
 
 const UpdatePostSchema = z

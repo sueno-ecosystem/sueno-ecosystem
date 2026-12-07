@@ -18,7 +18,7 @@ const QUICK_ACTIONS = [
   {
     title: "Publicar algo",
     desc: "Escribe un artículo o episodio nuevo para la comunidad.",
-    href: "/posts?new=1",
+    href: "/posts/new",
     icon: PenLine,
   },
   {
