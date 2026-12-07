@@ -9,6 +9,7 @@ import {
   Circle,
   Clock,
   ExternalLink,
+  Film,
   Save,
   Send,
   ShieldCheck,
@@ -20,11 +21,14 @@ import {
   approvePostAction,
   createPostAction,
   deletePostAction,
+  ensureInlineVideoDraftAction,
+  syncInlineVideoAction,
   updatePostAction,
 } from "@/app/actions/content";
 import { formatDateTime, publicMediaUrl, slugify } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MediaUploadField } from "@/components/MediaUploadField";
+import { VideoUploadField } from "@/components/videos/VideoUploadField";
 import {
   RichTextBlocksEditor,
   type RichTextBlock,
@@ -35,7 +39,16 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
 type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
-type VideoOption = { id: string; title: string; title_es?: string | null; slug: string };
+type VideoOption = {
+  id: string;
+  title: string;
+  title_es?: string | null;
+  slug: string;
+  video_key?: string | null;
+  poster_key?: string | null;
+  duration_seconds?: number | null;
+};
+type SeriesOption = { id: string; title: string; title_es?: string | null };
 
 function parseBlocks(raw: unknown): RichTextBlock[] {
   if (!Array.isArray(raw)) return [];
@@ -66,6 +79,8 @@ export function PostEditor({
   defaultType = "article",
   pillars,
   videos,
+  seriesList = [],
+  initialSeriesId = null,
   role,
   membershipEnabled = false,
   webBaseUrl = "https://galenerituals.com",
@@ -74,6 +89,8 @@ export function PostEditor({
   defaultType?: "article" | "episode" | "video";
   pillars: PillarRow[];
   videos: VideoOption[];
+  seriesList?: SeriesOption[];
+  initialSeriesId?: string | null;
   role: AdminRole;
   membershipEnabled?: boolean;
   webBaseUrl?: string;
@@ -121,8 +138,24 @@ export function PostEditor({
     () => toDatetimeLocal(initialPost?.published_at ?? null) || defaultScheduleLocal()
   );
 
-  // Type-specific fields
+  // Type-specific & inline video fields
+  const initialVideoObj = initialPost?.video_id
+    ? videos.find((v) => v.id === initialPost.video_id) ?? null
+    : null;
   const [videoId, setVideoId] = useState(initialPost?.video_id ?? "");
+  const [inlineVideoKey, setInlineVideoKey] = useState<string | null>(
+    initialVideoObj?.video_key ?? null
+  );
+  const [inlinePosterKey, setInlinePosterKey] = useState<string | null>(
+    initialVideoObj?.poster_key ?? null
+  );
+  const [inlineDuration, setInlineDuration] = useState<number | null>(
+    initialVideoObj?.duration_seconds ?? null
+  );
+  const [seriesId, setSeriesId] = useState<string>(initialSeriesId ?? "");
+  const [pickExistingVideo, setPickExistingVideo] = useState(false);
+  const [preparingVideo, setPreparingVideo] = useState(false);
+
   const [episodeNumber, setEpisodeNumber] = useState(
     initialPost?.episode_number !== null && initialPost?.episode_number !== undefined
       ? String(initialPost.episode_number)
@@ -192,13 +225,51 @@ export function PostEditor({
       published_at: publishedAtIso,
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
-      video_id: type === "video" ? videoId || null : null,
+      video_id: type === "video" || type === "episode" ? videoId || null : null,
       episode_number:
         type === "episode" && epNum && Number.isFinite(epNum) && epNum > 0 ? epNum : null,
       youtube_url: type === "episode" ? youtubeUrl.trim() || null : null,
       apple_podcasts_url: type === "episode" ? appleUrl.trim() || null : null,
       spotify_url: type === "episode" ? spotifyUrl.trim() || null : null,
     };
+  }
+
+  async function prepareInlineVideoUpload() {
+    if (!canEdit || videoId) return;
+    setPreparingVideo(true);
+    setErrorMsg(null);
+    const res = await ensureInlineVideoDraftAction({
+      title: titleEs.trim() || "Nuevo video",
+      pillar: pillar || pillars[0]?.slug || "environment",
+      access: membershipEnabled ? access : "free",
+    });
+    setPreparingVideo(false);
+    if (res.error || !res.data) {
+      setErrorMsg(res.error ?? "No se pudo preparar la subida del video.");
+      return;
+    }
+    setVideoId(res.data.id);
+  }
+
+  async function syncAttachedVideo(targetStatus: "draft" | "scheduled" | "published" | "archived") {
+    if (!videoId || (type !== "video" && type !== "episode")) return;
+    const cleanTitle = titleEs.trim() || "Video";
+    const cleanSummary = excerptEs.trim() || null;
+    const canPublishVideo =
+      targetStatus === "published" && Boolean(inlineVideoKey) && Boolean(inlinePosterKey);
+    await syncInlineVideoAction({
+      videoId,
+      title: showEnglish && titleEn.trim() ? titleEn.trim() : cleanTitle,
+      title_es: cleanTitle,
+      summary: showEnglish && excerptEn.trim() ? excerptEn.trim() : cleanSummary,
+      summary_es: cleanSummary,
+      pillar: pillar || pillars[0]?.slug || "environment",
+      ...(inlineVideoKey ? { video_key: inlineVideoKey } : {}),
+      ...(inlinePosterKey ? { poster_key: inlinePosterKey } : {}),
+      ...(inlineDuration ? { duration_seconds: inlineDuration } : {}),
+      ...(canPublishVideo ? { status: "published" } : {}),
+      series_id: seriesId || null,
+    });
   }
 
   async function saveWithStatus(
@@ -255,6 +326,7 @@ export function PostEditor({
       setPost(res.data);
       setSlug(res.data.slug);
       setSlugTouched(true);
+      await syncAttachedVideo(targetStatus);
       setScheduleOpen(false);
       setToast(successMessages[targetStatus]);
       router.replace(`/posts/${res.data.id}`);
@@ -270,6 +342,7 @@ export function PostEditor({
     }
     setPost(res.data);
     setSlug(res.data.slug);
+    await syncAttachedVideo(targetStatus);
     setScheduleOpen(false);
     setToast(successMessages[targetStatus]);
     router.refresh();
@@ -587,25 +660,112 @@ export function PostEditor({
           )}
         </div>
 
-        {/* Conditional: Video picker (ONLY for type = video) */}
-        {type === "video" && (
-          <div className="space-y-1.5 rounded-lg border border-border bg-bg-subtle/50 p-4">
-            <label className="block text-xs font-medium text-fg">
-              Video de la biblioteca
-            </label>
-            <select
-              value={videoId}
-              onChange={(e) => setVideoId(e.target.value)}
-              disabled={!canEdit}
-              className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
-            >
-              <option value="">Seleccionar video…</option>
-              {videos.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.title_es || v.title}
-                </option>
-              ))}
-            </select>
+        {/* Unified Video Uploader (directly inside the composer for Video or Episode) */}
+        {(type === "video" || type === "episode") && (
+          <div className="space-y-4 rounded-lg border border-border bg-bg-subtle/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Film className="h-4 w-4 text-accent" />
+                <p className="text-xs font-semibold text-fg">
+                  {type === "video" ? "Video (MP4)" : "Video del episodio (opcional)"}
+                </p>
+              </div>
+              {videos.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPickExistingVideo((v) => !v)}
+                  className="text-[11px] font-medium text-accent hover:underline"
+                >
+                  {pickExistingVideo ? "Subir un video nuevo" : "O elegir un video ya subido"}
+                </button>
+              )}
+            </div>
+
+            {pickExistingVideo ? (
+              <div className="space-y-1.5">
+                <select
+                  value={videoId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setVideoId(nextId);
+                    const found = videos.find((v) => v.id === nextId);
+                    setInlineVideoKey(found?.video_key ?? null);
+                    setInlinePosterKey(found?.poster_key ?? null);
+                    setInlineDuration(found?.duration_seconds ?? null);
+                  }}
+                  disabled={!canEdit}
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                >
+                  <option value="">Seleccionar video existente…</option>
+                  {videos.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.title_es || v.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : !videoId ? (
+              <div className="space-y-2">
+                <p className="text-xs text-fg-muted">
+                  Sube el archivo MP4 aquí mismo. Se guardará automáticamente en la biblioteca y en
+                  esta publicación al mismo tiempo.
+                </p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={preparingVideo}
+                    onClick={() => void prepareInlineVideoUpload()}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-md bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-50"
+                  >
+                    <Film className="h-3.5 w-3.5" />
+                    <span>{preparingVideo ? "Preparando…" : "Subir video (MP4)"}</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <VideoUploadField
+                videoId={videoId}
+                access={membershipEnabled ? access : "free"}
+                currentKey={inlineVideoKey}
+                disabled={!canEdit}
+                onUploaded={async ({ key, durationSeconds }) => {
+                  setInlineVideoKey(key);
+                  setInlineDuration(durationSeconds);
+                  await syncInlineVideoAction({
+                    videoId,
+                    video_key: key,
+                    duration_seconds: durationSeconds,
+                  });
+                  setToast("Video subido y listo.");
+                }}
+                onPosterCaptured={async (posterKey) => {
+                  setInlinePosterKey(posterKey);
+                  await syncInlineVideoAction({ videoId, poster_key: posterKey });
+                  setToast("Portada del video capturada automáticamente.");
+                }}
+              />
+            )}
+
+            {videoId && seriesList.length > 0 && (
+              <div className="space-y-1 border-t border-border pt-3">
+                <label className="block text-xs font-medium text-fg">
+                  Serie en Aprende <span className="font-normal text-fg-muted">(opcional)</span>
+                </label>
+                <select
+                  value={seriesId}
+                  onChange={(e) => setSeriesId(e.target.value)}
+                  disabled={!canEdit}
+                  className="h-11 w-full rounded-md border border-border bg-bg px-3 text-base text-fg md:h-10 md:text-sm"
+                >
+                  <option value="">Sin serie (video suelto)</option>
+                  {seriesList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title_es || s.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         )}
 

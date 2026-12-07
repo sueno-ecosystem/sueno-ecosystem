@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import type { Json } from "@galene/shared";
+import type { Database, Json } from "@galene/shared";
 
 const UuidSchema = z.string().uuid();
 const SlugSchema = z
@@ -267,6 +267,104 @@ export async function deletePostAction(idRaw: string) {
   const postId = UuidSchema.parse(idRaw);
   const { error } = await supabase.from("posts").delete().eq("id", postId);
   if (error) return { error: error.message };
+  return { ok: true };
+}
+
+// ========== UNIFIED COMPOSER: INLINE VIDEO HELPERS ==========
+
+const EnsureInlineVideoSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    pillar: z.string().trim().min(1).max(60),
+    access: z.enum(["free", "members"]).optional(),
+  })
+  .strict();
+
+export async function ensureInlineVideoDraftAction(input: unknown) {
+  const { supabase } = await requireEditor();
+  const parsed = EnsureInlineVideoSchema.safeParse(input);
+  if (!parsed.success) return { error: "Falta título o tema para preparar el video." };
+
+  const base = parsed.data.title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80) || "video";
+  const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const { data, error } = await supabase
+    .from("videos")
+    .insert({
+      title: parsed.data.title,
+      title_es: parsed.data.title,
+      slug,
+      pillar: parsed.data.pillar,
+      access: parsed.data.access ?? "free",
+      status: "draft",
+    })
+    .select("id, video_key, poster_key, duration_seconds, access")
+    .single();
+
+  if (error || !data) return { error: error?.message ?? "No se pudo preparar el video." };
+  return { data };
+}
+
+const SyncInlineVideoSchema = z
+  .object({
+    videoId: UuidSchema,
+    title: z.string().trim().min(1).max(200).optional(),
+    title_es: z.string().trim().max(200).nullable().optional(),
+    summary: z.string().trim().max(2000).nullable().optional(),
+    summary_es: z.string().trim().max(2000).nullable().optional(),
+    pillar: z.string().trim().min(1).max(60).optional(),
+    video_key: z.string().trim().max(300).nullable().optional(),
+    poster_key: z.string().trim().max(300).nullable().optional(),
+    duration_seconds: z.number().int().positive().max(86_400).nullable().optional(),
+    status: z.enum(["draft", "published", "archived"]).optional(),
+    series_id: UuidSchema.nullable().optional(),
+  })
+  .strict();
+
+export async function syncInlineVideoAction(input: unknown) {
+  const { supabase } = await requireEditor();
+  const parsed = SyncInlineVideoSchema.safeParse(input);
+  if (!parsed.success) return { error: "Datos de video inválidos." };
+
+  const { videoId, series_id, ...fields } = parsed.data;
+  const patch: Database["public"]["Tables"]["videos"]["Update"] = {};
+  if (fields.title !== undefined) patch.title = fields.title;
+  if (fields.title_es !== undefined) patch.title_es = fields.title_es;
+  if (fields.summary !== undefined) patch.summary = fields.summary;
+  if (fields.summary_es !== undefined) patch.summary_es = fields.summary_es;
+  if (fields.pillar !== undefined) patch.pillar = fields.pillar;
+  if (fields.video_key !== undefined) patch.video_key = fields.video_key;
+  if (fields.poster_key !== undefined) patch.poster_key = fields.poster_key;
+  if (fields.duration_seconds !== undefined) patch.duration_seconds = fields.duration_seconds;
+  if (fields.status !== undefined) patch.status = fields.status;
+
+  if (Object.keys(patch).length > 0) {
+    const { error } = await supabase.from("videos").update(patch).eq("id", videoId);
+    if (error) return { error: error.message };
+  }
+
+  if (series_id !== undefined) {
+    await supabase.from("series_items").delete().eq("video_id", videoId);
+    if (series_id) {
+      const { data: existing } = await supabase
+        .from("series_items")
+        .select("position")
+        .eq("series_id", series_id)
+        .order("position", { ascending: false })
+        .limit(1);
+      const nextPos = (existing?.[0]?.position ?? -1) + 1;
+      await supabase
+        .from("series_items")
+        .insert({ series_id, video_id: videoId, position: nextPos });
+    }
+  }
+
   return { ok: true };
 }
 

@@ -22,13 +22,14 @@ export default async function NewPostPage({
     redirect("/posts");
   }
 
-  const [{ data: pillars }, { data: videos }] = await Promise.all([
+  const [{ data: pillars }, { data: videos }, { data: series }] = await Promise.all([
     supabase.from("pillars").select("*").order("sort", { ascending: true }),
     supabase
       .from("videos")
-      .select("id, title, title_es, slug")
+      .select("id, title, title_es, slug, video_key, poster_key, duration_seconds")
       .order("updated_at", { ascending: false })
       .limit(100),
+    supabase.from("series").select("id, title, title_es").order("position", { ascending: true }),
   ]);
 
   const initialType =
@@ -40,6 +41,7 @@ export default async function NewPostPage({
       defaultType={initialType}
       pillars={pillars ?? []}
       videos={videos ?? []}
+      seriesList={series ?? []}
       role={session.role}
       membershipEnabled={membershipEnabled}
     />

@@ -23,8 +23,8 @@ const QUICK_ACTIONS = [
   },
   {
     title: "Subir video",
-    desc: "Agrega una lección nueva a la biblioteca de Aprende.",
-    href: "/videos?new=1",
+    desc: "Sube un video nuevo para la comunidad y la biblioteca en un solo paso.",
+    href: "/posts/new?type=video",
     icon: Video,
   },
   {
