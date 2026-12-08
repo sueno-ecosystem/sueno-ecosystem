@@ -42,7 +42,15 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Inicio",
-    items: [{ label: "Inicio", href: "/", icon: "layout-dashboard" }],
+    items: [
+      { label: "Inicio", href: "/", icon: "layout-dashboard" },
+      {
+        label: "Analítica",
+        href: "/analytics",
+        icon: "bar-chart-3",
+        matchPrefixes: ["/analytics", "/validation"],
+      },
+    ],
   },
   {
     label: "Contenido",
@@ -129,6 +137,7 @@ export function visibleNavGroups(role: AdminRole): NavGroup[] {
 }
 
 const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: string }> = [
+  { prefix: "/analytics", group: "Inicio", label: "Analítica", href: "/analytics" },
   { prefix: "/posts", group: "Contenido", label: "Publicaciones", href: "/posts" },
   { prefix: "/newsletter", group: "Contenido", label: "Newsletter", href: "/newsletter" },
   { prefix: "/videos", group: "Contenido", label: "Biblioteca", href: "/videos" },
