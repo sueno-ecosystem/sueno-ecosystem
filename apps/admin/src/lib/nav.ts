@@ -74,7 +74,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Tienda",
     items: [
-      { label: "Productos", href: "/products", icon: "package" },
+      {
+        label: "Productos",
+        href: "/products",
+        icon: "package",
+        matchPrefixes: ["/products", "/partner-products", "/bundles"],
+      },
       { label: "Inventario", href: "/inventory", icon: "boxes" },
       { label: "Pedidos", href: "/orders", icon: "ticket" },
       {

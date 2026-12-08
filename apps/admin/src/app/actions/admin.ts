@@ -165,6 +165,49 @@ const BundlePatchSchema = z
   })
   .strict();
 
+const BundleCreateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    slug: SlugSchema,
+    description: z.string().trim().max(2000).nullable().optional(),
+    pillar: z.string().trim().max(60).nullable().optional(),
+    price_cents: z.number().int().min(0).max(10_000_000).nullable().optional(),
+    discount_code: z.string().trim().max(100).nullable().optional(),
+    url: safeHttpUrl.nullable().optional(),
+    title_es: z.string().trim().max(200).nullable().optional(),
+    description_es: z.string().trim().max(2000).nullable().optional(),
+    hero_image_key: z.string().trim().max(300).nullable().optional(),
+    claims_reviewed: z.boolean().optional(),
+    status: z.enum(["draft", "published", "archived"]).optional(),
+  })
+  .strict();
+
+export async function createBundleAction(input: unknown) {
+  const { supabase } = await requireEditor();
+  const b = BundleCreateSchema.parse(input);
+  const { data, error } = await supabase
+    .from("bundles")
+    .insert({
+      title: b.title,
+      slug: b.slug,
+      description: b.description ?? null,
+      pillar: b.pillar ?? null,
+      price_cents: b.price_cents ?? null,
+      discount_code: b.discount_code ?? null,
+      url: b.url ?? null,
+      title_es: b.title_es ?? b.title,
+      description_es: b.description_es ?? b.description ?? null,
+      hero_image_key: b.hero_image_key ?? null,
+      claims_reviewed: b.claims_reviewed ?? false,
+      status: b.status ?? "draft",
+      sort: 0,
+    })
+    .select("*")
+    .single();
+  if (error) return { error: error.message };
+  return { data };
+}
+
 export async function updateBundleAction(id: string, patch: unknown) {
   const { supabase } = await requireEditor();
   const bundleId = UuidSchema.parse(id);

@@ -9,6 +9,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  Layers,
   Link2,
   Package,
   Plus,
@@ -26,8 +27,11 @@ import type {
 type PartnerProductRow = Database["public"]["Tables"]["products"]["Row"];
 type PartnerRow = Database["public"]["Tables"]["partners"]["Row"];
 type PillarRow = Database["public"]["Tables"]["pillars"]["Row"];
+export type BundleWithMeta = Database["public"]["Tables"]["bundles"]["Row"] & {
+  itemCount: number;
+};
 
-const SOURCE_FILTERS = ["all", "galene", "partner"] as const;
+const SOURCE_FILTERS = ["all", "galene", "partner", "bundle"] as const;
 const STATUS_FILTERS = ["all", "draft", "active", "archived"] as const;
 
 type UnifiedItem =
@@ -52,6 +56,16 @@ type UnifiedItem =
       thumbKey: string | null;
       product: PartnerProductRow;
       partnerName: string;
+    }
+  | {
+      kind: "bundle";
+      id: string;
+      name: string;
+      slug: string;
+      status: string;
+      normalizedStatus: "draft" | "active" | "archived";
+      thumbKey: string | null;
+      bundle: BundleWithMeta;
     };
 
 function formatGalenePriceSummary(prices: StoreProductWithMeta["activePrices"]): string {
@@ -105,6 +119,7 @@ function renderStockBadges(product: StoreProductWithMeta) {
 export function UnifiedProductsTable({
   initialStoreProducts,
   initialPartnerProducts,
+  initialBundles = [],
   partners,
   pillars,
   role,
@@ -115,6 +130,7 @@ export function UnifiedProductsTable({
 }: {
   initialStoreProducts: StoreProductWithMeta[];
   initialPartnerProducts: PartnerProductRow[];
+  initialBundles?: BundleWithMeta[];
   partners: PartnerRow[];
   pillars: PillarRow[];
   role: AdminRole;
@@ -184,8 +200,20 @@ export function UnifiedProductsTable({
       partnerName: partnerMap.get(p.partner_id) ?? "Partner",
     }));
 
-    return [...galeneItems, ...partnerItems];
-  }, [storeProducts, initialPartnerProducts, partnerMap]);
+    const bundleItems: UnifiedItem[] = initialBundles.map((b) => ({
+      kind: "bundle",
+      id: b.id,
+      name: b.title_es || b.title,
+      slug: b.slug,
+      status: b.status,
+      normalizedStatus:
+        b.status === "published" ? "active" : b.status === "archived" ? "archived" : "draft",
+      thumbKey: b.hero_image_key,
+      bundle: b,
+    }));
+
+    return [...galeneItems, ...partnerItems, ...bundleItems];
+  }, [storeProducts, initialPartnerProducts, initialBundles, partnerMap]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -392,9 +420,10 @@ export function UnifiedProductsTable({
             onChange={(e) => setSourceFilter(e.target.value as (typeof SOURCE_FILTERS)[number])}
             className="h-11 w-full rounded-md border border-border bg-bg-subtle px-3 text-sm text-fg"
           >
-            <option value="all">All types</option>
-            <option value="galene">Galene</option>
-            <option value="partner">Partner</option>
+            <option value="all">Todos los tipos</option>
+            <option value="galene">Galene Atelier</option>
+            <option value="partner">La Selección</option>
+            <option value="bundle">Paquetes</option>
           </select>
           <select
             aria-label="Filter by status"
@@ -431,7 +460,13 @@ export function UnifiedProductsTable({
                     : "border-border bg-bg-subtle text-fg-muted hover:text-fg"
                 }`}
               >
-                {f === "all" ? "Todos" : f === "galene" ? "Galene Atelier" : "La Selección"}
+                {f === "all"
+                  ? "Todos"
+                  : f === "galene"
+                    ? "Galene Atelier"
+                    : f === "partner"
+                      ? "La Selección"
+                      : "Paquetes"}
               </button>
             ))}
           </div>
@@ -480,14 +515,20 @@ export function UnifiedProductsTable({
             const href =
               item.kind === "galene"
                 ? `/products/${item.id}`
-                : `/partner-products/${item.id}`;
+                : item.kind === "partner"
+                  ? `/partner-products/${item.id}`
+                  : `/bundles/${item.id}`;
             const previewHref = `${webBaseUrl.replace(/\/+$/, "")}/tienda/${item.slug}`;
             const priceText =
               item.kind === "galene"
                 ? formatGalenePriceSummary(item.product.activePrices)
-                : item.product.price_cents !== null
-                  ? formatMinorCurrency(item.product.price_cents, item.product.currency)
-                  : "—";
+                : item.kind === "partner"
+                  ? item.product.price_cents !== null
+                    ? formatMinorCurrency(item.product.price_cents, item.product.currency)
+                    : "—"
+                  : item.bundle.price_cents !== null
+                    ? formatMinorCurrency(item.bundle.price_cents, "usd")
+                    : "—";
             const detailText =
               item.kind === "galene"
                 ? item.product.variantSummary && item.product.variantSummary.activeCount > 0
@@ -505,7 +546,11 @@ export function UnifiedProductsTable({
                     : item.product.type === "access"
                       ? `Acceso · ${item.product.access_months ?? "—"} meses`
                       : "Suscripción"
-                : item.partnerName;
+                : item.kind === "partner"
+                  ? item.partnerName
+                  : `${item.bundle.itemCount} ${
+                      item.bundle.itemCount === 1 ? "producto incluido" : "productos incluidos"
+                    }`;
 
             return (
               <div
@@ -524,7 +569,11 @@ export function UnifiedProductsTable({
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
-                      <Package className="h-8 w-8 text-[#B8893E]/50" />
+                      {item.kind === "bundle" ? (
+                        <Layers className="h-8 w-8 text-[#B8893E]/60" />
+                      ) : (
+                        <Package className="h-8 w-8 text-[#B8893E]/50" />
+                      )}
                       <p className="mt-2 font-serif text-lg text-[#1F2340]/70">{item.name}</p>
                     </div>
                   )}
@@ -535,10 +584,16 @@ export function UnifiedProductsTable({
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs ${
                         item.kind === "galene"
                           ? "bg-[#161A31]/85 text-[#E9CD92]"
-                          : "bg-white/90 text-[#1F2340]"
+                          : item.kind === "bundle"
+                            ? "bg-[#B8893E]/90 text-[#161A31]"
+                            : "bg-white/90 text-[#1F2340]"
                       }`}
                     >
-                      {item.kind === "galene" ? "Galene Atelier" : "La Selección"}
+                      {item.kind === "galene"
+                        ? "Galene Atelier"
+                        : item.kind === "bundle"
+                          ? "Paquete"
+                          : "La Selección"}
                     </span>
                     <StatusBadge status={item.status} />
                   </div>

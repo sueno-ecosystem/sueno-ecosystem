@@ -29,6 +29,8 @@ export default async function ProductsPage({
     { data: partnerProducts },
     { data: partners },
     { data: pillars },
+    { data: bundles },
+    { data: bundleItems },
   ] = await Promise.all([
     supabase
       .from("store_products")
@@ -63,7 +65,23 @@ export default async function ProductsPage({
       .limit(100),
     supabase.from("partners").select("*").order("name", { ascending: true }),
     supabase.from("pillars").select("*").order("sort", { ascending: true }),
+    supabase
+      .from("bundles")
+      .select("*")
+      .order("sort", { ascending: true })
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    supabase.from("bundle_items").select("bundle_id").limit(500),
   ]);
+
+  const bundleItemCounts = new Map<string, number>();
+  for (const bi of bundleItems ?? []) {
+    bundleItemCounts.set(bi.bundle_id, (bundleItemCounts.get(bi.bundle_id) ?? 0) + 1);
+  }
+  const enrichedBundles = (bundles ?? []).map((b) => ({
+    ...b,
+    itemCount: bundleItemCounts.get(b.id) ?? 0,
+  }));
 
   const pricesByProduct = new Map<string, NonNullable<typeof prices>>();
   for (const pr of prices ?? []) {
@@ -124,6 +142,7 @@ export default async function ProductsPage({
     <UnifiedProductsTable
       initialStoreProducts={enrichedStore}
       initialPartnerProducts={partnerProducts ?? []}
+      initialBundles={enrichedBundles}
       partners={partners ?? []}
       pillars={pillars ?? []}
       role={role}
