@@ -87,6 +87,24 @@ export default async function InicioPage() {
           tone: "t1",
           secondaryTone: "t3",
         });
+      } else if (item.kind === "bundle") {
+        const img = publicMediaUrl(item.bundle.hero_image_key);
+        const price =
+          item.bundle.price_cents !== null
+            ? formatMinorPrice(item.bundle.price_cents, "usd")
+            : "Ver paquete";
+        storeCards.push({
+          id: `bundle-${item.bundle.id}`,
+          name: item.bundle.title_es || item.bundle.title,
+          subline: `Paquete · ${item.items.length} ${item.items.length === 1 ? "pieza" : "piezas"}`,
+          priceLabel: price,
+          badge: "paquete",
+          href: `/tienda/${item.bundle.slug}`,
+          ctaLabel: "Ver paquete",
+          images: img ? [img] : [],
+          tone: "t2",
+          secondaryTone: "t1",
+        });
       } else {
         const img = publicMediaUrl(item.product.image_key);
         const price =

@@ -8,22 +8,42 @@ export interface UserOrderItem {
   id: string;
   shortCode: string;
   productName: string;
+  variantTitle?: string | null;
   quantity: number;
   amountLabel: string;
   status: string;
+  fulfillmentStatus?: string;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  shippedAtLabel?: string | null;
+  deliveredAtLabel?: string | null;
+  returnStatus?: string;
   createdAtLabel: string;
   refundedAtLabel: string | null;
   shippingSummary: string | null;
 }
 
-function statusPill(status: string): { label: string; cls: string } {
+function statusPill(
+  status: string,
+  fulfillmentStatus?: string,
+  returnStatus?: string
+): { label: string; cls: string } {
+  if (returnStatus === "received_restocked" || returnStatus === "received_damaged") {
+    return { label: "Devolución recibida", cls: "bg-[#EFE9DE] text-[#5A6B7E]" };
+  }
   if (status === "refunded") {
     return { label: "Reembolsado", cls: "bg-[#EFE9DE] text-[#5A6B7E]" };
   }
   if (status === "disputed" || status === "canceled") {
     return { label: "Cancelado", cls: "bg-[#EFE9DE] text-[#5A6B7E]" };
   }
-  return { label: "Pagado", cls: "bg-[#E7EEE6] text-[#2f5a34]" };
+  if (fulfillmentStatus === "delivered") {
+    return { label: "Entregado", cls: "bg-[#E7EEE6] text-[#2f5a34]" };
+  }
+  if (fulfillmentStatus === "shipped") {
+    return { label: "Enviado", cls: "bg-[#F4EFE6] text-[#8A6528]" };
+  }
+  return { label: "Preparando", cls: "bg-[#E7EEE6] text-[#2f5a34]" };
 }
 
 export function PedidosClient({ orders }: { orders: UserOrderItem[] }) {
@@ -85,7 +105,7 @@ export function PedidosClient({ orders }: { orders: UserOrderItem[] }) {
           ) : (
             orders.map((order) => {
               const isOpen = openId === order.id;
-              const pill = statusPill(order.status);
+              const pill = statusPill(order.status, order.fulfillmentStatus, order.returnStatus);
 
               return (
                 <div key={order.id} className="ma-card overflow-hidden p-0">
@@ -100,7 +120,10 @@ export function PedidosClient({ orders }: { orders: UserOrderItem[] }) {
                     </div>
                     <div>
                       <p className="m-0 font-medium text-[#1F2340]">
-                        {order.productName}{" "}
+                        {order.productName}
+                        {order.variantTitle && (
+                          <span className="ma-meta font-normal"> · {order.variantTitle}</span>
+                        )}{" "}
                         {order.quantity > 1 && (
                           <span className="ma-meta font-normal">× {order.quantity}</span>
                         )}
@@ -123,10 +146,37 @@ export function PedidosClient({ orders }: { orders: UserOrderItem[] }) {
                   {isOpen && (
                     <div className="grid gap-6 border-t border-[#E6E0D6] px-6 py-5 sm:grid-cols-2">
                       <div>
-                        <p className="ma-cap m-0 text-[#5A6B7E]">Envío</p>
+                        <p className="ma-cap m-0 text-[#5A6B7E]">Envío y seguimiento</p>
                         <p className="mt-2 text-[15px] text-[#1F2340]">
                           {order.shippingSummary || "Acceso digital · no requiere envío"}
                         </p>
+                        {(order.carrier || order.trackingNumber) && (
+                          <div className="mt-3 rounded-xl border border-[#E6D9C2] bg-[#FBF8F3] px-3.5 py-2.5 text-xs text-[#1F2340]">
+                            {order.carrier && (
+                              <p className="m-0">
+                                <span className="text-[#5A6B7E]">Transportadora:</span>{" "}
+                                <strong>{order.carrier}</strong>
+                              </p>
+                            )}
+                            {order.trackingNumber && (
+                              <p className="m-0 mt-1">
+                                <span className="text-[#5A6B7E]">Guía:</span>{" "}
+                                <code className="font-mono font-semibold">
+                                  {order.trackingNumber}
+                                </code>
+                              </p>
+                            )}
+                            {order.deliveredAtLabel ? (
+                              <p className="m-0 mt-1 text-[#2f5a34]">
+                                Entregado el {order.deliveredAtLabel}
+                              </p>
+                            ) : order.shippedAtLabel ? (
+                              <p className="m-0 mt-1 text-[#8A6528]">
+                                Despachado el {order.shippedAtLabel}
+                              </p>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                       <div>
                         <p className="ma-cap m-0 text-[#5A6B7E]">Pago</p>

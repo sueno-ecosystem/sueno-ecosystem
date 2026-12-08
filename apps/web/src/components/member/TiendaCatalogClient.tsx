@@ -17,7 +17,7 @@ export function TiendaCatalogClient({
 }: {
   items: StoreCatalogCard[];
 }) {
-  const [collection, setCollection] = useState<"all" | "atelier" | "seleccion">("all");
+  const [collection, setCollection] = useState<"all" | "atelier" | "seleccion" | "paquete">("all");
   const [category, setCategory] = useState("all");
   const [sortBy, setSortBy] = useState<"featured" | "price_asc" | "price_desc">("featured");
 
@@ -48,10 +48,11 @@ export function TiendaCatalogClient({
           title="Colección"
           value={collection}
           defaultValue="all"
-          onChange={(v) => setCollection(v as "all" | "atelier" | "seleccion")}
+          onChange={(v) => setCollection(v as "all" | "atelier" | "seleccion" | "paquete")}
           options={[
             { value: "all", label: "Todo" },
             { value: "atelier", label: "Galene Atelier" },
+            { value: "paquete", label: "Paquetes" },
             { value: "seleccion", label: "La Selección" },
           ]}
         />
@@ -63,6 +64,7 @@ export function TiendaCatalogClient({
           options={[
             { value: "all", label: "Todo" },
             { value: "physical", label: "Objetos" },
+            { value: "bundle", label: "Paquetes" },
             { value: "access", label: "Acceso" },
             { value: "subscription", label: "Membresía" },
             { value: "partner", label: "Aliados" },

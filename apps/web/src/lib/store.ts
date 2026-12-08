@@ -8,6 +8,8 @@ export type StoreOption = Database["public"]["Tables"]["store_product_options"][
 export type StoreOptionValue = Database["public"]["Tables"]["store_product_option_values"]["Row"];
 export type StoreVariant = Database["public"]["Tables"]["store_product_variants"]["Row"];
 export type PartnerProduct = Database["public"]["Tables"]["products"]["Row"];
+export type StoreBundle = Database["public"]["Tables"]["bundles"]["Row"];
+export type StoreBundleItem = Database["public"]["Tables"]["bundle_items"]["Row"];
 
 export interface GaleneOptionWithValues extends StoreOption {
   values: StoreOptionValue[];
@@ -34,7 +36,16 @@ export interface PartnerCatalogItem {
   partnerName: string;
 }
 
-export type CatalogItem = GaleneCatalogItem | PartnerCatalogItem;
+export interface BundleCatalogItem {
+  kind: "bundle";
+  bundle: StoreBundle;
+  items: Array<{
+    quantity: number;
+    product: PartnerProduct;
+  }>;
+}
+
+export type CatalogItem = GaleneCatalogItem | PartnerCatalogItem | BundleCatalogItem;
 
 export function isStoreEnabled(): boolean {
   const flag = process.env.STORE_ENABLED?.trim().toLowerCase();
@@ -142,6 +153,8 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
     { data: variantValues },
     { data: partnerProducts },
     { data: partners },
+    { data: bundles },
+    { data: bundleItems },
   ] = await Promise.all([
     supabase
       .from("store_products")
@@ -189,6 +202,18 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
       .order("sort", { ascending: true })
       .limit(100),
     supabase.from("partners").select("id, name").eq("status", "active").limit(100),
+    supabase
+      .from("bundles")
+      .select("*")
+      .eq("status", "published")
+      .order("sort", { ascending: true })
+      .order("updated_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("bundle_items")
+      .select("*")
+      .order("sort", { ascending: true })
+      .limit(500),
   ]);
 
   const pricesByProd = new Map<string, StorePrice[]>();
@@ -275,7 +300,23 @@ export async function fetchStoreCatalog(): Promise<CatalogItem[]> {
       partnerName: partnerMap.get(product.partner_id) ?? "Partner",
     }));
 
-  return [...galeneItems, ...partnerItems];
+  const partnerProductMap = new Map((partnerProducts ?? []).map((p) => [p.id, p]));
+  const itemsByBundle = new Map<string, Array<{ quantity: number; product: PartnerProduct }>>();
+  for (const bi of bundleItems ?? []) {
+    const prod = partnerProductMap.get(bi.product_id);
+    if (!prod) continue;
+    const arr = itemsByBundle.get(bi.bundle_id) ?? [];
+    arr.push({ quantity: bi.quantity, product: prod });
+    itemsByBundle.set(bi.bundle_id, arr);
+  }
+
+  const bundleCatalogItems: BundleCatalogItem[] = (bundles ?? []).map((bundle) => ({
+    kind: "bundle" as const,
+    bundle,
+    items: itemsByBundle.get(bundle.id) ?? [],
+  }));
+
+  return [...galeneItems, ...bundleCatalogItems, ...partnerItems];
 }
 
 export async function fetchStoreItemBySlug(slug: string): Promise<CatalogItem | null> {
@@ -411,18 +452,58 @@ export async function fetchStoreItemBySlug(slug: string): Promise<CatalogItem | 
     .eq("status", "published")
     .maybeSingle();
 
-  if (!partnerProduct || !isSafeExternalUrl(partnerProduct.url)) return null;
+  if (partnerProduct && isSafeExternalUrl(partnerProduct.url)) {
+    const { data: partner } = await supabase
+      .from("partners")
+      .select("name")
+      .eq("id", partnerProduct.partner_id)
+      .eq("status", "active")
+      .maybeSingle();
 
-  const { data: partner } = await supabase
-    .from("partners")
-    .select("name")
-    .eq("id", partnerProduct.partner_id)
-    .eq("status", "active")
+    return {
+      kind: "partner",
+      product: partnerProduct,
+      partnerName: partner?.name ?? "Partner",
+    };
+  }
+
+  const { data: bundle } = await supabase
+    .from("bundles")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "published")
     .maybeSingle();
 
+  if (!bundle) return null;
+
+  const { data: rawItems } = await supabase
+    .from("bundle_items")
+    .select("*")
+    .eq("bundle_id", bundle.id)
+    .order("sort", { ascending: true })
+    .limit(50);
+
+  const itemProductIds = (rawItems ?? []).map((i) => i.product_id);
+  const { data: bundleProducts } =
+    itemProductIds.length > 0
+      ? await supabase
+          .from("products")
+          .select("*")
+          .in("id", itemProductIds)
+          .limit(50)
+      : { data: [] as PartnerProduct[] };
+
+  const bProdMap = new Map((bundleProducts ?? []).map((p) => [p.id, p]));
+  const resolvedItems = (rawItems ?? [])
+    .map((ri) => {
+      const p = bProdMap.get(ri.product_id);
+      return p ? { quantity: ri.quantity, product: p } : null;
+    })
+    .filter((x): x is { quantity: number; product: PartnerProduct } => Boolean(x));
+
   return {
-    kind: "partner",
-    product: partnerProduct,
-    partnerName: partner?.name ?? "Partner",
+    kind: "bundle",
+    bundle,
+    items: resolvedItems,
   };
 }

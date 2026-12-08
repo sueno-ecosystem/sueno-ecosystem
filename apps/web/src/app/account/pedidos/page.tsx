@@ -61,7 +61,7 @@ export default async function AccountPedidosPage() {
     supabase
       .from("store_orders")
       .select(
-        "id, quantity, amount, currency, status, shipping, created_at, refunded_at, store_products(name)"
+        "id, variant_title, quantity, amount, currency, status, fulfillment_status, carrier, tracking_number, shipped_at, delivered_at, return_status, shipping, created_at, refunded_at, store_products(name)"
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
@@ -70,10 +70,17 @@ export default async function AccountPedidosPage() {
 
   type RawOrder = {
     id: string;
+    variant_title: string | null;
     quantity: number;
     amount: number;
     currency: string;
     status: string;
+    fulfillment_status: string;
+    carrier: string | null;
+    tracking_number: string | null;
+    shipped_at: string | null;
+    delivered_at: string | null;
+    return_status: string;
     shipping: unknown;
     created_at: string;
     refunded_at: string | null;
@@ -84,9 +91,19 @@ export default async function AccountPedidosPage() {
     id: r.id,
     shortCode: r.id.slice(0, 6).toUpperCase(),
     productName: r.store_products?.name || "Pedido Galene",
+    variantTitle:
+      r.variant_title && r.variant_title.trim().toLowerCase() !== "default"
+        ? r.variant_title.trim()
+        : null,
     quantity: r.quantity,
     amountLabel: formatMinorPrice(r.amount, r.currency),
     status: r.status,
+    fulfillmentStatus: r.fulfillment_status,
+    carrier: r.carrier,
+    trackingNumber: r.tracking_number,
+    shippedAtLabel: r.shipped_at ? formatDateShort(r.shipped_at) : null,
+    deliveredAtLabel: r.delivered_at ? formatDateShort(r.delivered_at) : null,
+    returnStatus: r.return_status,
     createdAtLabel: formatDateShort(r.created_at),
     refundedAtLabel: r.refunded_at ? formatDateShort(r.refunded_at) : null,
     shippingSummary: summarizeShipping(r.shipping),

@@ -5,7 +5,7 @@ export interface ProductCardItem {
   name: string;
   subline: string;
   priceLabel: string;
-  badge: "atelier" | "seleccion";
+  badge: "atelier" | "seleccion" | "paquete";
   href: string;
   external?: boolean;
   ctaLabel: string;
@@ -75,10 +75,18 @@ export function ProductCard({ item }: { item: ProductCardItem }) {
 
         <span
           className={`ma-badge pc-badge ${
-            item.badge === "atelier" ? "ma-b-gal" : "ma-b-sel"
+            item.badge === "atelier"
+              ? "ma-b-gal"
+              : item.badge === "paquete"
+                ? "bg-[#B8893E] text-[#161A31]"
+                : "ma-b-sel"
           }`}
         >
-          {item.badge === "atelier" ? "Galene Atelier" : "La Selección"}
+          {item.badge === "atelier"
+            ? "Galene Atelier"
+            : item.badge === "paquete"
+              ? "Paquete"
+              : "La Selección"}
         </span>
 
         {dotCount > 1 && (
