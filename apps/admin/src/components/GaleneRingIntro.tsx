@@ -19,7 +19,7 @@ export function GaleneRingIntro({
 }) {
   return (
     <div
-      className={`w-full overflow-hidden ${compact ? "jx-compact" : ""} ${className}`}
+      className={`w-full ${compact ? "overflow-hidden jx-compact" : "overflow-visible"} ${className}`}
       style={{ maxWidth }}
     >
       <div aria-hidden="true" className="jx">

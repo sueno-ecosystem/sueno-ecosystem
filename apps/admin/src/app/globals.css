@@ -127,7 +127,7 @@ body {
   right: 84.4%;
   background: linear-gradient(90deg, rgba(246, 241, 233, 0), #f6f1e9 60%, #e9cd92);
   clip-path: inset(0 100% 0 0);
-  animation: jxDraw 1.6s cubic-bezier(0.55, 0.06, 0.42, 0.96) 0.4s both;
+  animation: jxDraw 0.55s cubic-bezier(0.45, 0.05, 0.35, 0.96) 0.05s both;
 }
 
 .jx-r {
@@ -135,12 +135,12 @@ body {
   right: -60%;
   background: linear-gradient(90deg, #e9cd92, #f6f1e9 40%, rgba(246, 241, 233, 0));
   clip-path: inset(0 100% 0 0);
-  animation: jxDraw 1.4s cubic-bezier(0.3, 0.6, 0.3, 1) 2.75s both;
+  animation: jxDraw 0.55s cubic-bezier(0.3, 0.6, 0.3, 1) 1.05s both;
 }
 
 .jx-ring {
   clip-path: inset(0 100% 0 0);
-  animation: jxDraw 0.8s linear 1.95s both;
+  animation: jxDraw 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.55s both;
 }
 
 .jx-head {
@@ -161,11 +161,11 @@ body {
 }
 
 .jx-hl {
-  animation: jxHeadL 1.6s cubic-bezier(0.55, 0.06, 0.42, 0.96) 0.4s both;
+  animation: jxHeadL 0.55s cubic-bezier(0.45, 0.05, 0.35, 0.96) 0.05s both;
 }
 
 .jx-hr {
-  animation: jxHeadR 1.4s cubic-bezier(0.3, 0.6, 0.3, 1) 2.75s both;
+  animation: jxHeadR 0.55s cubic-bezier(0.3, 0.6, 0.3, 1) 1.05s both;
 }
 
 .jx-flame {
@@ -184,7 +184,7 @@ body {
   filter: blur(4px);
   transform-origin: 50% 100%;
   opacity: 0;
-  animation: jxIn 1.4s ease-out 2.9s both, jxFlick 3.4s ease-in-out 4.3s infinite;
+  animation: jxIn 0.6s ease-out 1.15s both, jxFlick 3.4s ease-in-out 1.75s infinite;
 }
 
 .jx-flame-l {
@@ -193,7 +193,13 @@ body {
 
 .jx-flame-r {
   left: 84.2%;
-  animation-delay: 3.1s, -1.3s;
+  animation-delay: 1.25s, -1.3s;
+}
+
+.jx-compact .jx-ln,
+.jx-compact .jx-ring {
+  clip-path: inset(0 0 0 0);
+  animation: none;
 }
 
 .jx-compact .jx-ln {
@@ -202,13 +208,13 @@ body {
 }
 
 .jx-compact .jx-head {
-  width: 36px;
-  height: 8px;
-  margin: 0 0 -4px -32px;
+  display: none;
 }
 
 .jx-compact .jx-flame {
   filter: blur(2px);
+  opacity: 1;
+  animation: jxFlick 3.4s ease-in-out infinite;
 }
 
 @keyframes jxDraw {
