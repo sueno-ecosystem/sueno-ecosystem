@@ -51,7 +51,15 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Contenido",
         href: "/posts",
         icon: "layers",
-        matchPrefixes: ["/posts", "/videos", "/podcast", "/comments", "/pages", "/topics"],
+        matchPrefixes: [
+          "/posts",
+          "/newsletter",
+          "/videos",
+          "/podcast",
+          "/comments",
+          "/pages",
+          "/topics",
+        ],
       },
     ],
   },
@@ -122,6 +130,7 @@ export function visibleNavGroups(role: AdminRole): NavGroup[] {
 
 const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: string }> = [
   { prefix: "/posts", group: "Contenido", label: "Publicaciones", href: "/posts" },
+  { prefix: "/newsletter", group: "Contenido", label: "Newsletter", href: "/newsletter" },
   { prefix: "/videos", group: "Contenido", label: "Biblioteca", href: "/videos" },
   { prefix: "/podcast", group: "Contenido", label: "Podcast", href: "/podcast" },
   { prefix: "/comments", group: "Contenido", label: "Comentarios", href: "/comments" },

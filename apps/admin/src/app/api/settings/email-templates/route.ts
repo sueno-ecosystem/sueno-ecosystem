@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
 import {
+  EmailBlocksArraySchema,
+  emailBlocksToPlainText,
+  plainTextToEmailBlocks,
+} from "@/lib/email-blocks";
+import {
   jsonNoStore,
   readStrictJson,
   requireStoreAdmin,
@@ -9,7 +14,8 @@ import {
 const SingleTemplateSchema = z
   .object({
     subject: z.string().trim().min(1).max(200),
-    body: z.string().trim().min(1).max(4000),
+    body: z.string().trim().max(6000).optional(),
+    blocks: EmailBlocksArraySchema.optional(),
   })
   .strict();
 
@@ -33,8 +39,25 @@ export async function PUT(req: Request) {
 
   const parsed = EmailTemplatesSchema.safeParse(bodyRes.data);
   if (!parsed.success) {
-    return jsonNoStore({ error: "Revisa que cada plantilla tenga asunto y mensaje." }, 400);
+    return jsonNoStore({ error: "Revisa que cada plantilla tenga asunto y contenido válido." }, 400);
   }
+
+  // Normalize so every saved template always has both structured blocks and plain-text body
+  const normalize = (t: z.infer<typeof SingleTemplateSchema>) => {
+    const blocks =
+      t.blocks && t.blocks.length > 0 ? t.blocks : plainTextToEmailBlocks(t.body ?? "");
+    const body = emailBlocksToPlainText(blocks) || t.body || "";
+    return { subject: t.subject, body, blocks };
+  };
+
+  const normalized = {
+    receipt: normalize(parsed.data.receipt),
+    shipped: normalize(parsed.data.shipped),
+    delivered: normalize(parsed.data.delivered),
+    return_received: normalize(parsed.data.return_received),
+    restock: normalize(parsed.data.restock),
+    waitlist: normalize(parsed.data.waitlist),
+  };
 
   const service = createServiceClient();
   const { data: existing } = await service
@@ -46,7 +69,7 @@ export async function PUT(req: Request) {
   const { error } = await service.from("app_settings").upsert(
     {
       key: "email_templates",
-      value: parsed.data,
+      value: normalized,
       updated_by: auth.userId,
     },
     { onConflict: "key" }
@@ -62,8 +85,8 @@ export async function PUT(req: Request) {
     rowId: "email_templates",
     action: "UPDATE_EMAIL_TEMPLATES",
     oldData: existing?.value ?? null,
-    newData: parsed.data,
+    newData: normalized,
   });
 
-  return jsonNoStore({ templates: parsed.data }, 200);
+  return jsonNoStore({ templates: normalized }, 200);
 }

@@ -187,6 +187,15 @@ export async function PATCH(
           ? updated.variant_title
           : null;
 
+      const emailVars = {
+        producto: productName,
+        variante: cleanVariant,
+        cantidad: updated.quantity,
+        referencia: `#${updated.id.slice(0, 8).toUpperCase()}`,
+        transportadora: updated.carrier,
+        guia: updated.tracking_number,
+      };
+
       const tpl = transitionedReturn
         ? buildReturnReceivedTemplate(
             { productName, variantTitle: cleanVariant },
@@ -211,6 +220,8 @@ export async function PATCH(
         to: updated.email,
         subject: tpl.subject,
         body: tpl.body,
+        blocks: tpl.blocks,
+        vars: emailVars,
       });
       emailSent = mailRes.sent;
       emailSkipped = Boolean(mailRes.skipped);

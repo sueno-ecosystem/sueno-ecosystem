@@ -514,65 +514,212 @@ async function tryRecordStoreOrder(
   const resendApiKey = Deno.env.get("RESEND_API_KEY")?.trim();
   if (resendApiKey && email && insertedOrder?.id) {
     try {
+      let stripeReceiptUrl = "";
+      if (paymentIntentId) {
+        try {
+          const pi = await stripe.paymentIntents.retrieve(paymentIntentId, {
+            expand: ["latest_charge"],
+          });
+          const charge =
+            typeof pi.latest_charge === "object" && pi.latest_charge !== null
+              ? (pi.latest_charge as Stripe.Charge)
+              : null;
+          stripeReceiptUrl = charge?.receipt_url ?? "";
+        } catch {
+          // Non-fatal: still send the Galene receipt email without the Stripe URL
+        }
+      }
+
       const [{ data: prodRow }, { data: tplSetting }] = await Promise.all([
         supabase.from("store_products").select("name").eq("id", priceRow.product_id).maybeSingle(),
         supabase.from("app_settings").select("value").eq("key", "email_templates").maybeSingle(),
       ]);
 
       const productName = prodRow?.name ?? "tu producto";
+      const cleanVariant =
+        snapshotVariantTitle && snapshotVariantTitle.trim().toLowerCase() !== "default"
+          ? snapshotVariantTitle.trim()
+          : "";
       const totalFormatted = `${(amount / 100).toLocaleString("es-CO", {
         minimumFractionDigits: currency.toLowerCase() === "cop" ? 0 : 2,
       })} ${currency.toUpperCase()}`;
+      const orderRef = `#${insertedOrder.id.slice(0, 8).toUpperCase()}`;
 
+      type StoredBlock = {
+        type: string;
+        text?: string;
+        items?: string[];
+        url?: string;
+        alt?: string;
+        caption?: string;
+        label?: string;
+        style?: string;
+        title?: string;
+        showStripeButton?: boolean;
+      };
       const rawTemplates =
         tplSetting?.value && typeof tplSetting.value === "object"
-          ? (tplSetting.value as Record<string, { subject?: string; body?: string }>)
+          ? (tplSetting.value as Record<
+              string,
+              { subject?: string; body?: string; blocks?: StoredBlock[] }
+            >)
           : null;
       const rawSubject =
         rawTemplates?.receipt?.subject?.trim() ||
-        "Confirmación de tu compra en Galene · {producto}";
-      const rawBody =
-        rawTemplates?.receipt?.body?.trim() ||
-        [
-          "Hola,",
-          "",
-          "¡Gracias por tu compra en Galene! Hemos recibido tu pedido y ya lo estamos preparando.",
-          "",
-          "Producto: {producto}{variante}",
-          "Total pagado: {total}",
-          "",
-          "Apenas despachemos tu pedido, te enviaremos un correo con la transportadora y el número de guía.",
-          "",
-          "Con calma,",
-          "Equipo Galene",
-        ].join("\n");
+        "Confirmación de tu pedido en Galene · {producto}";
+
+      const defaultBlocks: StoredBlock[] = [
+        { type: "heading", text: "Gracias por tu compra" },
+        {
+          type: "paragraph",
+          text: "Recibimos tu pedido y ya lo estamos preparando con cuidado. Apenas salga de nuestro taller, te enviaremos un correo con la transportadora y el número de guía.",
+        },
+        { type: "receipt", title: "Resumen de tu compra", showStripeButton: true },
+        {
+          type: "quote",
+          text: "Si necesitas ajustar tu dirección de entrega o tienes alguna pregunta, responde directamente a este correo.",
+        },
+        { type: "paragraph", text: "Con calma,\nEquipo Galene" },
+      ];
+
+      const blocks: StoredBlock[] =
+        Array.isArray(rawTemplates?.receipt?.blocks) && rawTemplates.receipt.blocks.length > 0
+          ? rawTemplates.receipt.blocks
+          : defaultBlocks;
 
       const vars: Record<string, string> = {
         producto: productName,
-        variante: snapshotVariantTitle ? ` (${snapshotVariantTitle})` : "",
+        variante: cleanVariant ? ` (${cleanVariant})` : "",
+        cantidad: String(quantity),
         total: totalFormatted,
+        referencia: orderRef,
+        recibo_stripe: stripeReceiptUrl,
       };
-      const render = (s: string) =>
-        s.replace(/\{(producto|variante|total)\}/g, (_, k: string) => vars[k] ?? "");
-
-      const subject = render(rawSubject).replace(/[\r\n]+/g, " ").trim();
-      const textBody = render(rawBody);
+      const renderVars = (s: string) =>
+        s.replace(
+          /\{(producto|variante|cantidad|total|referencia|recibo_stripe)\}/g,
+          (_, k: string) => vars[k] ?? ""
+        );
       const escapeHtml = (s: string) =>
         s
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      const htmlParagraphs = textBody
-        .split(/\n{2,}/)
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .map(
-          (p) =>
-            `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#2B3050;">${escapeHtml(
-              p
-            ).replace(/\n/g, "<br/>")}</p>`
-        )
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      const safeUrl = (raw: string): string | null => {
+        try {
+          const u = new URL(raw.trim());
+          return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const subject = renderVars(rawSubject).replace(/[\r\n]+/g, " ").trim();
+      const plainParts: string[] = [];
+      const htmlBlocks = blocks
+        .map((b) => {
+          if (b.type === "heading" && b.text) {
+            const t = renderVars(b.text).trim();
+            plainParts.push(t.toUpperCase());
+            return `<h2 style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:500;line-height:1.25;color:#1F2340;">${escapeHtml(
+              t
+            )}</h2>`;
+          }
+          if (b.type === "paragraph" && b.text) {
+            const t = renderVars(b.text).trim();
+            plainParts.push(t);
+            return `<p style="margin:0 0 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.7;color:#2B3050;">${escapeHtml(
+              t
+            ).replace(/\n/g, "<br/>")}</p>`;
+          }
+          if (b.type === "quote" && b.text) {
+            const t = renderVars(b.text).trim();
+            plainParts.push(`“${t}”`);
+            return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;"><tr><td style="border-left:3px solid #B8893E;background:#F4EFE6;padding:16px 20px;border-radius:0 10px 10px 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:16px;line-height:1.6;color:#1F2340;">${escapeHtml(
+              t
+            ).replace(/\n/g, "<br/>")}</td></tr></table>`;
+          }
+          if (b.type === "list" && Array.isArray(b.items)) {
+            const items = b.items.map((i) => renderVars(i).trim()).filter(Boolean);
+            if (!items.length) return "";
+            plainParts.push(items.map((i) => `• ${i}`).join("\n"));
+            return `<ul style="margin:0 0 18px 0;padding-left:22px;">${items
+              .map(
+                (i) =>
+                  `<li style="margin:0 0 8px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.65;color:#2B3050;">${escapeHtml(
+                    i
+                  )}</li>`
+              )
+              .join("")}</ul>`;
+          }
+          if (b.type === "image" && b.url) {
+            const u = safeUrl(renderVars(b.url));
+            if (!u) return "";
+            const alt = escapeHtml(renderVars(b.alt ?? ""));
+            return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;"><tr><td align="center"><img src="${escapeHtml(
+              u
+            )}" alt="${alt}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border-radius:12px;border:1px solid #E6E0D6;" /></td></tr></table>`;
+          }
+          if (b.type === "button" && b.label && b.url) {
+            const u = safeUrl(renderVars(b.url));
+            if (!u) return "";
+            const lbl = renderVars(b.label).trim();
+            plainParts.push(`${lbl}: ${u}`);
+            const bg = b.style === "gold" ? "#B8893E" : "#161A31";
+            const fg = b.style === "gold" ? "#161A31" : "#F6F1E9";
+            return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td align="center"><a href="${escapeHtml(
+              u
+            )}" style="display:inline-block;background:${bg};color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;text-decoration:none;padding:13px 28px;border-radius:999px;">${escapeHtml(
+              lbl
+            )}</a></td></tr></table>`;
+          }
+          if (b.type === "divider") {
+            plainParts.push("──────────────");
+            return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;"><tr><td style="border-top:1px solid #E6D9C2;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>`;
+          }
+          if (b.type === "receipt") {
+            const title = b.title?.trim() || "Resumen de tu compra";
+            plainParts.push(
+              [
+                title,
+                `Producto: ${productName}`,
+                ...(cleanVariant ? [`Variante: ${cleanVariant}`] : []),
+                `Cantidad: ${quantity}`,
+                `Referencia: ${orderRef}`,
+                `Total pagado: ${totalFormatted}`,
+                ...(b.showStripeButton !== false && stripeReceiptUrl
+                  ? [`Recibo oficial de Stripe: ${stripeReceiptUrl}`]
+                  : []),
+              ].join("\n")
+            );
+            const r = (k: string, v: string) =>
+              `<tr><td style="padding:9px 0;border-bottom:1px solid #E6DFD3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#5A6B7E;">${k}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #E6DFD3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;color:#1F2340;">${v}</td></tr>`;
+            const safeStripe = b.showStripeButton !== false && stripeReceiptUrl ? safeUrl(stripeReceiptUrl) : null;
+            return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;background:#FFFFFF;border:1px solid #E6D9C2;border-radius:14px;overflow:hidden;"><tr><td style="background:#F4EFE6;padding:14px 20px;border-bottom:1px solid #E6D9C2;"><span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:#8A6528;">${escapeHtml(
+              title
+            )}</span></td></tr><tr><td style="padding:12px 20px 18px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r(
+              "Producto",
+              escapeHtml(productName)
+            )}${cleanVariant ? r("Variante", escapeHtml(cleanVariant)) : ""}${r(
+              "Cantidad",
+              String(quantity)
+            )}${r(
+              "Referencia",
+              escapeHtml(orderRef)
+            )}<tr><td style="padding:14px 0 4px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;color:#1F2340;">Total pagado</td><td align="right" style="padding:14px 0 4px 0;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;color:#1F2340;">${escapeHtml(
+              totalFormatted
+            )}</td></tr></table>${
+              safeStripe
+                ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr><td align="center"><a href="${escapeHtml(
+                    safeStripe
+                  )}" style="display:inline-block;border:1px solid #D8C5A0;background:#FBF8F3;color:#1F2340;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;font-weight:600;text-decoration:none;padding:10px 20px;border-radius:999px;">Ver recibo oficial de Stripe ↗</a></td></tr></table>`
+                : ""
+            }</td></tr></table>`;
+          }
+          return "";
+        })
         .join("");
 
       const from = (
@@ -589,8 +736,8 @@ async function tryRecordStoreOrder(
           from,
           to: [email.replace(/[\r\n]+/g, "")],
           subject,
-          text: textBody,
-          html: `<div style="background:#F4EFE6;padding:24px;font-family:sans-serif;"><div style="max-width:560px;margin:0 auto;background:#FBF8F3;border:1px solid #E6E0D6;border-radius:16px;overflow:hidden;"><div style="background:#161A31;padding:20px;text-align:center;"><span style="font-size:12px;font-weight:600;letter-spacing:0.28em;color:#E9CD92;">GALENE</span></div><div style="padding:28px;">${htmlParagraphs}</div></div></div>`,
+          text: plainParts.join("\n\n"),
+          html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /></head><body style="margin:0;padding:0;background:#F4EFE6;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE6;padding:28px 14px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#FBF8F3;border:1px solid #E6E0D6;border-radius:16px;overflow:hidden;"><tr><td align="center" style="background:#161A31;padding:24px 28px;"><div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.32em;color:#E9CD92;">GALENE</div><div style="margin-top:6px;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:#C9CFD6;">La casa del descanso femenino</div></td></tr><tr><td style="padding:32px 28px 24px 28px;">${htmlBlocks}</td></tr><tr><td align="center" style="border-top:1px solid #E6E0D6;background:#F4EFE6;padding:18px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;color:#5A6B7E;">Galene · Noches en calma. Días enteros.<br/><a href="https://galenerituals.com" style="color:#8A6528;text-decoration:none;font-weight:600;">galenerituals.com</a></td></tr></table></td></tr></table></body></html>`,
         }),
       });
     } catch {

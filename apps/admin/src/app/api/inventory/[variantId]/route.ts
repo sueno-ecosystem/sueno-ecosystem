@@ -194,11 +194,12 @@ export async function POST(
 
     const cleanVariant =
       variant.title && variant.title.trim().toLowerCase() !== "default" ? variant.title : null;
+    const restockUrl = `${webBaseUrl}/tienda/${product?.slug ?? ""}`;
     const tpl = buildRestockTemplate(
       {
         productName: product?.name ?? "tu producto",
         variantTitle: cleanVariant,
-        productUrl: `${webBaseUrl}/tienda/${product?.slug ?? ""}`,
+        productUrl: restockUrl,
       },
       templates.restock
     );
@@ -210,6 +211,12 @@ export async function POST(
         to: row.email,
         subject: tpl.subject,
         body: tpl.body,
+        blocks: tpl.blocks,
+        vars: {
+          producto: product?.name ?? "tu producto",
+          variante: cleanVariant,
+          enlace: restockUrl,
+        },
       });
       if (res.skipped) {
         skipped = true;

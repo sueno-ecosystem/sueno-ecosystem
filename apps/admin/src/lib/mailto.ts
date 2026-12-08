@@ -1,3 +1,12 @@
+import {
+  EmailBlocksArraySchema,
+  emailBlocksToPlainText,
+  plainTextToEmailBlocks,
+  replaceEmailVars,
+  type EmailBlock,
+  type EmailTemplateVars,
+} from "./email-blocks";
+
 /**
  * Helpers for customizable, sanitized mailto: & Resend email templates
  * (strips CR/LF from headers per docs/security.md §2.4).
@@ -13,95 +22,127 @@ export type EmailTemplateKey =
 export interface EmailTemplate {
   subject: string;
   body: string;
+  blocks: EmailBlock[];
 }
 
 export type EmailTemplatesMap = Record<EmailTemplateKey, EmailTemplate>;
 
+function makeTemplate(subject: string, blocks: EmailBlock[]): EmailTemplate {
+  return {
+    subject,
+    blocks,
+    body: emailBlocksToPlainText(blocks),
+  };
+}
+
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplatesMap = {
-  receipt: {
-    subject: "Confirmación de tu compra en Galene · {producto}",
-    body: [
-      "Hola,",
-      "",
-      "¡Gracias por tu compra en Galene! Hemos recibido tu pedido y ya lo estamos preparando.",
-      "",
-      "Producto: {producto}{variante}",
-      "Total pagado: {total}",
-      "",
-      "Apenas despachemos tu pedido, te enviaremos un correo con la transportadora y el número de guía.",
-      "",
-      "Si necesitas ayuda o gestionar un cambio/devolución, responde directamente a este correo.",
-      "",
-      "Con calma,",
-      "Equipo Galene",
-    ].join("\n"),
-  },
-  shipped: {
-    subject: "Tu pedido de Galene ya va en camino · {producto}",
-    body: [
-      "Hola,",
-      "",
-      "¡Buenas noticias! Tu pedido de {producto}{variante} ya fue despachado y va en camino.",
-      "",
-      "Transportadora: {transportadora}",
-      "Número de guía: {guia}",
-      "",
-      "Si tienes cualquier pregunta o necesitas ayuda con la entrega, responde a este correo y con gusto te acompañamos.",
-      "",
-      "Con calma,",
-      "Equipo Galene",
-    ].join("\n"),
-  },
-  delivered: {
-    subject: "Tu pedido de Galene fue entregado · {producto}",
-    body: [
-      "Hola,",
-      "",
-      "Confirmamos que tu pedido de {producto}{variante} fue entregado. Esperamos que acompañe tus noches con mucha calma.",
-      "",
-      "Si necesitas recomendaciones de cuidado, un cambio o cualquier apoyo, responde directamente a este correo.",
-      "",
-      "Un abrazo,",
-      "Equipo Galene",
-    ].join("\n"),
-  },
-  return_received: {
-    subject: "Recibimos tu devolución · {producto} · Galene",
-    body: [
-      "Hola,",
-      "",
-      "Te confirmamos que recibimos la devolución de {producto}{variante}.",
-      "",
-      "Si corresponde reembolso o cambio, ya lo estamos gestionando y te avisaremos apenas quede reflejado.",
-      "",
-      "Gracias por confiar en Galene.",
-      "Equipo Galene",
-    ].join("\n"),
-  },
-  restock: {
-    subject: "¡Volvió a estar disponible! {producto} · Galene",
-    body: [
-      "Hola,",
-      "",
-      "Nos pediste avisarte cuando volviera a haber unidades de {producto}{variante}. ¡Ya está disponible nuevamente en la tienda!",
-      "",
-      "Puedes verlo aquí: {enlace}",
-      "",
-      "Con calma,",
-      "Equipo Galene",
-    ].join("\n"),
-  },
-  waitlist: {
-    subject: "Novedades de Galene · Diario de las 4am",
-    body: [
-      "Hola,",
-      "",
-      "Gracias por sumarte a la lista de espera de Galene. Queremos contarte que…",
-      "",
-      "Con calma,",
-      "Equipo Galene",
-    ].join("\n"),
-  },
+  receipt: makeTemplate("Confirmación de tu pedido en Galene · {producto}", [
+    { type: "heading", text: "Gracias por tu compra" },
+    {
+      type: "paragraph",
+      text: "Recibimos tu pedido y ya lo estamos preparando con cuidado. Apenas salga de nuestro taller, te enviaremos un correo con la transportadora y el número de guía.",
+    },
+    {
+      type: "receipt",
+      title: "Resumen de tu compra",
+      showStripeButton: true,
+    },
+    {
+      type: "quote",
+      text: "Si necesitas ajustar tu dirección de entrega o tienes alguna pregunta, responde directamente a este correo.",
+    },
+    {
+      type: "paragraph",
+      text: "Con calma,\nEquipo Galene",
+    },
+  ]),
+  shipped: makeTemplate("Tu pedido de Galene ya va en camino · {producto}", [
+    { type: "heading", text: "Tu pedido ya salió hacia ti" },
+    {
+      type: "paragraph",
+      text: "Tu pedido de {producto}{variante} fue despachado y ya está en camino.",
+    },
+    {
+      type: "list",
+      items: ["Transportadora: {transportadora}", "Número de guía: {guia}"],
+    },
+    {
+      type: "paragraph",
+      text: "Si necesitas ayuda con el seguimiento o la entrega, responde a este correo y te acompañamos.",
+    },
+    {
+      type: "paragraph",
+      text: "Con calma,\nEquipo Galene",
+    },
+  ]),
+  delivered: makeTemplate("Tu pedido de Galene fue entregado · {producto}", [
+    { type: "heading", text: "Tu pedido llegó a destino" },
+    {
+      type: "paragraph",
+      text: "Confirmamos la entrega de {producto}{variante}. Esperamos que acompañe tus noches con calma.",
+    },
+    {
+      type: "quote",
+      text: "Si necesitas recomendaciones de cuidado, un cambio o cualquier apoyo, responde directamente a este correo.",
+    },
+    {
+      type: "paragraph",
+      text: "Con calma,\nEquipo Galene",
+    },
+  ]),
+  return_received: makeTemplate("Recibimos tu devolución · {producto} · Galene", [
+    { type: "heading", text: "Confirmación de devolución" },
+    {
+      type: "paragraph",
+      text: "Te confirmamos que recibimos la devolución de {producto}{variante} en nuestro taller.",
+    },
+    {
+      type: "paragraph",
+      text: "Si corresponde reembolso o cambio, ya lo estamos gestionando y te avisaremos apenas quede reflejado.",
+    },
+    {
+      type: "paragraph",
+      text: "Gracias por confiar en Galene.\nEquipo Galene",
+    },
+  ]),
+  restock: makeTemplate("Volvió a estar disponible · {producto} · Galene", [
+    { type: "heading", text: "{producto} volvió a la tienda" },
+    {
+      type: "paragraph",
+      text: "Nos pediste avisarte cuando volviera a haber unidades de {producto}{variante}. Ya está disponible nuevamente en nuestra tienda.",
+    },
+    {
+      type: "button",
+      label: "Ver en la tienda",
+      url: "{enlace}",
+      style: "midnight",
+    },
+    {
+      type: "paragraph",
+      text: "Con calma,\nEquipo Galene",
+    },
+  ]),
+  waitlist: makeTemplate("Diario de las 4am · Novedades de Galene", [
+    { type: "heading", text: "Una nota desde Galene" },
+    {
+      type: "paragraph",
+      text: "Gracias por acompañarnos en la lista de espera de Galene. Queremos compartirte lo que viene en las próximas semanas.",
+    },
+    {
+      type: "quote",
+      text: "Noches en calma. Días enteros.",
+    },
+    {
+      type: "button",
+      label: "Explorar Galene",
+      url: "https://galenerituals.com",
+      style: "midnight",
+    },
+    {
+      type: "paragraph",
+      text: "Con calma,\nEquipo Galene",
+    },
+  ]),
 };
 
 const ALL_KEYS: EmailTemplateKey[] = [
@@ -115,12 +156,15 @@ const ALL_KEYS: EmailTemplateKey[] = [
 
 export function mergeEmailTemplates(raw: unknown): EmailTemplatesMap {
   const out: EmailTemplatesMap = {
-    receipt: { ...DEFAULT_EMAIL_TEMPLATES.receipt },
-    shipped: { ...DEFAULT_EMAIL_TEMPLATES.shipped },
-    delivered: { ...DEFAULT_EMAIL_TEMPLATES.delivered },
-    return_received: { ...DEFAULT_EMAIL_TEMPLATES.return_received },
-    restock: { ...DEFAULT_EMAIL_TEMPLATES.restock },
-    waitlist: { ...DEFAULT_EMAIL_TEMPLATES.waitlist },
+    receipt: { ...DEFAULT_EMAIL_TEMPLATES.receipt, blocks: [...DEFAULT_EMAIL_TEMPLATES.receipt.blocks] },
+    shipped: { ...DEFAULT_EMAIL_TEMPLATES.shipped, blocks: [...DEFAULT_EMAIL_TEMPLATES.shipped.blocks] },
+    delivered: { ...DEFAULT_EMAIL_TEMPLATES.delivered, blocks: [...DEFAULT_EMAIL_TEMPLATES.delivered.blocks] },
+    return_received: {
+      ...DEFAULT_EMAIL_TEMPLATES.return_received,
+      blocks: [...DEFAULT_EMAIL_TEMPLATES.return_received.blocks],
+    },
+    restock: { ...DEFAULT_EMAIL_TEMPLATES.restock, blocks: [...DEFAULT_EMAIL_TEMPLATES.restock.blocks] },
+    waitlist: { ...DEFAULT_EMAIL_TEMPLATES.waitlist, blocks: [...DEFAULT_EMAIL_TEMPLATES.waitlist.blocks] },
   };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   const obj = raw as Record<string, unknown>;
@@ -131,8 +175,13 @@ export function mergeEmailTemplates(raw: unknown): EmailTemplatesMap {
       if (typeof e.subject === "string" && e.subject.trim()) {
         out[key].subject = e.subject;
       }
-      if (typeof e.body === "string" && e.body.trim()) {
+      const parsedBlocks = EmailBlocksArraySchema.safeParse(e.blocks);
+      if (parsedBlocks.success && parsedBlocks.data.length > 0) {
+        out[key].blocks = parsedBlocks.data;
+        out[key].body = emailBlocksToPlainText(parsedBlocks.data);
+      } else if (typeof e.body === "string" && e.body.trim()) {
         out[key].body = e.body;
+        out[key].blocks = plainTextToEmailBlocks(e.body);
       }
     }
   }
@@ -141,33 +190,13 @@ export function mergeEmailTemplates(raw: unknown): EmailTemplatesMap {
 
 export function renderEmailTemplate(
   tpl: EmailTemplate,
-  vars: {
-    producto?: string | null;
-    variante?: string | null;
-    total?: string | null;
-    transportadora?: string | null;
-    guia?: string | null;
-    enlace?: string | null;
-  }
+  vars: EmailTemplateVars
 ): EmailTemplate {
-  const map: Record<string, string> = {
-    producto: vars.producto?.trim() || "tu producto",
-    variante: vars.variante?.trim() ? ` (${vars.variante.trim()})` : "",
-    total: vars.total?.trim() || "",
-    transportadora: vars.transportadora?.trim() || "Por confirmar",
-    guia: vars.guia?.trim() || "Por confirmar",
-    enlace: vars.enlace?.trim() || "https://galenerituals.com/tienda",
-  };
-
-  const replaceVars = (str: string) =>
-    str.replace(
-      /\{(producto|variante|total|transportadora|guia|enlace)\}/g,
-      (_, k: string) => map[k] ?? ""
-    );
-
+  const blocks = tpl.blocks?.length ? tpl.blocks : plainTextToEmailBlocks(tpl.body);
   return {
-    subject: replaceVars(tpl.subject),
-    body: replaceVars(tpl.body),
+    subject: replaceEmailVars(tpl.subject, vars),
+    blocks,
+    body: emailBlocksToPlainText(blocks, vars),
   };
 }
 

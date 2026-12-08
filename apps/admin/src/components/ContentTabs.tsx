@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
-export type ContentTabKey = "posts" | "comments" | "topics";
+export type ContentTabKey = "posts" | "newsletter" | "comments" | "topics";
 
 const TABS: { key: ContentTabKey; label: string; href: string }[] = [
   { key: "posts", label: "Publicaciones", href: "/posts" },
+  { key: "newsletter", label: "Newsletter", href: "/newsletter" },
   { key: "comments", label: "Comentarios", href: "/comments" },
   { key: "topics", label: "Temas", href: "/topics" },
 ];

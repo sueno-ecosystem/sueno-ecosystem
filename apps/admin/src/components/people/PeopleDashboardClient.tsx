@@ -156,6 +156,13 @@ export function PeopleDashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/newsletter?audience=waitlist"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[#161A31] px-3.5 text-xs font-semibold text-[#F6F1E9] transition hover:bg-[#23284A]"
+          >
+            <Mail className="h-3.5 w-3.5 text-[#E9CD92]" />
+            <span>Escribir newsletter</span>
+          </Link>
           {tab === "espera" && filteredWaitlist.length > 0 && (
             <>
               <button
@@ -172,19 +179,12 @@ export function PeopleDashboardClient({
               </button>
               <a
                 href={waitlistMailtoHref}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg hover:opacity-90"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-border bg-bg px-3 text-xs text-fg-muted hover:border-accent hover:text-fg"
               >
-                <Mail className="h-3.5 w-3.5" />
-                <span>Escribir a la lista</span>
+                <span>Abrir en mi correo</span>
               </a>
             </>
           )}
-          <Link
-            href="/settings/templates"
-            className="inline-flex min-h-[36px] items-center rounded-md border border-border px-3 text-xs text-fg-muted hover:text-fg"
-          >
-            Editar plantillas
-          </Link>
           <button
             type="button"
             onClick={exportCsv}
