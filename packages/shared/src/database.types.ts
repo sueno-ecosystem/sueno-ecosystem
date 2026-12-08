@@ -165,15 +165,22 @@ export type Database = {
       }
       bundles: {
         Row: {
+          care_instructions: string | null
+          characteristics: Json
           claims_reviewed: boolean
           created_at: string
           description: string | null
           description_es: string | null
           discount_code: string | null
+          hero_image_alt: string | null
           hero_image_key: string | null
           id: string
+          measurements: string | null
           pillar: string | null
           price_cents: number | null
+          seo_description: string | null
+          seo_title: string | null
+          shipping_returns_policy: string | null
           slug: string
           sort: number
           status: string
@@ -181,18 +188,26 @@ export type Database = {
           title_es: string | null
           updated_at: string
           url: string | null
+          why_we_made_it: string | null
         }
         ComputedFields: never
         Insert: {
+          care_instructions?: string | null
+          characteristics?: Json
           claims_reviewed?: boolean
           created_at?: string
           description?: string | null
           description_es?: string | null
           discount_code?: string | null
+          hero_image_alt?: string | null
           hero_image_key?: string | null
           id?: string
+          measurements?: string | null
           pillar?: string | null
           price_cents?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
+          shipping_returns_policy?: string | null
           slug: string
           sort?: number
           status?: string
@@ -200,17 +215,25 @@ export type Database = {
           title_es?: string | null
           updated_at?: string
           url?: string | null
+          why_we_made_it?: string | null
         }
         Update: {
+          care_instructions?: string | null
+          characteristics?: Json
           claims_reviewed?: boolean
           created_at?: string
           description?: string | null
           description_es?: string | null
           discount_code?: string | null
+          hero_image_alt?: string | null
           hero_image_key?: string | null
           id?: string
+          measurements?: string | null
           pillar?: string | null
           price_cents?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
+          shipping_returns_policy?: string | null
           slug?: string
           sort?: number
           status?: string
@@ -218,6 +241,7 @@ export type Database = {
           title_es?: string | null
           updated_at?: string
           url?: string | null
+          why_we_made_it?: string | null
         }
         Relationships: [
           {

@@ -85,6 +85,25 @@ export function BundleEditor({
   const [heroImageKey, setHeroImageKey] = useState<string | null>(
     initialBundle?.hero_image_key ?? null
   );
+  const [heroImageAlt, setHeroImageAlt] = useState(initialBundle?.hero_image_alt ?? "");
+  const [characteristics, setCharacteristics] = useState<string[]>(() =>
+    Array.isArray(initialBundle?.characteristics)
+      ? (initialBundle.characteristics as unknown[]).filter(
+          (x): x is string => typeof x === "string" && x.trim().length > 0
+        )
+      : []
+  );
+  const [newChar, setNewChar] = useState("");
+  const [measurements, setMeasurements] = useState(initialBundle?.measurements ?? "");
+  const [careInstructions, setCareInstructions] = useState(
+    initialBundle?.care_instructions ?? ""
+  );
+  const [shippingReturnsPolicy, setShippingReturnsPolicy] = useState(
+    initialBundle?.shipping_returns_policy ?? ""
+  );
+  const [whyWeMadeIt, setWhyWeMadeIt] = useState(initialBundle?.why_we_made_it ?? "");
+  const [seoTitle, setSeoTitle] = useState(initialBundle?.seo_title ?? "");
+  const [seoDescription, setSeoDescription] = useState(initialBundle?.seo_description ?? "");
   const [claimsReviewed, setClaimsReviewed] = useState(
     initialBundle?.claims_reviewed ?? false
   );
@@ -147,6 +166,15 @@ export function BundleEditor({
     setErrorMsg(null);
 
     try {
+      const effectiveAlt =
+        heroImageAlt.trim() || (cleanTitle ? `${cleanTitle} — Paquete Galene` : null);
+      const effectiveSeoTitle = seoTitle.trim() || `${cleanTitle} | Galene`.slice(0, 120);
+      const effectiveSeoDesc =
+        seoDescription.trim() ||
+        (descriptionEs.trim() || descriptionEn.trim()).slice(0, 160) ||
+        null;
+      const cleanChars = characteristics.map((c) => c.trim()).filter(Boolean);
+
       if (!bundle) {
         const res = await createBundleAction({
           title: titleEn.trim() || cleanTitle,
@@ -159,6 +187,14 @@ export function BundleEditor({
           discount_code: discountCode.trim() || null,
           url: url.trim() || null,
           hero_image_key: heroImageKey,
+          hero_image_alt: effectiveAlt,
+          characteristics: cleanChars,
+          measurements: measurements.trim() || null,
+          care_instructions: careInstructions.trim() || null,
+          shipping_returns_policy: shippingReturnsPolicy.trim() || null,
+          why_we_made_it: whyWeMadeIt.trim() || null,
+          seo_title: effectiveSeoTitle,
+          seo_description: effectiveSeoDesc,
           claims_reviewed: claimsReviewed,
           status: nextStatus ?? "draft",
         });
@@ -193,6 +229,14 @@ export function BundleEditor({
           discount_code: discountCode.trim() || null,
           url: url.trim() || null,
           hero_image_key: heroImageKey,
+          hero_image_alt: effectiveAlt,
+          characteristics: cleanChars,
+          measurements: measurements.trim() || null,
+          care_instructions: careInstructions.trim() || null,
+          shipping_returns_policy: shippingReturnsPolicy.trim() || null,
+          why_we_made_it: whyWeMadeIt.trim() || null,
+          seo_title: effectiveSeoTitle,
+          seo_description: effectiveSeoDesc,
           claims_reviewed: claimsReviewed,
           ...(nextStatus ? { status: nextStatus } : {}),
         });
@@ -443,7 +487,7 @@ export function BundleEditor({
             </div>
 
             {isEditing && (
-              <div className="mt-3">
+              <div className="mt-3 space-y-2.5">
                 <MediaUploadField
                   kind="bundle"
                   entityId={bundle?.id ?? draftEntityId}
@@ -452,8 +496,31 @@ export function BundleEditor({
                   label="Foto principal del paquete"
                   hint="JPG, PNG o WebP · Formato cuadrado recomendado"
                   currentKey={heroImageKey}
-                  onUploaded={(res) => setHeroImageKey(res.key)}
+                  onUploaded={(res, file) => {
+                    setHeroImageKey(res.key);
+                    if (!heroImageAlt.trim()) {
+                      const base = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+                      setHeroImageAlt(
+                        titleEs.trim() ? `${titleEs.trim()} — Paquete Galene` : base
+                      );
+                    }
+                  }}
                 />
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-medium text-[#5A6B7E]">
+                    Texto alternativo SEO de la foto (auto-completado)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={heroImageAlt}
+                    onChange={(e) => setHeroImageAlt(e.target.value)}
+                    placeholder={
+                      titleEs.trim() ? `${titleEs.trim()} — Paquete Galene` : "Descripción breve de la imagen"
+                    }
+                    className="h-9 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340] placeholder:text-[#9AA3B8] focus:border-[#B8893E] focus:outline-none"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -698,6 +765,153 @@ export function BundleEditor({
               )}
             </div>
 
+            {/* Storefront Specifications & Policies (Full parity with Galene Atelier) */}
+            <div className="space-y-3 border-t border-[#E6D9C2] pt-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8A6528]">
+                Especificaciones y políticas del paquete
+              </p>
+
+              {/* Characteristics */}
+              <div className="rounded-2xl border border-[#E6D9C2] bg-white p-4">
+                <p className="text-xs font-semibold text-[#1F2340]">Características destacadas</p>
+                {characteristics.length > 0 && (
+                  <ul className="mt-2 space-y-1.5 text-xs text-[#2B3050]">
+                    {characteristics.map((ch, idx) => (
+                      <li key={idx} className="flex items-center justify-between gap-2">
+                        <span>• {ch}</span>
+                        {isEditing && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCharacteristics((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="text-[11px] text-[#5A6B7E] hover:text-red-600"
+                          >
+                            Quitar
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {isEditing && (
+                  <div className="mt-2.5 flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={newChar}
+                      onChange={(e) => setNewChar(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && newChar.trim()) {
+                          e.preventDefault();
+                          setCharacteristics((prev) => [...prev, newChar.trim()]);
+                          setNewChar("");
+                        }
+                      }}
+                      placeholder="Ej. Seda mulberry 22 momme + caja de regalo"
+                      className="h-9 flex-1 rounded-lg border border-[#DDD5C7] bg-[#FBF8F3] px-3 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newChar.trim()) return;
+                        setCharacteristics((prev) => [...prev, newChar.trim()]);
+                        setNewChar("");
+                      }}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#161A31] px-3 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A]"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[#E9CD92]" />
+                      <span>Añadir</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Measurements & Care */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 rounded-2xl border border-[#E6D9C2] bg-white p-4">
+                  <label className="block text-xs font-semibold text-[#1F2340]">
+                    Medidas y especificaciones
+                  </label>
+                  {isEditing ? (
+                    <textarea
+                      rows={3}
+                      maxLength={1500}
+                      value={measurements}
+                      onChange={(e) => setMeasurements(e.target.value)}
+                      placeholder="Dimensiones, peso, materiales o tallas incluidas…"
+                      className="w-full rounded-lg border border-[#E6DFD3] bg-[#FBF8F3] px-2.5 py-2 text-xs text-[#2B3050] focus:border-[#B8893E] focus:outline-none"
+                    />
+                  ) : (
+                    <p className="whitespace-pre-line text-xs text-[#5A6B7E]">
+                      {measurements.trim() || "—"}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 rounded-2xl border border-[#E6D9C2] bg-white p-4">
+                  <label className="block text-xs font-semibold text-[#1F2340]">Cuidados</label>
+                  {isEditing ? (
+                    <textarea
+                      rows={3}
+                      maxLength={1500}
+                      value={careInstructions}
+                      onChange={(e) => setCareInstructions(e.target.value)}
+                      placeholder="Lavado a mano con agua fría, secar a la sombra…"
+                      className="w-full rounded-lg border border-[#E6DFD3] bg-[#FBF8F3] px-2.5 py-2 text-xs text-[#2B3050] focus:border-[#B8893E] focus:outline-none"
+                    />
+                  ) : (
+                    <p className="whitespace-pre-line text-xs text-[#5A6B7E]">
+                      {careInstructions.trim() || "—"}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Shipping/Returns & Why We Made It */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 rounded-2xl border border-[#E6D9C2] bg-white p-4">
+                  <label className="block text-xs font-semibold text-[#1F2340]">
+                    Envíos y devoluciones
+                  </label>
+                  {isEditing ? (
+                    <textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={shippingReturnsPolicy}
+                      onChange={(e) => setShippingReturnsPolicy(e.target.value)}
+                      placeholder="Despacho en 2–4 días hábiles. Cambios y devoluciones dentro de 15 días…"
+                      className="w-full rounded-lg border border-[#E6DFD3] bg-[#FBF8F3] px-2.5 py-2 text-xs text-[#2B3050] focus:border-[#B8893E] focus:outline-none"
+                    />
+                  ) : (
+                    <p className="whitespace-pre-line text-xs text-[#5A6B7E]">
+                      {shippingReturnsPolicy.trim() || "—"}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 rounded-2xl border border-[#E6D9C2] bg-white p-4">
+                  <label className="block text-xs font-semibold text-[#1F2340]">
+                    Por qué lo armamos así
+                  </label>
+                  {isEditing ? (
+                    <textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={whyWeMadeIt}
+                      onChange={(e) => setWhyWeMadeIt(e.target.value)}
+                      placeholder="Historia del paquete y por qué combinamos estas piezas…"
+                      className="w-full rounded-lg border border-[#E6DFD3] bg-[#FBF8F3] px-2.5 py-2 text-xs text-[#2B3050] focus:border-[#B8893E] focus:outline-none"
+                    />
+                  ) : (
+                    <p className="whitespace-pre-line text-xs text-[#5A6B7E]">
+                      {whyWeMadeIt.trim() || "—"}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Destination URL */}
             {isEditing ? (
               <div className="space-y-1">
@@ -723,6 +937,81 @@ export function BundleEditor({
           </div>
         </div>
       </div>
+
+      {/* Auto-SEO & Live Google Preview Card */}
+      {isEditing && (
+        <section className="space-y-4 rounded-2xl border border-[#E6D9C2] bg-[#FBF8F3] p-5 text-[#1F2340]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8A6528]">
+                SEO automático · Google
+              </p>
+              <p className="text-xs text-[#5A6B7E]">
+                Se completa solo con el nombre y la descripción del paquete; edítalo solo si quieres
+                personalizar cómo aparece en Google.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <div className="flex justify-between text-[11px] text-[#5A6B7E]">
+                  <span>Título SEO</span>
+                  <span>{(seoTitle || `${titleEs || "Paquete"} | Galene`).length}/60</span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={seoTitle}
+                  onChange={(e) => setSeoTitle(e.target.value)}
+                  placeholder={titleEs ? `${titleEs} | Galene` : "Nombre del paquete | Galene"}
+                  className="h-9 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex justify-between text-[11px] text-[#5A6B7E]">
+                  <span>Descripción SEO</span>
+                  <span>{(seoDescription || descriptionEs).slice(0, 160).length}/160</span>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={320}
+                  value={seoDescription}
+                  onChange={(e) => setSeoDescription(e.target.value)}
+                  placeholder={
+                    descriptionEs
+                      ? descriptionEs.slice(0, 160)
+                      : "Resumen breve para buscadores…"
+                  }
+                  className="w-full rounded-lg border border-[#DDD5C7] bg-white px-3 py-2 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Live Google Search Snippet */}
+            <div className="flex flex-col justify-center rounded-xl border border-[#E6E0D6] bg-white p-4">
+              <p className="text-[11px] text-[#5A6B7E]">
+                galenerituals.com › tienda › {slug || slugify(titleEs) || "paquete"}
+              </p>
+              <p className="mt-1 text-base font-medium leading-snug text-[#1A0DAB]">
+                {(seoTitle.trim() || `${titleEs.trim() || "Paquete Galene"} | Galene`).slice(
+                  0,
+                  65
+                )}
+              </p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4D5156]">
+                {(
+                  seoDescription.trim() ||
+                  descriptionEs.trim() ||
+                  "Paquete curado por Galene para acompañar tus noches en calma."
+                ).slice(0, 160)}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Collapsible Advanced Settings (Slug, EN copy, Trigger Tags, History) */}
       {isEditing && (
