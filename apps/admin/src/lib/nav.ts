@@ -85,7 +85,12 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Ajustes",
     items: [
       { label: "Plantillas", href: "/settings/templates", icon: "file-text" },
-      { label: "Equipo", href: "/settings/team", icon: "shield" },
+      {
+        label: "Equipo y aliados",
+        href: "/settings/team",
+        icon: "shield",
+        matchPrefixes: ["/settings/team", "/partners"],
+      },
       { label: "Membresía", href: "/settings/general", icon: "sliders", ownerOnly: true },
       {
         label: "Avanzado",
@@ -128,7 +133,7 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/people", group: "Personas", label: "Cuentas y espera", href: "/people" },
   { prefix: "/waitlist", group: "Personas", label: "Lista de espera", href: "/people" },
   { prefix: "/settings/templates", group: "Ajustes", label: "Plantillas de correo", href: "/settings/templates" },
-  { prefix: "/settings/team", group: "Ajustes", label: "Equipo", href: "/settings/team" },
+  { prefix: "/settings/team", group: "Ajustes", label: "Equipo y aliados", href: "/settings/team" },
   { prefix: "/settings/general", group: "Ajustes", label: "Membresía", href: "/settings/general" },
   { prefix: "/settings/advanced", group: "Ajustes", label: "Avanzado", href: "/settings/advanced" },
   { prefix: "/settings/audit", group: "Ajustes", label: "Auditoría", href: "/settings/audit" },
