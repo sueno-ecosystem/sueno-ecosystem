@@ -38,6 +38,7 @@ export function NewsletterComposerClient({
   canEdit,
   membershipEnabled,
   adminEmail,
+  senderName = "Galene",
 }: {
   initialSubject: string;
   initialBlocks: EmailBlock[];
@@ -49,6 +50,7 @@ export function NewsletterComposerClient({
   canEdit: boolean;
   membershipEnabled: boolean;
   adminEmail: string | null;
+  senderName?: string;
 }) {
   const [audience, setAudience] = useState<AudienceKey>(initialAudience);
   const [subject, setSubject] = useState(initialSubject);
@@ -328,6 +330,7 @@ export function NewsletterComposerClient({
           blocks={blocks}
           onBlocksChange={setBlocks}
           canEdit={canEdit}
+          senderName={senderName}
           subjectPlaceholder="Asunto de esta edición del Diario de las 4am…"
         />
       </div>

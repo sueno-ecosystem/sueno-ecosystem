@@ -7,9 +7,16 @@ import {
   type EmailBlock,
   type EmailTemplateVars,
 } from "./email-blocks";
+import { createServiceClient } from "./supabase/service";
+import { extractEmailSender } from "./mailto";
 
 function cleanHeader(raw: string): string {
   return raw.replace(/[\r\n]+/g, " ").trim();
+}
+
+function extractAddress(fromRaw: string): string {
+  const match = fromRaw.match(/<([^>]+)>/);
+  return (match ? match[1] : fromRaw).replace(/[\r\n<>]+/g, "").trim();
 }
 
 export function isResendConfigured(): boolean {
@@ -41,12 +48,32 @@ export async function sendGaleneEmail({
     return { sent: false, skipped: true };
   }
 
-  const from = cleanHeader(
+  // Load customizable CEO / founder sender name & reply-to from app_settings
+  let senderName = "";
+  let customReplyTo = "";
+  try {
+    const service = createServiceClient();
+    const { data } = await service
+      .from("app_settings")
+      .select("value")
+      .eq("key", "email_templates")
+      .maybeSingle();
+    const sender = extractEmailSender(data?.value);
+    senderName = sender.name;
+    customReplyTo = sender.replyTo;
+  } catch {
+    // Fallback to env defaults
+  }
+
+  const envFrom = cleanHeader(
     process.env.RESEND_FROM_EMAIL?.trim() || "Galene <hola@galenerituals.com>"
   );
-  const replyTo = process.env.RESEND_REPLY_TO?.trim()
-    ? cleanHeader(process.env.RESEND_REPLY_TO)
-    : undefined;
+  const verifiedAddr = extractAddress(envFrom);
+  const safeDisplayName = senderName.replace(/[\r\n<>"]+/g, "").trim();
+  const from = safeDisplayName ? `${safeDisplayName} <${verifiedAddr}>` : envFrom;
+
+  const replyToRaw = customReplyTo || process.env.RESEND_REPLY_TO?.trim() || "";
+  const replyTo = replyToRaw ? cleanHeader(replyToRaw) : undefined;
   const safeSubject = cleanHeader(subject);
 
   const resolvedBlocks =

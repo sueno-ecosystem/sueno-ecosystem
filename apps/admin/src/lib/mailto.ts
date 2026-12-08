@@ -25,6 +25,36 @@ export interface EmailTemplate {
   blocks: EmailBlock[];
 }
 
+export interface EmailSenderConfig {
+  name: string;
+  replyTo: string;
+}
+
+export const DEFAULT_EMAIL_SENDER: EmailSenderConfig = {
+  name: "Galene",
+  replyTo: "",
+};
+
+export function extractEmailSender(raw: unknown): EmailSenderConfig {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_EMAIL_SENDER };
+  }
+  const sender = (raw as Record<string, unknown>).sender;
+  if (!sender || typeof sender !== "object" || Array.isArray(sender)) {
+    return { ...DEFAULT_EMAIL_SENDER };
+  }
+  const s = sender as Record<string, unknown>;
+  const name =
+    typeof s.name === "string" && s.name.trim()
+      ? s.name.replace(/[\r\n<>"]+/g, "").trim().slice(0, 80)
+      : DEFAULT_EMAIL_SENDER.name;
+  const replyTo =
+    typeof s.replyTo === "string" && s.replyTo.trim()
+      ? s.replyTo.replace(/[\r\n]+/g, "").trim().slice(0, 160)
+      : "";
+  return { name, replyTo };
+}
+
 export type EmailTemplatesMap = Record<EmailTemplateKey, EmailTemplate>;
 
 function makeTemplate(subject: string, blocks: EmailBlock[]): EmailTemplate {

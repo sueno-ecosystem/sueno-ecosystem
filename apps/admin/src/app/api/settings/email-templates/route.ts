@@ -19,6 +19,17 @@ const SingleTemplateSchema = z
   })
   .strict();
 
+const SenderSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    replyTo: z
+      .string()
+      .trim()
+      .max(160)
+      .refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Correo inválido"),
+  })
+  .strict();
+
 const EmailTemplatesSchema = z
   .object({
     receipt: SingleTemplateSchema,
@@ -27,6 +38,7 @@ const EmailTemplatesSchema = z
     return_received: SingleTemplateSchema,
     restock: SingleTemplateSchema,
     waitlist: SingleTemplateSchema,
+    sender: SenderSchema.optional(),
   })
   .strict();
 
@@ -39,16 +51,25 @@ export async function PUT(req: Request) {
 
   const parsed = EmailTemplatesSchema.safeParse(bodyRes.data);
   if (!parsed.success) {
-    return jsonNoStore({ error: "Revisa que cada plantilla tenga asunto y contenido válido." }, 400);
+    return jsonNoStore(
+      { error: "Revisa que el remitente y cada plantilla tengan datos válidos." },
+      400
+    );
   }
 
-  // Normalize so every saved template always has both structured blocks and plain-text body
   const normalize = (t: z.infer<typeof SingleTemplateSchema>) => {
     const blocks =
       t.blocks && t.blocks.length > 0 ? t.blocks : plainTextToEmailBlocks(t.body ?? "");
     const body = emailBlocksToPlainText(blocks) || t.body || "";
     return { subject: t.subject, body, blocks };
   };
+
+  const cleanSender = parsed.data.sender
+    ? {
+        name: parsed.data.sender.name.replace(/[\r\n<>"]+/g, "").trim(),
+        replyTo: parsed.data.sender.replyTo.replace(/[\r\n]+/g, "").trim(),
+      }
+    : undefined;
 
   const normalized = {
     receipt: normalize(parsed.data.receipt),
@@ -57,6 +78,7 @@ export async function PUT(req: Request) {
     return_received: normalize(parsed.data.return_received),
     restock: normalize(parsed.data.restock),
     waitlist: normalize(parsed.data.waitlist),
+    ...(cleanSender ? { sender: cleanSender } : {}),
   };
 
   const service = createServiceClient();
@@ -88,5 +110,18 @@ export async function PUT(req: Request) {
     newData: normalized,
   });
 
-  return jsonNoStore({ templates: normalized }, 200);
+  return jsonNoStore(
+    {
+      templates: {
+        receipt: normalized.receipt,
+        shipped: normalized.shipped,
+        delivered: normalized.delivered,
+        return_received: normalized.return_received,
+        restock: normalized.restock,
+        waitlist: normalized.waitlist,
+      },
+      sender: cleanSender ?? { name: "Galene", replyTo: "" },
+    },
+    200
+  );
 }

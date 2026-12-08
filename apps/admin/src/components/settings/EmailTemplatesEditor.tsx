@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Mail, RotateCcw, Save } from "lucide-react";
 import {
   buildMailtoHref,
+  DEFAULT_EMAIL_SENDER,
   DEFAULT_EMAIL_TEMPLATES,
   renderEmailTemplate,
+  type EmailSenderConfig,
   type EmailTemplateKey,
   type EmailTemplatesMap,
 } from "@/lib/mailto";
@@ -89,13 +91,16 @@ const STORE_KEYS: StoreTemplateKey[] = [
 
 export function EmailTemplatesEditor({
   initialTemplates,
+  initialSender = DEFAULT_EMAIL_SENDER,
   canEdit,
 }: {
   initialTemplates: EmailTemplatesMap;
+  initialSender?: EmailSenderConfig;
   canEdit: boolean;
 }) {
   const router = useRouter();
   const [templates, setTemplates] = useState<EmailTemplatesMap>(initialTemplates);
+  const [sender, setSender] = useState<EmailSenderConfig>(initialSender);
   const [activeKey, setActiveKey] = useState<StoreTemplateKey>("receipt");
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -151,13 +156,18 @@ export function EmailTemplatesEditor({
       const res = await fetch("/api/settings/email-templates", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(templates),
+        body: JSON.stringify({ ...templates, sender }),
       });
-      const data = (await res.json()) as { templates?: EmailTemplatesMap; error?: string };
+      const data = (await res.json()) as {
+        templates?: EmailTemplatesMap;
+        sender?: EmailSenderConfig;
+        error?: string;
+      };
       if (!res.ok || !data.templates) {
         throw new Error(data.error ?? "No se pudieron guardar las plantillas.");
       }
       setTemplates(data.templates);
+      if (data.sender) setSender(data.sender);
       setToast("Plantillas guardadas. Ya se usan en recibos, pedidos y avisos de reposición.");
       router.refresh();
     } catch (err) {
@@ -229,6 +239,51 @@ export function EmailTemplatesEditor({
         </div>
       )}
 
+      {/* Personal CEO / Founder Sender Identity */}
+      <div className="rounded-2xl border border-[#E6D9C2] bg-[#FBF8F3] p-4 text-[#1F2340]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8A6528]">
+              Remitente personal
+            </p>
+            <p className="text-xs text-[#5A6B7E]">
+              Tus correos salen con tu nombre para generar cercanía y confianza; cuando una clienta
+              responda, llegará directo a tu bandeja.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-[#5A6B7E]">
+              Nombre visible en la bandeja (ej. «Ana de Galene»)
+            </label>
+            <input
+              type="text"
+              disabled={!canEdit}
+              maxLength={80}
+              value={sender.name}
+              onChange={(e) => setSender((s) => ({ ...s, name: e.target.value }))}
+              placeholder="Ej. Ana de Galene"
+              className="h-9 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-[#5A6B7E]">
+              Correo al que llegan las respuestas (Reply-To)
+            </label>
+            <input
+              type="email"
+              disabled={!canEdit}
+              maxLength={160}
+              value={sender.replyTo}
+              onChange={(e) => setSender((s) => ({ ...s, replyTo: e.target.value }))}
+              placeholder="tu@galenerituals.com"
+              className="h-9 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Template Selector Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -272,6 +327,7 @@ export function EmailTemplatesEditor({
         variables={meta.vars}
         canEdit={canEdit}
         allowReceiptBlock={Boolean(meta.allowReceiptBlock)}
+        senderName={sender.name}
       />
     </div>
   );

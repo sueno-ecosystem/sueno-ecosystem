@@ -722,9 +722,27 @@ async function tryRecordStoreOrder(
         })
         .join("");
 
-      const from = (
+      const envFrom = (
         Deno.env.get("RESEND_FROM_EMAIL")?.trim() || "Galene <hola@galenerituals.com>"
       ).replace(/[\r\n]+/g, " ");
+      const addrMatch = envFrom.match(/<([^>]+)>/);
+      const verifiedAddr = (addrMatch ? addrMatch[1] : envFrom).replace(/[\r\n<>]+/g, "").trim();
+
+      const rawSender =
+        tplSetting?.value && typeof tplSetting.value === "object"
+          ? ((tplSetting.value as Record<string, unknown>).sender as
+              | { name?: string; replyTo?: string }
+              | undefined)
+          : undefined;
+      const customSenderName =
+        typeof rawSender?.name === "string"
+          ? rawSender.name.replace(/[\r\n<>"]+/g, "").trim().slice(0, 80)
+          : "";
+      const from = customSenderName ? `${customSenderName} <${verifiedAddr}>` : envFrom;
+      const replyTo =
+        typeof rawSender?.replyTo === "string" && rawSender.replyTo.trim()
+          ? rawSender.replyTo.replace(/[\r\n]+/g, "").trim()
+          : Deno.env.get("RESEND_REPLY_TO")?.trim() || "";
 
       await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -735,6 +753,7 @@ async function tryRecordStoreOrder(
         body: JSON.stringify({
           from,
           to: [email.replace(/[\r\n]+/g, "")],
+          ...(replyTo ? { reply_to: replyTo } : {}),
           subject,
           text: plainParts.join("\n\n"),
           html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /></head><body style="margin:0;padding:0;background:#F4EFE6;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE6;padding:28px 14px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#FBF8F3;border:1px solid #E6E0D6;border-radius:16px;overflow:hidden;"><tr><td align="center" style="background:#161A31;padding:24px 28px;"><div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.32em;color:#E9CD92;">GALENE</div><div style="margin-top:6px;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:#C9CFD6;">La casa del descanso femenino</div></td></tr><tr><td style="padding:32px 28px 24px 28px;">${htmlBlocks}</td></tr><tr><td align="center" style="border-top:1px solid #E6E0D6;background:#F4EFE6;padding:18px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;color:#5A6B7E;">Galene · Noches en calma. Días enteros.<br/><a href="https://galenerituals.com" style="color:#8A6528;text-decoration:none;font-weight:600;">galenerituals.com</a></td></tr></table></td></tr></table></body></html>`,

@@ -1,7 +1,7 @@
 import { getAdminSession } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAdminStripeLivemode } from "@/lib/stripe";
-import { getEmailTemplates, getMembershipEnabled } from "@/lib/settings";
+import { getEmailConfig, getMembershipEnabled } from "@/lib/settings";
 import { isResendConfigured } from "@/lib/resend";
 import { NewsletterComposerClient } from "@/components/newsletter/NewsletterComposerClient";
 import type { NewsletterHistoryEntry } from "@/app/api/newsletter/route";
@@ -17,9 +17,9 @@ export default async function NewsletterPage({
   const initialAudience =
     sp.audience === "buyers" || sp.audience === "all" ? sp.audience : "waitlist";
 
-  const [session, templates, membershipEnabled] = await Promise.all([
+  const [session, { templates, sender }, membershipEnabled] = await Promise.all([
     getAdminSession(),
-    getEmailTemplates(),
+    getEmailConfig(),
     getMembershipEnabled(),
   ]);
 
@@ -81,6 +81,7 @@ export default async function NewsletterPage({
       canEdit={canEdit}
       membershipEnabled={membershipEnabled}
       adminEmail={adminEmail}
+      senderName={sender.name}
     />
   );
 }

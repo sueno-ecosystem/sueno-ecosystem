@@ -89,6 +89,7 @@ export function GaleneEmailComposer({
   canEdit = true,
   allowReceiptBlock = false,
   subjectPlaceholder = "Asunto del correo…",
+  senderName = "Galene",
 }: {
   subject: string;
   onSubjectChange: (next: string) => void;
@@ -99,6 +100,7 @@ export function GaleneEmailComposer({
   canEdit?: boolean;
   allowReceiptBlock?: boolean;
   subjectPlaceholder?: string;
+  senderName?: string;
 }) {
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const [cleanPreview, setCleanPreview] = useState(false);
@@ -319,7 +321,7 @@ export function GaleneEmailComposer({
         >
           <div className="flex items-center gap-2 text-[11px] text-[#5A6B7E]">
             <span className="font-semibold uppercase tracking-[0.14em] text-[#8A6528]">De:</span>
-            <span>Galene &lt;hola@galenerituals.com&gt;</span>
+            <span>{senderName.trim() || "Galene"} &lt;hola@galenerituals.com&gt;</span>
           </div>
           <div className="mt-1.5 flex items-center gap-2">
             <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6528]">
