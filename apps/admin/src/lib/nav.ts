@@ -61,6 +61,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Productos", href: "/products", icon: "package" },
       { label: "Inventario", href: "/inventory", icon: "boxes" },
       { label: "Pedidos", href: "/orders", icon: "ticket" },
+      {
+        label: "Ingresos",
+        href: "/revenue",
+        icon: "trending-up",
+        ownerOnly: true,
+        matchPrefixes: ["/revenue"],
+      },
     ],
   },
   {
@@ -94,7 +101,6 @@ export const NAV_GROUPS: NavGroup[] = [
           "/bundles",
           "/partners",
           "/partner-products",
-          "/revenue",
         ],
       },
     ],
@@ -118,6 +124,7 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/products", group: "Tienda", label: "Productos", href: "/products" },
   { prefix: "/inventory", group: "Tienda", label: "Inventario", href: "/inventory" },
   { prefix: "/orders", group: "Tienda", label: "Pedidos", href: "/orders" },
+  { prefix: "/revenue", group: "Tienda", label: "Ingresos", href: "/revenue" },
   { prefix: "/people", group: "Personas", label: "Cuentas y espera", href: "/people" },
   { prefix: "/waitlist", group: "Personas", label: "Lista de espera", href: "/people" },
   { prefix: "/settings/templates", group: "Ajustes", label: "Plantillas de correo", href: "/settings/templates" },
@@ -131,7 +138,6 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/bundles", group: "Ajustes", label: "Paquetes", href: "/bundles" },
   { prefix: "/partners", group: "Ajustes", label: "Aliados", href: "/partners" },
   { prefix: "/partner-products", group: "Ajustes", label: "Productos de aliados", href: "/partner-products" },
-  { prefix: "/revenue", group: "Ajustes", label: "Ingresos", href: "/revenue" },
 ];
 
 export function breadcrumbsForPath(pathname: string): { label: string; href: string }[] {
