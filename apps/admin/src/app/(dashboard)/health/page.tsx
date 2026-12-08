@@ -77,15 +77,14 @@ export default async function HealthPage() {
       ],
     },
     {
-      service: "PostHog",
-      ready: hasEnv("NEXT_PUBLIC_POSTHOG_KEY") || hasEnv("NEXT_PUBLIC_POSTHOG_DASHBOARD_URL"),
+      service: "PostHog (Analítica)",
+      ready: hasEnv("POSTHOG_PERSONAL_API_KEY") && hasEnv("POSTHOG_PROJECT_ID"),
       vars: [
-        { name: "NEXT_PUBLIC_POSTHOG_KEY", configured: hasEnv("NEXT_PUBLIC_POSTHOG_KEY") },
-        { name: "NEXT_PUBLIC_POSTHOG_HOST", configured: hasEnv("NEXT_PUBLIC_POSTHOG_HOST") },
         {
-          name: "NEXT_PUBLIC_POSTHOG_DASHBOARD_URL",
-          configured: hasEnv("NEXT_PUBLIC_POSTHOG_DASHBOARD_URL"),
+          name: "POSTHOG_PERSONAL_API_KEY",
+          configured: hasEnv("POSTHOG_PERSONAL_API_KEY"),
         },
+        { name: "POSTHOG_PROJECT_ID", configured: hasEnv("POSTHOG_PROJECT_ID") },
       ],
     },
     {
