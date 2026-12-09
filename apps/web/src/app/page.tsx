@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
 import { LandingTracker } from "@/components/LandingTracker";
 import { WaitlistForm } from "@/components/WaitlistForm";
@@ -38,11 +39,14 @@ const V3_FAQS = [
   },
 ];
 
+export const instant = false;
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ hook?: string | string[] }>;
 }) {
+  await connection();
   const params = await searchParams;
   const { hookId, hookText } = resolveHeroHook(params.hook);
 

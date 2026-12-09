@@ -33,6 +33,8 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   skipTrailingSlashRedirect: true,
   async headers() {
     const noStore = [{ key: "Cache-Control", value: "private, no-store" }];
