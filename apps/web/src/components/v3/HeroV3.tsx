@@ -76,16 +76,16 @@ export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string 
       }
 
       const now = Date.now();
-      const target = Math.min(1, (now - t0Ref.current) / 8500);
-      progressRef.current += (target - progressRef.current) * 0.08;
+      const target = Math.min(1, (now - t0Ref.current) / 4200);
+      progressRef.current += (target - progressRef.current) * 0.14;
       const p = progressRef.current;
 
-      const f = ease(seg(p, 0.82, 0.96));
+      const f = ease(seg(p, 0.74, 0.94));
       if (f >= 0.999 && !nightsAtRef.current) nightsAtRef.current = now;
       if (f < 0.5) nightsAtRef.current = 0;
-      const n = nightsAtRef.current ? Math.min(1, (now - nightsAtRef.current) / 2600) : 0;
+      const n = nightsAtRef.current ? Math.min(1, (now - nightsAtRef.current) / 1600) : 0;
 
-      const done = p > 0.999 && nightsAtRef.current > 0 && now - nightsAtRef.current > 2700;
+      const done = p > 0.999 && nightsAtRef.current > 0 && now - nightsAtRef.current > 1700;
       if (done) {
         applyVars(
           el,
@@ -101,10 +101,10 @@ export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string 
       applyVars(
         el,
         {
-          "--t": ease(seg(p, 0.12, 0.32)).toFixed(4),
-          "--m": ease(seg(p, 0.36, 0.48)).toFixed(4),
-          "--r": ease(seg(p, 0.40, 0.62)).toFixed(4),
-          "--rl": ease(seg(p, 0.62, 0.80)).toFixed(4),
+          "--t": ease(seg(p, 0.02, 0.24)).toFixed(4),
+          "--m": ease(seg(p, 0.24, 0.38)).toFixed(4),
+          "--r": ease(seg(p, 0.28, 0.54)).toFixed(4),
+          "--rl": ease(seg(p, 0.54, 0.76)).toFixed(4),
           "--f": f.toFixed(4),
           "--n": n.toFixed(4),
         },
@@ -224,17 +224,11 @@ export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string 
         <header className="hb-top">
           <span className="hb-brand">GALENE</span>
           <nav aria-label="Navegación principal" className="hb-nav">
-            <Link href="/comunidad" className="hb-lang-inline">
-              Comunidad
-            </Link>
             <Link href="/tienda" className="hb-lang-inline">
               Tienda
             </Link>
-            <Link href="/join" className="hb-lang-inline">
-              Entrar
-            </Link>
             <Link className="btn-night" href="/join" style={{ padding: "10px 20px" }}>
-              Comenzar
+              Entrar
             </Link>
           </nav>
         </header>
