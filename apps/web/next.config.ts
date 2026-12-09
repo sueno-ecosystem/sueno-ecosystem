@@ -33,11 +33,17 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   skipTrailingSlashRedirect: true,
   async headers() {
+    const noStore = [{ key: "Cache-Control", value: "private, no-store" }];
     return [
+      { source: "/claim", headers: noStore },
+      { source: "/account", headers: noStore },
+      { source: "/account/:path*", headers: noStore },
+      { source: "/auth/:path*", headers: noStore },
+      { source: "/api/auth/:path*", headers: noStore },
+      { source: "/api/claim", headers: noStore },
+      { source: "/api/account/:path*", headers: noStore },
       {
         source: "/(.*)",
         headers: [

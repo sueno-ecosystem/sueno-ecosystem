@@ -1,77 +1,73 @@
+import Image from "next/image";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { ThanksTracker } from "@/components/ThanksTracker";
-import { RingIntro } from "@/components/shared/RingIntro";
-import "@/app/member-area.css";
+import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import "../pages.css";
 
-export const metadata: Metadata = {
-  title: "Pago confirmado · Galene",
+export const metadata = {
+  title: "Ya eres fundadora · Galene",
   alternates: { canonical: "/thanks" },
   robots: { index: false, follow: false },
 };
 
 export default function Thanks() {
   return (
-    <div className="ma-pg ma-night min-h-screen overflow-hidden">
+    <div className="pg pg-night">
       <ThanksTracker />
-      <header className="flex items-center justify-between px-[max(24px,4vw)] py-6">
-        <Link href="/" className="ma-mark text-[#F6F1E9]">
-          GALENE
-        </Link>
-        <nav aria-label="Principal" className="flex items-center gap-5 text-[13px] text-[#C9CFD6]">
-          <Link href="/account" className="no-underline hover:text-[#F6F1E9]">
-            Mi cuenta
-          </Link>
-        </nav>
-      </header>
-
-      <main className="mx-auto max-w-[1080px] flex-1 px-[max(24px,4vw)] pb-24 pt-10 text-center">
-        <div className="mx-auto max-w-[360px]">
-          <RingIntro maxWidth={360} priority />
+      <PageHeaderV3 />
+      <main className="pg-thanks-main">
+        <div aria-hidden="true" className="pg-ring-lockup">
+          <Image
+            src="/brand/galene-ring.webp"
+            alt=""
+            width={1670}
+            height={975}
+            priority
+            unoptimized
+            className="pg-ring-img"
+          />
+          <div className="pg-ring-ln-l" />
+          <div className="pg-ring-ln-r" />
         </div>
 
-        <p className="ma-cap jx-quote mt-12 text-[#C9CFD6]">Pago confirmado</p>
-        <h1 className="ma-serif jx-quote mt-3 text-[clamp(44px,6vw,84px)] leading-[1.02] text-[#F6F1E9]">
-          Ya eres parte de Galene.
-        </h1>
-        <p className="jx-quote mx-auto mt-5 max-w-[560px] text-[#C9CFD6]">
-          Gracias por confiar en Galene. Te enviamos el recibo a tu correo.
+        <p className="pg-cap pg-thanks-cap">Pago confirmado</p>
+        <h1 className="pg-serif pg-thanks-h1">Ya eres fundadora.</h1>
+        <p className="pg-thanks-lead">
+          Gracias por confiar en Galene desde el principio. Te escribimos a{" "}
+          <span className="pg-ph-night">[correo]</span> con tu recibo.
         </p>
 
-        <div className="mt-16 grid gap-6 text-left md:grid-cols-3">
-          <div className="border-t border-[#5A6B7E] pt-5">
-            <h2 className="ma-serif text-[26px] text-[#F6F1E9]">Revisa tu correo</h2>
-            <p className="mt-2.5 text-[15px] text-[#C9CFD6]">
-              Ahí está tu recibo y el resumen de tu compra o membresía.
+        <div className="pg-thanks-grid">
+          <div className="pg-thanks-step">
+            <h2 className="pg-serif">Revisa tu correo</h2>
+            <p>Ahí están tu recibo y lo que incluye tu lugar de fundadora.</p>
+          </div>
+          <div className="pg-thanks-step pg-thanks-step-gold">
+            <h2 className="pg-serif">Cuando abramos la app</h2>
+            <p>
+              Te avisamos. Entras con este mismo correo y tu acceso de{" "}
+              <span className="pg-ph-night">[N] meses</span> empieza ese día.
             </p>
           </div>
-          <div className="border-t border-[#B8893E] pt-5">
-            <h2 className="ma-serif text-[26px] text-[#F6F1E9]">Tu cuenta está lista</h2>
-            <p className="mt-2.5 text-[15px] text-[#C9CFD6]">
-              Si compraste antes de iniciar sesión, entra con el mismo correo para unir tu acceso.
-            </p>
-          </div>
-          <div className="border-t border-[#5A6B7E] pt-5">
-            <h2 className="ma-serif text-[26px] text-[#F6F1E9]">Mientras tanto</h2>
-            <p className="mt-2.5 text-[15px] text-[#C9CFD6]">
-              Escucha el podcast y explora la comunidad. Cada episodio es una noche menos sola.
-            </p>
+          <div className="pg-thanks-step">
+            <h2 className="pg-serif">Mientras tanto</h2>
+            <p>Escucha el podcast. Cada episodio es una noche menos sola.</p>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-wrap items-center justify-center gap-6">
-          <Link href="/bienvenida" className="ma-btn-night">
-            Continuar a Galene
-          </Link>
-          <Link href="/comunidad" className="text-sm text-[#C9CFD6] underline underline-offset-4">
+        <div className="pg-thanks-actions">
+          <Link className="btn-night" href="/#v3channels">
             Escuchar el podcast
           </Link>
+          <Link href="/" className="pg-thanks-back">
+            Volver al inicio
+          </Link>
         </div>
 
-        <p className="mt-14 text-[13px] text-[#5A6B7E]">
+        <p className="pg-fine-night pg-thanks-help">
           ¿Algo no está bien? Escríbenos a{" "}
-          <a href="mailto:soporte@galenesleep.com" className="underline">
-            soporte@galenesleep.com
+          <a href="mailto:soporte@galenerituals.com">
+            soporte@galenerituals.com
           </a>
         </p>
       </main>
