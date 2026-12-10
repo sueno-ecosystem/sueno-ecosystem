@@ -11,6 +11,7 @@ export function AccountClient({
   initialLocale,
   initialMarketingOptIn,
   email,
+  lastSignInAt = null,
   isFounder,
   membershipEnabled = false,
 }: {
@@ -18,6 +19,7 @@ export function AccountClient({
   initialLocale: "es" | "en";
   initialMarketingOptIn: boolean;
   email: string;
+  lastSignInAt?: string | null;
   isFounder: boolean;
   membershipEnabled?: boolean;
 }) {
@@ -242,6 +244,18 @@ export function AccountClient({
               <dd>
                 <span className="pg-ph">{email}</span>
               </dd>
+
+              {lastSignInAt && (
+                <>
+                  <dt>Último acceso</dt>
+                  <dd className="text-sm text-[#5A6B7E]">
+                    {new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-CO", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(lastSignInAt))}
+                  </dd>
+                </>
+              )}
 
               <dt>Idioma</dt>
               <dd className="pg-account-lang-dd">

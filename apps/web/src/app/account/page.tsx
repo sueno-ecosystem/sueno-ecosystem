@@ -62,6 +62,7 @@ export default async function AccountPage() {
         initialLocale={profile?.locale === "en" ? "en" : "es"}
         initialMarketingOptIn={Boolean(profile?.marketing_opt_in)}
         email={user.email ?? "[correo]"}
+        lastSignInAt={user.last_sign_in_at ?? null}
         isFounder={isFounder}
         membershipEnabled={membershipEnabled}
       />

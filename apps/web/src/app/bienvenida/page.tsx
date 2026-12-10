@@ -30,9 +30,12 @@ export default async function BienvenidaPage() {
   if (supabase) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("display_name, locale, marketing_opt_in")
+      .select("display_name, locale, marketing_opt_in, onboarding_completed_at")
       .eq("id", member.userId)
       .maybeSingle();
+    if (profile?.onboarding_completed_at) {
+      redirect("/inicio");
+    }
     if (profile) {
       initialDisplayName = profile.display_name ?? "";
       initialLocale = profile.locale === "en" ? "en" : "es";

@@ -125,10 +125,11 @@ export function BienvenidaClient({
           <div className="mt-8 flex items-center justify-end gap-5">
             <button
               type="button"
-              onClick={() => setStep(2)}
+              disabled={saving}
+              onClick={() => void handleFinish()}
               className="text-sm text-[#5A6B7E] underline underline-offset-4"
             >
-              Saltar
+              Saltar por ahora
             </button>
             <button
               type="button"

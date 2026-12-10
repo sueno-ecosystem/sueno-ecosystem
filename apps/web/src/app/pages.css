@@ -755,6 +755,23 @@
   border: 1px solid #747775;
 }
 
+.pg-last-used {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #F3EBDD;
+  color: #7A5B22;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.pg-last-used-dark {
+  background: rgba(184, 137, 62, 0.24);
+  color: #E9CD92;
+}
+
 .pg-or {
   display: flex;
   align-items: center;

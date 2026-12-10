@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppleLogoIcon, GoogleGIcon } from "@/components/v3/PlatformIcons";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { TurnstileWidget } from "@/components/v3/TurnstileWidget";
@@ -27,6 +27,20 @@ export function JoinClient({
   const [sent, setSent] = useState(false);
   const [countdown, setCountdown] = useState(60);
   const [loading, setLoading] = useState<"idle" | "magic" | "apple" | "google">("idle");
+  const lastMethod = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        const saved = localStorage.getItem("galene_last_auth_method");
+        return saved === "apple" || saved === "google" || saved === "magic"
+          ? saved
+          : null;
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [error, setError] = useState<string | null>(
@@ -43,9 +57,18 @@ export function JoinClient({
     return () => clearTimeout(id);
   }, [sent, countdown]);
 
+  function rememberMethod(method: "apple" | "google" | "magic") {
+    try {
+      localStorage.setItem("galene_last_auth_method", method);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   async function handleOAuth(provider: "apple" | "google") {
     setError(null);
     setLoading(provider);
+    rememberMethod(provider);
     try {
       const supabase = createClient();
       const callbackUrl = nextPath
@@ -90,6 +113,7 @@ export function JoinClient({
         setTurnstileResetKey((k) => k + 1);
         throw new Error(data.error ?? "No pudimos enviar el enlace.");
       }
+      rememberMethod("magic");
       setSent(true);
       setCountdown(60);
       setTurnstileResetKey((k) => k + 1);
@@ -140,6 +164,9 @@ export function JoinClient({
                           <span>
                             {loading === "apple" ? "Abriendo Apple…" : "Continuar con Apple"}
                           </span>
+                          {lastMethod === "apple" && (
+                            <span className="pg-last-used pg-last-used-dark">Última vez</span>
+                          )}
                         </button>
                       )}
 
@@ -155,6 +182,9 @@ export function JoinClient({
                           <span>
                             {loading === "google" ? "Abriendo Google…" : "Continuar con Google"}
                           </span>
+                          {lastMethod === "google" && (
+                            <span className="pg-last-used">Última vez</span>
+                          )}
                         </button>
                       )}
                     </div>
@@ -165,7 +195,12 @@ export function JoinClient({
 
                 <form onSubmit={handleMagicLink}>
                   <label className="pg-field">
-                    <span className="pg-field-label">Correo</span>
+                    <span className="pg-field-label flex items-center gap-2">
+                      <span>Correo</span>
+                      {lastMethod === "magic" && (
+                        <span className="pg-last-used">Última vez</span>
+                      )}
+                    </span>
                     <input
                       type="email"
                       required

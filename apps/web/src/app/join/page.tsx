@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { JoinClient } from "@/components/v3/JoinClient";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { safeRedirectPath } from "@/lib/redirects";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../member-area.css";
 import "../pages.css";
 
@@ -24,6 +26,17 @@ export default async function JoinPage({
 
   const nextPath = rawNext ? safeRedirectPath(rawNext, "") || null : null;
   const initialError = rawError === "auth";
+
+  // Already signed in: skip login and OAuth consent altogether.
+  if (isSupabaseConfigured() && !initialError) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      redirect(nextPath || "/inicio");
+    }
+  }
 
   const isTrue = (v: string | undefined) => {
     const clean = v?.trim().toLowerCase();
