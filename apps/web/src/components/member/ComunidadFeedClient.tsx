@@ -9,6 +9,7 @@ import {
   InstagramIcon,
   YouTubeIcon,
 } from "@/components/v3/PlatformIcons";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export interface PostTeaser {
   id: string;
@@ -47,11 +48,14 @@ function formatDuration(sec: number | null): string {
   return `${mins}:${String(rem).padStart(2, "0")}`;
 }
 
-function formatDate(iso: string | null): string {
+function formatDate(iso: string | null, locale: Locale): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  return d.toLocaleDateString(locale === "en" ? "en-US" : "es-ES", {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 export function ComunidadFeedClient({
@@ -60,13 +64,16 @@ export function ComunidadFeedClient({
   mediaBaseUrl,
   isMember,
   likedPostIds,
+  locale = "es",
 }: {
   teasers: PostTeaser[];
   pillars: PillarOption[];
   mediaBaseUrl: string;
   isMember: boolean;
   likedPostIds: string[];
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const [typeFilter, setTypeFilter] = useState("all");
   const [pillarFilter, setPillarFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"recent" | "popular">("recent");
@@ -75,8 +82,14 @@ export function ComunidadFeedClient({
 
   const likedSet = useMemo(() => new Set(likedPostIds), [likedPostIds]);
   const pillarMap = useMemo(
-    () => new Map(pillars.map((p) => [p.slug, p.title_es || p.title])),
-    [pillars]
+    () =>
+      new Map(
+        pillars.map((p) => [
+          p.slug,
+          isEn ? p.title || p.title_es || p.title : p.title_es || p.title,
+        ])
+      ),
+    [pillars, isEn]
   );
 
   const episodeCount = useMemo(
@@ -101,7 +114,7 @@ export function ComunidadFeedClient({
   }, [teasers, typeFilter, pillarFilter, sortBy]);
 
   function handleShare(post: PostTeaser) {
-    const url = `${window.location.origin}/comunidad/${post.slug}`;
+    const url = `${window.location.origin}${localizePath(`/comunidad/${post.slug}`, locale)}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(post.id);
     setTimeout(() => setCopiedId((curr) => (curr === post.id ? null : curr)), 2000);
@@ -127,22 +140,24 @@ export function ComunidadFeedClient({
         </span>
         <div>
           <h1 className="ma-serif m-0 text-[clamp(40px,4.4vw,56px)] leading-[1.02]">
-            Comunidad
+            {isEn ? "Community" : "Comunidad"}
           </h1>
           <p className="mt-1.5 text-[15px]">
-            <strong className="font-medium">[Fundadora]</strong>{" "}
+            <strong className="font-medium">Galene</strong>{" "}
             <span className="ma-meta">
-              · fundadora de Galene · voz del podcast [nombre]
+              {isEn
+                ? "· essays, episodes, and quiet conversation"
+                : "· escritos, episodios y conversación tranquila"}
             </span>
           </p>
           <div className="mt-3 flex flex-wrap gap-7 text-sm">
             <span>
               <strong className="mr-1.5 text-[17px] font-medium">{teasers.length}</strong>
-              publicaciones
+              {isEn ? "posts" : "publicaciones"}
             </span>
             <span>
               <strong className="mr-1.5 text-[17px] font-medium">{episodeCount}</strong>
-              episodios
+              {isEn ? "episodes" : "episodios"}
             </span>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-2.5">
@@ -165,40 +180,40 @@ export function ComunidadFeedClient({
       {/* FilterDropdown row */}
       <div className="dd-row mt-9 border-t border-[#E6E0D6] pt-6">
         <FilterDropdown
-          title="Formato"
+          title={isEn ? "Format" : "Formato"}
           value={typeFilter}
           defaultValue="all"
           onChange={setTypeFilter}
           options={[
-            { value: "all", label: "Todo" },
-            { value: "article", label: "Escritos" },
-            { value: "video", label: "Videos" },
+            { value: "all", label: isEn ? "All" : "Todo" },
+            { value: "article", label: isEn ? "Essays" : "Escritos" },
+            { value: "video", label: isEn ? "Videos" : "Videos" },
             { value: "episode", label: "Podcast" },
           ]}
         />
         <FilterDropdown
-          title="Tema"
+          title={isEn ? "Topic" : "Tema"}
           value={pillarFilter}
           defaultValue="all"
           onChange={setPillarFilter}
           options={[
-            { value: "all", label: "Todos los temas" },
+            { value: "all", label: isEn ? "All topics" : "Todos los temas" },
             ...pillars.map((p) => ({
               value: p.slug,
-              label: p.title_es || p.title,
+              label: isEn ? p.title || p.title_es || p.title : p.title_es || p.title,
             })),
           ]}
         />
         <span className="dd-desktop-only flex-1" />
         <FilterDropdown
-          title="Ordenar"
+          title={isEn ? "Sort" : "Ordenar"}
           value={sortBy}
           defaultValue="recent"
           align="right"
           onChange={(v) => setSortBy(v as "recent" | "popular")}
           options={[
-            { value: "recent", label: "Más recientes" },
-            { value: "popular", label: "Más gustados" },
+            { value: "recent", label: isEn ? "Most recent" : "Más recientes" },
+            { value: "popular", label: isEn ? "Most liked" : "Más gustados" },
           ]}
         />
       </div>
@@ -208,12 +223,15 @@ export function ComunidadFeedClient({
         <div className="grid gap-6">
           {filtered.length === 0 ? (
             <div className="ma-card text-center text-sm text-[#5A6B7E]">
-              Aún no hay publicaciones con este filtro.
+              {isEn
+                ? "No posts match this filter yet."
+                : "Aún no hay publicaciones con este filtro."}
             </div>
           ) : (
             filtered.map((post) => {
-              const title = post.title_es || post.title;
-              const excerpt = post.excerpt_es || post.excerpt;
+              const title = isEn ? post.title || post.title_es || post.title : post.title_es || post.title;
+              const excerpt = isEn ? post.excerpt || post.excerpt_es : post.excerpt_es || post.excerpt;
+              const postHref = localizePath(`/comunidad/${post.slug}`, locale);
               const cover = post.cover_key
                 ? `${baseMedia}/${post.cover_key.replace(/^\/+/, "")}`
                 : null;
@@ -232,18 +250,22 @@ export function ComunidadFeedClient({
                     </span>
                     <div className="min-w-0">
                       <p className="m-0 text-sm font-medium leading-tight text-[#1F2340]">
-                        [Fundadora]
+                        Galene
                       </p>
                       <p className="m-0 text-xs text-[#5A6B7E]">
-                        {formatDate(post.published_at)}
+                        {formatDate(post.published_at, locale)}
                         {pillarLabel ? ` · ${pillarLabel}` : ""}
                         {post.type === "episode" && !post.video_id
-                          ? " · Podcast · solo audio"
+                          ? isEn
+                            ? " · Podcast · audio only"
+                            : " · Podcast · solo audio"
                           : post.type === "episode"
                             ? " · Podcast"
                             : ""}
                         {post.access === "members" ? (
-                          <span className="text-[#8a6a2f]"> · Solo miembros</span>
+                          <span className="text-[#8a6a2f]">
+                            {isEn ? " · Members only" : " · Solo miembros"}
+                          </span>
                         ) : null}
                       </p>
                     </div>
@@ -420,7 +442,7 @@ export function ComunidadFeedClient({
                     /* Text / Article LinkedIn-style post */
                     <>
                       <Link
-                        href={`/comunidad/${post.slug}`}
+                        href={postHref}
                         className="block px-4 pb-4 no-underline"
                       >
                         <h2 className="ma-serif text-[26px] leading-[1.15] text-[#1F2340] hover:underline">
@@ -429,7 +451,9 @@ export function ComunidadFeedClient({
                         {excerpt && (
                           <p className="mt-2 text-[15.5px] leading-[1.65] text-[#1F2340]">
                             {excerpt}{" "}
-                            <span className="text-[#5A6B7E]">… ver más</span>
+                            <span className="text-[#5A6B7E]">
+                              {isEn ? "… read more" : "… ver más"}
+                            </span>
                           </p>
                         )}
                       </Link>
@@ -466,9 +490,9 @@ export function ComunidadFeedClient({
                     />
 
                     <Link
-                      href={`/comunidad/${post.slug}#comentarios`}
+                      href={`${postHref}#comentarios`}
                       className="inline-flex items-center gap-1.5 no-underline hover:text-[#B8893E]"
-                      aria-label="Comentarios"
+                      aria-label={isEn ? "Comments" : "Comentarios"}
                     >
                       <svg width="17" height="16" viewBox="0 0 18 17" aria-hidden="true">
                         <path
@@ -479,14 +503,14 @@ export function ComunidadFeedClient({
                           strokeLinejoin="round"
                         />
                       </svg>
-                      <span>Comentar</span>
+                      <span>{isEn ? "Comment" : "Comentar"}</span>
                     </Link>
 
                     <button
                       type="button"
                       onClick={() => handleShare(post)}
                       className="inline-flex items-center gap-1.5 hover:text-[#B8893E]"
-                      aria-label="Compartir enlace"
+                      aria-label={isEn ? "Copy link" : "Compartir enlace"}
                     >
                       <svg width="16" height="16" viewBox="0 0 17 17" aria-hidden="true">
                         <path
@@ -498,7 +522,9 @@ export function ComunidadFeedClient({
                         />
                       </svg>
                       {copiedId === post.id ? (
-                        <span className="text-xs text-[#8a6a2f]">Copiado</span>
+                        <span className="text-xs text-[#8a6a2f]">
+                          {isEn ? "Copied" : "Copiado"}
+                        </span>
                       ) : null}
                     </button>
 
@@ -530,13 +556,17 @@ export function ComunidadFeedClient({
         <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
           {latestEpisode && (
             <Link
-              href={`/comunidad/${latestEpisode.slug}`}
+              href={localizePath(`/comunidad/${latestEpisode.slug}`, locale)}
               className="ma-card-night block no-underline"
             >
-              <p className="ma-cap m-0 text-[#C9CFD6]">Escuchando ahora</p>
+              <p className="ma-cap m-0 text-[#C9CFD6]">
+                {isEn ? "Listening now" : "Escuchando ahora"}
+              </p>
               <p className="ma-serif mt-2.5 text-[22px] leading-[1.2]">
                 Ep. {latestEpisode.episode_number ?? "[12]"} ·{" "}
-                {latestEpisode.title_es || latestEpisode.title}
+                {isEn
+                  ? latestEpisode.title || latestEpisode.title_es
+                  : latestEpisode.title_es || latestEpisode.title}
               </p>
               <div className="mt-3 flex h-6 items-center gap-[3px]" aria-hidden="true">
                 {WAVE_BARS.slice(0, 24).map((h, i) => (
@@ -559,14 +589,30 @@ export function ComunidadFeedClient({
           )}
 
           <div className="ma-card">
-            <h2 className="ma-serif m-0 text-[24px]">Cómo cuidamos este lugar</h2>
+            <h2 className="ma-serif m-0 text-[24px]">
+              {isEn ? "How we care for this space" : "Cómo cuidamos este lugar"}
+            </h2>
             <ul className="mt-3 grid gap-2 pl-4 text-sm text-[#5A6B7E]">
-              <li>Habla desde tu experiencia, sin juzgar la de otras.</li>
-              <li>Nada de consejos médicos ni dosis. Galene acompaña, no diagnostica.</li>
-              <li>Si algo te preocupa, reporta el comentario y lo revisamos.</li>
+              <li>
+                {isEn
+                  ? "Speak from your own experience, without judging others."
+                  : "Habla desde tu experiencia, sin juzgar la de otras."}
+              </li>
+              <li>
+                {isEn
+                  ? "No medical advice or dosages. Galene accompanies, never diagnoses."
+                  : "Nada de consejos médicos ni dosis. Galene acompaña, no diagnostica."}
+              </li>
+              <li>
+                {isEn
+                  ? "If something concerns you, report the comment and we will review it."
+                  : "Si algo te preocupa, reporta el comentario y lo revisamos."}
+              </li>
             </ul>
             <p className="ma-meta mt-3.5">
-              Si estás en peligro o en crisis, llama a tu línea local de emergencias.
+              {isEn
+                ? "If you are in danger or crisis, please call your local emergency line."
+                : "Si estás en peligro o en crisis, llama a tu línea local de emergencias."}
             </p>
           </div>
         </aside>

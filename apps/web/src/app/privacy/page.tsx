@@ -5,6 +5,7 @@ import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { isStoreEnabled } from "@/lib/store";
 import "../member-area.css";
 import "../pages.css";
@@ -19,47 +20,90 @@ export const metadata = {
 };
 
 const TOC_ITEMS = [
-  { id: "s0", num: "01", label: "Qué guardamos" },
-  { id: "s1", num: "02", label: "Lo que no guardamos" },
-  { id: "s2", num: "03", label: "Comentarios en la comunidad" },
-  { id: "s3", num: "04", label: "Analítica" },
-  { id: "s4", num: "05", label: "Con quién compartimos" },
-  { id: "s5", num: "06", label: "Tus derechos" },
+  { id: "s0", num: "01", labelEs: "Qué guardamos", labelEn: "What we store" },
+  { id: "s1", num: "02", labelEs: "Lo que no guardamos", labelEn: "What we never store" },
+  {
+    id: "s2",
+    num: "03",
+    labelEs: "Comentarios en la comunidad",
+    labelEn: "Community comments",
+  },
+  { id: "s3", num: "04", labelEs: "Analítica", labelEn: "Analytics" },
+  { id: "s4", num: "05", labelEs: "Con quién compartimos", labelEn: "Who we share with" },
+  { id: "s5", num: "06", labelEs: "Tus derechos", labelEn: "Your rights" },
 ] as const;
 
 const STORED_DATA_ROWS = [
   {
-    data: "Tu correo y nombre (si nos lo das)",
-    purpose: "Entrar y escribirte",
-    retention: "Mientras tengas cuenta",
+    dataEs: "Tu correo y nombre (si nos lo das)",
+    dataEn: "Your email and name (if provided)",
+    purposeEs: "Entrar y escribirte",
+    purposeEn: "Signing in and emailing you",
+    retentionEs: "Mientras tengas cuenta",
+    retentionEn: "While your account is active",
   },
   {
-    data: "País e idioma",
-    purpose: "Mostrarte precios y textos correctos",
-    retention: "Mientras tengas cuenta",
+    dataEs: "País e idioma",
+    dataEn: "Country and language",
+    purposeEs: "Mostrarte precios y textos correctos",
+    purposeEn: "Showing the right currency and language",
+    retentionEs: "Mientras tengas cuenta",
+    retentionEn: "While your account is active",
   },
   {
-    data: "Temas que te interesan",
-    purpose: "Ordenar tu inicio (se guarda en tu dispositivo)",
-    retention: "En tu dispositivo",
+    dataEs: "Temas que te interesan",
+    dataEn: "Topics you follow",
+    purposeEs: "Ordenar tu inicio (se guarda en tu dispositivo)",
+    purposeEn: "Organizing your home (stored on your device)",
+    retentionEs: "En tu dispositivo",
+    retentionEn: "On your device",
   },
   {
-    data: "Pedidos y estado del pago",
-    purpose: "Tus compras y tus recibos",
-    retention: "Lo que exija la ley contable",
+    dataEs: "Pedidos y estado del pago",
+    dataEn: "Orders and payment status",
+    purposeEs: "Tus compras y tus recibos",
+    purposeEn: "Your purchases and receipts",
+    retentionEs: "Lo que exija la ley contable",
+    retentionEn: "As required by accounting law",
   },
 ] as const;
 
 const PROVIDERS_ROWS = [
-  { service: "Stripe", purpose: "Pagos", where: "EE. UU." },
-  { service: "Supabase", purpose: "Base de datos y cuentas", where: "EE. UU." },
+  {
+    service: "Stripe",
+    purposeEs: "Pagos",
+    purposeEn: "Payments",
+    whereEs: "EE. UU.",
+    whereEn: "US",
+  },
+  {
+    service: "Supabase",
+    purposeEs: "Base de datos y cuentas",
+    purposeEn: "Database and accounts",
+    whereEs: "EE. UU.",
+    whereEn: "US",
+  },
   {
     service: "Cloudflare · Vercel",
-    purpose: "Hosting y videos",
-    where: "Global",
+    purposeEs: "Hosting y videos",
+    purposeEn: "Hosting and video",
+    whereEs: "Global",
+    whereEn: "Global",
   },
-  { service: "Resend · Google", purpose: "Correo", where: "EE. UU." },
-  { service: "PostHog", purpose: "Analítica anónima", where: "EE. UU." },
+  {
+    service: "Resend · Google",
+    purposeEs: "Correo",
+    purposeEn: "Email",
+    whereEs: "EE. UU.",
+    whereEn: "US",
+  },
+  {
+    service: "PostHog",
+    purposeEs: "Analítica anónima",
+    purposeEn: "Anonymous analytics",
+    whereEs: "EE. UU.",
+    whereEn: "US",
+  },
 ] as const;
 
 export default async function PrivacyPage() {
@@ -69,6 +113,7 @@ export default async function PrivacyPage() {
     getRequestLocale(),
   ]);
   const isSignedIn = Boolean(member.userId);
+  const isEn = locale === "en";
 
   return (
     <div className="pg">
@@ -89,17 +134,38 @@ export default async function PrivacyPage() {
           <div className="pg-privacy-hero-grid">
             <div>
               <p className="pg-chip pg-privacy-chip">
-                Borrador · pendiente de revisión legal
+                {isEn
+                  ? "Draft · pending legal review"
+                  : "Borrador · pendiente de revisión legal"}
               </p>
               <h1 className="pg-serif pg-privacy-h1">
-                Tu privacidad,
-                <br />
-                en corto.
+                {isEn ? (
+                  <>
+                    Your privacy,
+                    <br />
+                    in short.
+                  </>
+                ) : (
+                  <>
+                    Tu privacidad,
+                    <br />
+                    en corto.
+                  </>
+                )}
               </h1>
               <p className="pg-privacy-lead">
-                Lo que guardamos, lo que no, y lo que puedes hacer con tus
-                datos. Actualizado el{" "}
-                <span className="pg-ph-night">[fecha]</span>.
+                {isEn ? (
+                  <>
+                    What we store, what we do not, and what you can do with your
+                    data. Updated on <span className="pg-ph-night">[date]</span>.
+                  </>
+                ) : (
+                  <>
+                    Lo que guardamos, lo que no, y lo que puedes hacer con tus
+                    datos. Actualizado el{" "}
+                    <span className="pg-ph-night">[fecha]</span>.
+                  </>
+                )}
               </p>
             </div>
 
@@ -142,10 +208,14 @@ export default async function PrivacyPage() {
                 />
               </svg>
               <p className="pg-serif pg-privacy-pillar-title">
-                Tu diario no sale de tu teléfono.
+                {isEn
+                  ? "Your journal never leaves your phone."
+                  : "Tu diario no sale de tu teléfono."}
               </p>
               <p className="pg-privacy-pillar-body">
-                Cifrado en tu dispositivo. Ni nosotras podemos leerlo.
+                {isEn
+                  ? "Encrypted on your device. Not even we can read it."
+                  : "Cifrado en tu dispositivo. Ni nosotras podemos leerlo."}
               </p>
             </div>
 
@@ -167,10 +237,12 @@ export default async function PrivacyPage() {
                 />
               </svg>
               <p className="pg-serif pg-privacy-pillar-title">
-                Guardamos lo mínimo.
+                {isEn ? "We store the minimum." : "Guardamos lo mínimo."}
               </p>
               <p className="pg-privacy-pillar-body">
-                Tu correo, tu idioma y tus compras. Nada de salud ni de sueño.
+                {isEn
+                  ? "Your email, language, and orders. Never health or sleep data."
+                  : "Tu correo, tu idioma y tus compras. Nada de salud ni de sueño."}
               </p>
             </div>
 
@@ -194,10 +266,12 @@ export default async function PrivacyPage() {
                 />
               </svg>
               <p className="pg-serif pg-privacy-pillar-title">
-                No vendemos tus datos.
+                {isEn ? "We never sell your data." : "No vendemos tus datos."}
               </p>
               <p className="pg-privacy-pillar-body">
-                Nunca. Solo los usan quienes nos ayudan a operar.
+                {isEn
+                  ? "Never. Only trusted infrastructure partners process what is needed to operate."
+                  : "Nunca. Solo los usan quienes nos ayudan a operar."}
               </p>
             </div>
           </div>
@@ -206,11 +280,14 @@ export default async function PrivacyPage() {
 
       <main className="pg-privacy-wrap">
         <div className="pg-privacy-split">
-          <nav className="pg-hide-sm pg-privacy-toc" aria-label="Secciones">
+          <nav
+            className="pg-hide-sm pg-privacy-toc"
+            aria-label={isEn ? "Sections" : "Secciones"}
+          >
             {TOC_ITEMS.map((item) => (
               <a key={item.id} href={`#${item.id}`}>
                 <span className="pg-privacy-toc-num">{item.num}</span>
-                {item.label}
+                {isEn ? item.labelEn : item.labelEs}
               </a>
             ))}
           </nav>
@@ -218,25 +295,29 @@ export default async function PrivacyPage() {
           <div>
             <section id="s0" className="pg-privacy-sec">
               <p className="pg-privacy-num">01</p>
-              <h2 className="pg-serif">Qué guardamos</h2>
+              <h2 className="pg-serif">
+                {isEn ? "What we store" : "Qué guardamos"}
+              </h2>
               <p className="pg-privacy-sec-p">
-                Solo lo necesario para que Galene funcione.
+                {isEn
+                  ? "Only what is needed for Galene to work."
+                  : "Solo lo necesario para que Galene funcione."}
               </p>
               <div className="pg-privacy-table-wrap">
                 <table className="pg-privacy-table">
                   <thead>
                     <tr>
-                      <th>Dato</th>
-                      <th>Para qué</th>
-                      <th>Cuánto tiempo</th>
+                      <th>{isEn ? "Data" : "Dato"}</th>
+                      <th>{isEn ? "Purpose" : "Para qué"}</th>
+                      <th>{isEn ? "Retention" : "Cuánto tiempo"}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {STORED_DATA_ROWS.map((row) => (
-                      <tr key={row.data}>
-                        <td>{row.data}</td>
-                        <td>{row.purpose}</td>
-                        <td>{row.retention}</td>
+                      <tr key={row.dataEs}>
+                        <td>{isEn ? row.dataEn : row.dataEs}</td>
+                        <td>{isEn ? row.purposeEn : row.purposeEs}</td>
+                        <td>{isEn ? row.retentionEn : row.retentionEs}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -246,56 +327,63 @@ export default async function PrivacyPage() {
 
             <section id="s1" className="pg-privacy-sec">
               <p className="pg-privacy-num">02</p>
-              <h2 className="pg-serif">Lo que no guardamos</h2>
+              <h2 className="pg-serif">
+                {isEn ? "What we never store" : "Lo que no guardamos"}
+              </h2>
               <p className="pg-privacy-sec-p">
-                Tu Diario de las 4am vive solo en tu teléfono, cifrado. No lo
-                enviamos a nuestros servidores y no podemos leerlo. Tampoco
-                guardamos datos de sueño ni de salud. Los datos de tu tarjeta
-                los guarda Stripe; nosotros nunca los vemos.
+                {isEn
+                  ? "Your 4am Journal lives only on your phone, encrypted. We never send it to our servers and cannot read it. We also never store sleep or health data. Card details are stored by Stripe; we never see them."
+                  : "Tu Diario de las 4am vive solo en tu teléfono, cifrado. No lo enviamos a nuestros servidores y no podemos leerlo. Tampoco guardamos datos de sueño ni de salud. Los datos de tu tarjeta los guarda Stripe; nosotros nunca los vemos."}
               </p>
             </section>
 
             <section id="s2" className="pg-privacy-sec">
               <p className="pg-privacy-num">03</p>
-              <h2 className="pg-serif">Comentarios en la comunidad</h2>
+              <h2 className="pg-serif">
+                {isEn ? "Community comments" : "Comentarios en la comunidad"}
+              </h2>
               <p className="pg-privacy-sec-p">
-                Lo que escribes en la comunidad lo ven otras miembros, solo con
-                tu primer nombre. Los comentarios no aparecen en buscadores.
-                Puedes borrar los tuyos cuando quieras.
+                {isEn
+                  ? "What you write in the community is visible to other members with only your first name. Comments are not indexed by search engines. You can delete yours anytime."
+                  : "Lo que escribes en la comunidad lo ven otras miembros, solo con tu primer nombre. Los comentarios no aparecen en buscadores. Puedes borrar los tuyos cuando quieras."}
               </p>
             </section>
 
             <section id="s3" className="pg-privacy-sec">
               <p className="pg-privacy-num">04</p>
-              <h2 className="pg-serif">Analítica</h2>
+              <h2 className="pg-serif">{isEn ? "Analytics" : "Analítica"}</h2>
               <p className="pg-privacy-sec-p">
-                Usamos analítica anónima para entender qué funciona en el sitio.
-                Los campos que escribes aparecen ocultos. Puedes rechazarla y
-                nada cambia para ti.
+                {isEn
+                  ? "We use anonymous analytics to understand what works on the site. Any text fields you type into are masked. You can opt out and nothing changes for you."
+                  : "Usamos analítica anónima para entender qué funciona en el sitio. Los campos que escribes aparecen ocultos. Puedes rechazarla y nada cambia para ti."}
               </p>
             </section>
 
             <section id="s4" className="pg-privacy-sec">
               <p className="pg-privacy-num">05</p>
-              <h2 className="pg-serif">Con quién compartimos</h2>
+              <h2 className="pg-serif">
+                {isEn ? "Who we share with" : "Con quién compartimos"}
+              </h2>
               <p className="pg-privacy-sec-p">
-                Solo con quienes nos ayudan a operar, y solo lo necesario.
+                {isEn
+                  ? "Only with service providers who help us operate, and only what is strictly necessary."
+                  : "Solo con quienes nos ayudan a operar, y solo lo necesario."}
               </p>
               <div className="pg-privacy-table-wrap">
                 <table className="pg-privacy-table">
                   <thead>
                     <tr>
-                      <th>Servicio</th>
-                      <th>Para qué</th>
-                      <th>Dónde</th>
+                      <th>{isEn ? "Service" : "Servicio"}</th>
+                      <th>{isEn ? "Purpose" : "Para qué"}</th>
+                      <th>{isEn ? "Location" : "Dónde"}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {PROVIDERS_ROWS.map((row) => (
                       <tr key={row.service}>
                         <td>{row.service}</td>
-                        <td>{row.purpose}</td>
-                        <td>{row.where}</td>
+                        <td>{isEn ? row.purposeEn : row.purposeEs}</td>
+                        <td>{isEn ? row.whereEn : row.whereEs}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -305,47 +393,55 @@ export default async function PrivacyPage() {
 
             <section id="s5" className="pg-privacy-sec">
               <p className="pg-privacy-num">06</p>
-              <h2 className="pg-serif">Tus derechos</h2>
+              <h2 className="pg-serif">
+                {isEn ? "Your rights" : "Tus derechos"}
+              </h2>
               <p className="pg-privacy-sec-p">
-                Puedes ver, descargar, corregir o eliminar tus datos cuando
-                quieras. Si vives en Colombia aplica la Ley 1581 de 2012; si
-                vives en Estados Unidos, las leyes de tu estado.
+                {isEn
+                  ? "You can view, download, update, or delete your data anytime. If you live in Colombia, Law 1581 of 2012 applies; if you live in the United States, your state privacy laws apply."
+                  : "Puedes ver, descargar, corregir o eliminar tus datos cuando quieras. Si vives en Colombia aplica la Ley 1581 de 2012; si vives en Estados Unidos, las leyes de tu estado."}
               </p>
 
               <div className="pg-privacy-rights">
                 <Link
                   className="pg-card pg-privacy-right-card"
-                  href="/account#d"
+                  href={localizePath("/account#p", locale)}
                 >
                   <p className="pg-serif pg-privacy-right-title">
-                    Descargar mis datos
+                    {isEn ? "Download my data" : "Descargar mis datos"}
                   </p>
                   <p className="pg-fine pg-privacy-right-sub">
-                    Un archivo con todo lo que tenemos de ti.
+                    {isEn
+                      ? "A single file with everything we have for you."
+                      : "Un archivo con todo lo que tenemos de ti."}
                   </p>
                 </Link>
 
                 <Link
                   className="pg-card pg-privacy-right-card"
-                  href="/account#p"
+                  href={localizePath("/account#d", locale)}
                 >
                   <p className="pg-serif pg-privacy-right-title">
-                    Corregir mis datos
+                    {isEn ? "Update my details" : "Corregir mis datos"}
                   </p>
                   <p className="pg-fine pg-privacy-right-sub">
-                    Desde Mi cuenta, en cualquier momento.
+                    {isEn
+                      ? "From My account, at any time."
+                      : "Desde Mi cuenta, en cualquier momento."}
                   </p>
                 </Link>
 
                 <Link
                   className="pg-card pg-privacy-right-card"
-                  href="/account#d"
+                  href={localizePath("/account#p", locale)}
                 >
                   <p className="pg-serif pg-privacy-right-title pg-privacy-right-danger">
-                    Eliminar mi cuenta
+                    {isEn ? "Delete my account" : "Eliminar mi cuenta"}
                   </p>
                   <p className="pg-fine pg-privacy-right-sub">
-                    Borramos tus datos; los recibos quedan anónimos.
+                    {isEn
+                      ? "We delete your data; receipts remain anonymized."
+                      : "Borramos tus datos; los recibos quedan anónimos."}
                   </p>
                 </Link>
               </div>
@@ -354,20 +450,22 @@ export default async function PrivacyPage() {
             <div className="pg-night pg-privacy-cta">
               <div>
                 <p className="pg-serif pg-privacy-cta-title">
-                  ¿Preguntas sobre tus datos?
+                  {isEn ? "Questions about your data?" : "¿Preguntas sobre tus datos?"}
                 </p>
                 <p className="pg-privacy-cta-sub">
-                  privacy@galenerituals.com ·{" "}
+                  soporte@galenerituals.com ·{" "}
                   <span className="pg-ph-night">
-                    [razón social de la LLC y dirección]
+                    {isEn
+                      ? "[LLC legal name and address]"
+                      : "[razón social de la LLC y dirección]"}
                   </span>
                 </p>
               </div>
               <a
                 className="btn-night"
-                href="mailto:privacy@galenerituals.com"
+                href="mailto:soporte@galenerituals.com"
               >
-                Escríbenos
+                {isEn ? "Write to us" : "Escríbenos"}
               </a>
             </div>
           </div>

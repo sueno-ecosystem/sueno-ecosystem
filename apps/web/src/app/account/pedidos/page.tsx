@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
 import { formatMinorPrice, isStoreEnabled } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
 import {
@@ -56,8 +57,9 @@ export default async function AccountPedidosPage() {
     redirect("/join?next=/account/pedidos");
   }
 
-  const [member, { data: rows }] = await Promise.all([
+  const [member, locale, { data: rows }] = await Promise.all([
     getMemberContext(),
+    getRequestLocale(),
     supabase
       .from("store_orders")
       .select(
@@ -117,7 +119,7 @@ export default async function AccountPedidosPage() {
       storeEnabled={isStoreEnabled()}
       isSignedIn
     >
-      <PedidosClient orders={orders} />
+      <PedidosClient orders={orders} locale={locale} />
     </MemberShell>
   );
 }

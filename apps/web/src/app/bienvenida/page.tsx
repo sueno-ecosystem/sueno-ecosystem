@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
 import { BienvenidaClient } from "@/components/member/BienvenidaClient";
@@ -16,10 +18,14 @@ export const metadata: Metadata = {
 
 export default async function BienvenidaPage() {
   await connection();
-  const member = await getMemberContext();
+  const [member, locale] = await Promise.all([
+    getMemberContext(),
+    getRequestLocale(),
+  ]);
+  const isEn = locale === "en";
 
   if (!member.userId) {
-    redirect("/join?next=/bienvenida");
+    redirect(localizePath("/join?next=/bienvenida", locale));
   }
 
   let initialDisplayName = "";
@@ -34,7 +40,7 @@ export default async function BienvenidaPage() {
       .eq("id", member.userId)
       .maybeSingle();
     if (profile?.onboarding_completed_at) {
-      redirect("/inicio");
+      redirect(localizePath("/inicio", locale));
     }
     if (profile) {
       initialDisplayName = profile.display_name ?? "";
@@ -57,15 +63,21 @@ export default async function BienvenidaPage() {
             <RingIntro maxWidth={300} priority />
           </div>
           <p className="ma-cap jx-quote mt-10 text-[#C9CFD6]">
-            Tu cuenta está lista
+            {isEn ? "Your account is ready" : "Tu cuenta está lista"}
           </p>
           <h1 className="ma-serif mt-3 text-[clamp(44px,5.4vw,72px)] leading-[1.02] text-[#F6F1E9]">
             {member.firstName
-              ? `Bienvenida a Galene, ${member.firstName}.`
-              : "Bienvenida a Galene."}
+              ? isEn
+                ? `Welcome to Galene, ${member.firstName}.`
+                : `Bienvenida a Galene, ${member.firstName}.`
+              : isEn
+                ? "Welcome to Galene."
+                : "Bienvenida a Galene."}
           </h1>
           <p className="mx-auto mt-4 max-w-[540px] text-[#C9CFD6]">
-            Tres pasos cortos y entras. Puedes cambiar todo después en Mi cuenta.
+            {isEn
+              ? "Three short steps and you are in. You can change everything later in My account."
+              : "Tres pasos cortos y entras. Puedes cambiar todo después en Mi cuenta."}
           </p>
         </div>
       </div>
@@ -74,6 +86,7 @@ export default async function BienvenidaPage() {
         initialDisplayName={initialDisplayName}
         initialLocale={initialLocale}
         initialMarketingOptIn={initialMarketingOptIn}
+        locale={locale}
       />
     </MemberShell>
   );

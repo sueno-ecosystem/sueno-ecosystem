@@ -9,6 +9,8 @@ import {
   publicMediaUrl,
 } from "@/lib/store";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { MemberShell } from "@/components/member/MemberShell";
 import {
   TiendaCatalogClient,
@@ -44,10 +46,12 @@ export default async function TiendaPage() {
     notFound();
   }
 
-  const [items, member] = await Promise.all([
+  const [items, member, locale] = await Promise.all([
     fetchStoreCatalog(),
     getMemberContext(),
+    getRequestLocale(),
   ]);
+  const isEn = locale === "en";
 
   const cards: StoreCatalogCard[] = items.map((item, idx) => {
     if (item.kind === "galene") {
@@ -58,11 +62,18 @@ export default async function TiendaPage() {
       return {
         id: `galene-${item.product.id}`,
         name: item.product.name,
-        subline: item.product.type === "physical" ? "Hecho en Colombia" : "Acceso Galene",
+        subline:
+          item.product.type === "physical"
+            ? isEn
+              ? "Handmade in Colombia"
+              : "Hecho en Colombia"
+            : isEn
+              ? "Galene Access"
+              : "Acceso Galene",
         priceLabel,
         badge: "atelier",
-        href: `/tienda/${item.product.slug}`,
-        ctaLabel: "Comprar",
+        href: localizePath(`/tienda/${item.product.slug}`, locale),
+        ctaLabel: isEn ? "Shop" : "Comprar",
         images: imgs,
         swatches: item.colorSwatches,
         tone: idx % 2 === 0 ? "t1" : "t2",
@@ -77,19 +88,27 @@ export default async function TiendaPage() {
       const price =
         item.bundle.price_cents !== null
           ? formatMinorPrice(item.bundle.price_cents, "usd")
-          : "Ver paquete";
+          : isEn
+            ? "View bundle"
+            : "Ver paquete";
       const count = item.items.length;
       return {
         id: `bundle-${item.bundle.id}`,
-        name: item.bundle.title_es || item.bundle.title,
+        name: isEn
+          ? item.bundle.title || item.bundle.title_es || item.bundle.title
+          : item.bundle.title_es || item.bundle.title,
         subline:
           count > 0
-            ? `Paquete · ${count} ${count === 1 ? "pieza" : "piezas"}`
-            : "Paquete curado",
+            ? isEn
+              ? `Bundle · ${count} ${count === 1 ? "piece" : "pieces"}`
+              : `Paquete · ${count} ${count === 1 ? "pieza" : "piezas"}`
+            : isEn
+              ? "Curated bundle"
+              : "Paquete curado",
         priceLabel: price,
         badge: "paquete",
-        href: `/tienda/${item.bundle.slug}`,
-        ctaLabel: "Ver paquete",
+        href: localizePath(`/tienda/${item.bundle.slug}`, locale),
+        ctaLabel: isEn ? "View bundle" : "Ver paquete",
         images: img ? [img] : [],
         tone: "t2",
         secondaryTone: "t1",
@@ -107,11 +126,11 @@ export default async function TiendaPage() {
     return {
       id: `partner-${item.product.id}`,
       name: item.product.name,
-      subline: `En ${item.partnerName}`,
+      subline: isEn ? `At ${item.partnerName}` : `En ${item.partnerName}`,
       priceLabel: price,
       badge: "seleccion",
-      href: `/tienda/${item.product.slug}`,
-      ctaLabel: `Ver en ${item.partnerName} ↗`,
+      href: localizePath(`/tienda/${item.product.slug}`, locale),
+      ctaLabel: isEn ? `View at ${item.partnerName} ↗` : `Ver en ${item.partnerName} ↗`,
       images: img ? [img] : [],
       tone: "t3",
       secondaryTone: idx % 2 === 0 ? "t2" : "t1",
@@ -129,7 +148,7 @@ export default async function TiendaPage() {
       isSignedIn={Boolean(member.userId)}
     >
       <main className="ma-wrap pt-11">
-        <TiendaCatalogClient items={cards} />
+        <TiendaCatalogClient items={cards} locale={locale} />
       </main>
     </MemberShell>
   );

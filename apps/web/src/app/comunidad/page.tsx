@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { isStoreEnabled, publicMediaUrl } from "@/lib/store";
 import { getPodcastShow, isSafeHttpUrl } from "@/lib/site-content";
 import { MemberShell } from "@/components/member/MemberShell";
@@ -24,13 +26,15 @@ export default async function ComunidadPage({
   searchParams: Promise<{ preview?: string }>;
 }) {
   await connection();
-  const [member, supabase, query] = await Promise.all([
+  const [member, supabase, query, locale] = await Promise.all([
     getMemberContext(),
     createWebServerSupabase(),
     searchParams,
+    getRequestLocale(),
   ]);
+  const isEn = locale === "en";
   if (!member.userId) {
-    redirect("/join?next=/comunidad");
+    redirect(localizePath("/join?next=/comunidad", locale));
   }
   const preview = query.preview === "1";
 
@@ -86,7 +90,9 @@ export default async function ComunidadPage({
               </h2>
               {(podcastShow.description_es || podcastShow.description) && (
                 <p className="mt-1.5 text-sm leading-relaxed text-[#5A6B7E]">
-                  {podcastShow.description_es || podcastShow.description}
+                  {isEn
+                    ? podcastShow.description || podcastShow.description_es
+                    : podcastShow.description_es || podcastShow.description}
                 </p>
               )}
               {podcastLinks.length > 0 && (
@@ -113,6 +119,7 @@ export default async function ComunidadPage({
           mediaBaseUrl={mediaBaseUrl}
           isMember={member.canParticipate}
           likedPostIds={likedPostIds}
+          locale={locale}
         />
       </main>
     </MemberShell>

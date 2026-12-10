@@ -6,6 +6,7 @@ import {
   ProductCard,
   type ProductCardItem,
 } from "@/components/shared/ProductCard";
+import type { Locale } from "@/lib/i18n";
 
 export interface StoreCatalogCard extends ProductCardItem {
   category: string;
@@ -14,9 +15,12 @@ export interface StoreCatalogCard extends ProductCardItem {
 
 export function TiendaCatalogClient({
   items,
+  locale = "es",
 }: {
   items: StoreCatalogCard[];
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const [collection, setCollection] = useState<"all" | "atelier" | "seleccion" | "paquete">("all");
   const [category, setCategory] = useState("all");
   const [sortBy, setSortBy] = useState<"featured" | "price_asc" | "price_desc">("featured");
@@ -38,59 +42,72 @@ export function TiendaCatalogClient({
 
   return (
     <div>
-      <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">Tienda</h1>
+      <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">
+        {isEn ? "Store" : "Tienda"}
+      </h1>
       <p className="mt-3 max-w-[600px] text-[#5A6B7E]">
-        Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche.
+        {isEn
+          ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
+          : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
       </p>
 
       <div className="dd-row mt-7">
         <FilterDropdown
-          title="Colección"
+          title={isEn ? "Collection" : "Colección"}
           value={collection}
           defaultValue="all"
           onChange={(v) => setCollection(v as "all" | "atelier" | "seleccion" | "paquete")}
           options={[
-            { value: "all", label: "Todo" },
+            { value: "all", label: isEn ? "All" : "Todo" },
             { value: "atelier", label: "Galene Atelier" },
-            { value: "paquete", label: "Paquetes" },
+            { value: "paquete", label: isEn ? "Bundles" : "Paquetes" },
             { value: "seleccion", label: "La Selección" },
           ]}
         />
         <FilterDropdown
-          title="Categoría"
+          title={isEn ? "Category" : "Categoría"}
           value={category}
           defaultValue="all"
           onChange={setCategory}
           options={[
-            { value: "all", label: "Todo" },
-            { value: "physical", label: "Objetos" },
-            { value: "bundle", label: "Paquetes" },
-            { value: "access", label: "Acceso" },
-            { value: "subscription", label: "Membresía" },
-            { value: "partner", label: "Aliados" },
+            { value: "all", label: isEn ? "All" : "Todo" },
+            { value: "physical", label: isEn ? "Objects" : "Objetos" },
+            { value: "bundle", label: isEn ? "Bundles" : "Paquetes" },
+            { value: "access", label: isEn ? "Access" : "Acceso" },
+            { value: "subscription", label: isEn ? "Membership" : "Membresía" },
+            { value: "partner", label: isEn ? "Partners" : "Aliados" },
           ]}
         />
         <span className="ma-meta dd-desktop-only ml-1.5">
-          {filtered.length} {filtered.length === 1 ? "producto" : "productos"}
+          {filtered.length}{" "}
+          {isEn
+            ? filtered.length === 1
+              ? "product"
+              : "products"
+            : filtered.length === 1
+              ? "producto"
+              : "productos"}
         </span>
         <span className="dd-desktop-only flex-1" />
         <FilterDropdown
-          title="Ordenar"
+          title={isEn ? "Sort" : "Ordenar"}
           value={sortBy}
           defaultValue="featured"
           align="right"
           onChange={(v) => setSortBy(v as "featured" | "price_asc" | "price_desc")}
           options={[
-            { value: "featured", label: "Destacados" },
-            { value: "price_asc", label: "Menor precio" },
-            { value: "price_desc", label: "Mayor precio" },
+            { value: "featured", label: isEn ? "Featured" : "Destacados" },
+            { value: "price_asc", label: isEn ? "Price: low to high" : "Menor precio" },
+            { value: "price_desc", label: isEn ? "Price: high to low" : "Mayor precio" },
           ]}
         />
       </div>
 
       {filtered.length === 0 ? (
         <div className="ma-card mt-8 text-center text-sm text-[#5A6B7E]">
-          No hay productos que coincidan con los filtros.
+          {isEn
+            ? "No products match these filters."
+            : "No hay productos que coincidan con los filtros."}
         </div>
       ) : (
         <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-7 lg:grid-cols-4">
@@ -101,8 +118,9 @@ export function TiendaCatalogClient({
       )}
 
       <p className="ma-meta mt-6">
-        Pasa el cursor por un producto para ver otra foto y comprar. Los de La Selección se compran
-        en la tienda de cada marca; Galene puede recibir una comisión.
+        {isEn
+          ? "Hover over a product to preview another photo and shop. La Selección items are purchased on each partner brand's store; Galene may earn a commission."
+          : "Pasa el cursor por un producto para ver otra foto y comprar. Los de La Selección se compran en la tienda de cada marca; Galene puede recibir una comisión."}
       </p>
     </div>
   );

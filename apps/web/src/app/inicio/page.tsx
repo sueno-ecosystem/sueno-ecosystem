@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import {
   fetchStoreCatalog,
   formatGaleneCardPrice,
@@ -40,13 +42,15 @@ function formatDuration(sec: number | null): string {
 export default async function InicioPage() {
   await connection();
   const storeEnabled = isStoreEnabled();
-  const [member, supabase] = await Promise.all([
+  const [member, supabase, locale] = await Promise.all([
     getMemberContext(),
     createWebServerSupabase(),
+    getRequestLocale(),
   ]);
+  const isEn = locale === "en";
 
   if (!member.userId) {
-    redirect("/join?next=/inicio");
+    redirect(localizePath("/join?next=/inicio", locale));
   }
 
   const [teasersRes, videosRes, catalogItems] = supabase
@@ -82,11 +86,18 @@ export default async function InicioPage() {
         storeCards.push({
           id: item.product.id,
           name: item.product.name,
-          subline: item.product.type === "physical" ? "Hecho en Colombia" : "Acceso Galene",
+          subline:
+            item.product.type === "physical"
+              ? isEn
+                ? "Handmade in Colombia"
+                : "Hecho en Colombia"
+              : isEn
+                ? "Galene Access"
+                : "Acceso Galene",
           priceLabel,
           badge: "atelier",
-          href: `/tienda/${item.product.slug}`,
-          ctaLabel: "Comprar",
+          href: localizePath(`/tienda/${item.product.slug}`, locale),
+          ctaLabel: isEn ? "Shop" : "Comprar",
           images: imgs,
           swatches: item.colorSwatches,
           tone: "t1",
@@ -97,15 +108,21 @@ export default async function InicioPage() {
         const price =
           item.bundle.price_cents !== null
             ? formatMinorPrice(item.bundle.price_cents, "usd")
-            : "Ver paquete";
+            : isEn
+              ? "View bundle"
+              : "Ver paquete";
         storeCards.push({
           id: `bundle-${item.bundle.id}`,
-          name: item.bundle.title_es || item.bundle.title,
-          subline: `Paquete · ${item.items.length} ${item.items.length === 1 ? "pieza" : "piezas"}`,
+          name: isEn
+            ? item.bundle.title || item.bundle.title_es || item.bundle.title
+            : item.bundle.title_es || item.bundle.title,
+          subline: isEn
+            ? `Bundle · ${item.items.length} ${item.items.length === 1 ? "piece" : "pieces"}`
+            : `Paquete · ${item.items.length} ${item.items.length === 1 ? "pieza" : "piezas"}`,
           priceLabel: price,
           badge: "paquete",
-          href: `/tienda/${item.bundle.slug}`,
-          ctaLabel: "Ver paquete",
+          href: localizePath(`/tienda/${item.bundle.slug}`, locale),
+          ctaLabel: isEn ? "View bundle" : "Ver paquete",
           images: img ? [img] : [],
           tone: "t2",
           secondaryTone: "t1",
@@ -119,11 +136,11 @@ export default async function InicioPage() {
         storeCards.push({
           id: item.product.id,
           name: item.product.name,
-          subline: `En ${item.partnerName}`,
+          subline: isEn ? `At ${item.partnerName}` : `En ${item.partnerName}`,
           priceLabel: price,
           badge: "seleccion",
-          href: `/tienda/${item.product.slug}`,
-          ctaLabel: `Ver en ${item.partnerName} ↗`,
+          href: localizePath(`/tienda/${item.product.slug}`, locale),
+          ctaLabel: isEn ? `View at ${item.partnerName} ↗` : `Ver en ${item.partnerName} ↗`,
           images: img ? [img] : [],
           tone: "t3",
           secondaryTone: "t2",
@@ -141,9 +158,13 @@ export default async function InicioPage() {
       isSignedIn={Boolean(member.userId)}
     >
       <main className="ma-wrap pt-11">
-        <p className="ma-cap m-0 text-[#5A6B7E]">Tu espacio en Galene</p>
+        <p className="ma-cap m-0 text-[#5A6B7E]">
+          {isEn ? "Your space in Galene" : "Tu espacio en Galene"}
+        </p>
         <h1 className="ma-serif mt-2 text-[clamp(42px,4.8vw,64px)] leading-[1.04]">
-          Buenas noches, {member.firstName || "[Nombre]"}.
+          {isEn
+            ? `Good evening, ${member.firstName || "welcome"}.`
+            : `Buenas noches, ${member.firstName || "[Nombre]"}.`}
         </h1>
 
         <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_280px] sm:px-9">
@@ -151,40 +172,59 @@ export default async function InicioPage() {
             {member.membershipEnabled ? (
               <>
                 <p className="ma-cap m-0 text-[#C9CFD6]">
-                  {member.isMember ? "Tu membresía · Activa" : "Membresía Galene"}
+                  {member.isMember
+                    ? isEn
+                      ? "Your membership · Active"
+                      : "Tu membresía · Activa"
+                    : isEn
+                      ? "Galene Membership"
+                      : "Membresía Galene"}
                 </p>
                 <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
                   {member.isMember
-                    ? "Tu acceso está activo."
-                    : "Accede a todos los videos y a la comunidad."}
+                    ? isEn
+                      ? "Your access is active."
+                      : "Tu acceso está activo."
+                    : isEn
+                      ? "Access all videos and the community."
+                      : "Accede a todos los videos y a la comunidad."}
                 </p>
                 <p className="mt-2 text-[15px] text-[#C9CFD6]">
                   {member.isMember
-                    ? "Tienes acceso a todos los videos, a comentar en la comunidad y al Diario de las 4am en la app."
-                    : "Algunas lecciones y escritos son gratis. Con la membresía desbloqueas todo el archivo."}
+                    ? isEn
+                      ? "You have access to all videos, community discussions, and The 4am Journal in the app."
+                      : "Tienes acceso a todos los videos, a comentar en la comunidad y al Diario de las 4am en la app."
+                    : isEn
+                      ? "Some lessons and essays are free. Membership unlocks the full archive."
+                      : "Algunas lecciones y escritos son gratis. Con la membresía desbloqueas todo el archivo."}
                 </p>
                 {!member.isMember && (
                   <div className="mt-5">
-                    <Link href="/join" className="ma-btn-night">
-                      Conocer la membresía
+                    <Link href={localizePath("/join", locale)} className="ma-btn-night">
+                      {isEn ? "Learn about membership" : "Conocer la membresía"}
                     </Link>
                   </div>
                 )}
               </>
             ) : (
               <>
-                <p className="ma-cap m-0 text-[#C9CFD6]">Bienvenida a Galene</p>
+                <p className="ma-cap m-0 text-[#C9CFD6]">
+                  {isEn ? "Welcome to Galene" : "Bienvenida a Galene"}
+                </p>
                 <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
-                  Un espacio tranquilo para entender tus noches.
+                  {isEn
+                    ? "A calm space to understand your nights."
+                    : "Un espacio tranquilo para entender tus noches."}
                 </p>
                 <p className="mt-2 text-[15px] text-[#C9CFD6]">
-                  Todos los videos, escritos y episodios están abiertos para ti. Crea una cuenta
-                  gratuita para comentar y guardar tus favoritos.
+                  {isEn
+                    ? "All videos, essays, and episodes are open to you. Comment, save favorites, and take your time."
+                    : "Todos los videos, escritos y episodios están abiertos para ti. Crea una cuenta gratuita para comentar y guardar tus favoritos."}
                 </p>
                 {!member.userId && (
                   <div className="mt-5">
-                    <Link href="/join" className="ma-btn-night">
-                      Crea tu cuenta gratis
+                    <Link href={localizePath("/join", locale)} className="ma-btn-night">
+                      {isEn ? "Create your free account" : "Crea tu cuenta gratis"}
                     </Link>
                   </div>
                 )}
@@ -196,11 +236,13 @@ export default async function InicioPage() {
           </div>
         </section>
 
-        <h2 className="ma-serif mt-16 text-[34px]">Esta semana</h2>
+        <h2 className="ma-serif mt-16 text-[34px]">
+          {isEn ? "This week" : "Esta semana"}
+        </h2>
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           {pinnedPost ? (
             <Link
-              href={`/comunidad/${pinnedPost.slug}`}
+              href={localizePath(`/comunidad/${pinnedPost.slug}`, locale)}
               className="ma-card block overflow-hidden p-0 no-underline transition hover:border-[#B8893E]"
             >
               <div className="ma-thumb ma-thumb-art h-[280px] rounded-none">
@@ -208,14 +250,14 @@ export default async function InicioPage() {
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={publicMediaUrl(pinnedPost.cover_key) ?? ""}
-                    alt={pinnedPost.title_es || pinnedPost.title}
+                    alt={isEn ? pinnedPost.title || pinnedPost.title_es || "" : pinnedPost.title_es || pinnedPost.title}
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   <span className="ma-thumb-moon" aria-hidden="true" />
                 )}
                 <span className="absolute left-4 top-3.5 text-[10px] uppercase tracking-[0.22em] text-[#C9CFD6]">
-                  Escrito por [Fundadora]
+                  {isEn ? "Written by Galene" : "Escrito por Galene"}
                 </span>
               </div>
               <div className="p-6">
@@ -224,15 +266,17 @@ export default async function InicioPage() {
                     <span className="ma-badge ma-b-sel">{pinnedPost.pillar}</span>
                   )}
                   {member.membershipEnabled && pinnedPost.access === "members" && (
-                    <span className="ma-badge ma-b-mem">Solo miembros</span>
+                    <span className="ma-badge ma-b-mem">
+                      {isEn ? "Members only" : "Solo miembros"}
+                    </span>
                   )}
                 </div>
                 <h3 className="ma-serif mt-3 text-[30px] leading-[1.12]">
-                  {pinnedPost.title_es || pinnedPost.title}
+                  {isEn ? pinnedPost.title || pinnedPost.title_es : pinnedPost.title_es || pinnedPost.title}
                 </h3>
                 {(pinnedPost.excerpt_es || pinnedPost.excerpt) && (
                   <p className="mt-2.5 text-[15px] text-[#5A6B7E]">
-                    {pinnedPost.excerpt_es || pinnedPost.excerpt}
+                    {isEn ? pinnedPost.excerpt || pinnedPost.excerpt_es : pinnedPost.excerpt_es || pinnedPost.excerpt}
                   </p>
                 )}
                 <p className="ma-meta mt-4">♡ {pinnedPost.likes_count ?? 0}</p>
@@ -240,24 +284,32 @@ export default async function InicioPage() {
             </Link>
           ) : (
             <div className="ma-card flex items-center justify-center text-sm text-[#5A6B7E]">
-              Próximamente el escrito de esta semana.
+              {isEn
+                ? "This week's essay is coming soon."
+                : "Próximamente el escrito de esta semana."}
             </div>
           )}
 
           {latestEpisode ? (
             <Link
-              href={`/comunidad/${latestEpisode.slug}`}
+              href={localizePath(`/comunidad/${latestEpisode.slug}`, locale)}
               className="ma-card-night flex flex-col justify-between no-underline"
             >
               <div>
-                <p className="ma-cap m-0 text-[#C9CFD6]">Nuevo episodio · Podcast</p>
+                <p className="ma-cap m-0 text-[#C9CFD6]">
+                  {isEn ? "New episode · Podcast" : "Nuevo episodio · Podcast"}
+                </p>
                 <h3 className="ma-serif mt-3 text-[28px] leading-[1.15]">
                   Ep. {latestEpisode.episode_number ?? "[12]"} ·{" "}
-                  {latestEpisode.title_es || latestEpisode.title}
+                  {isEn
+                    ? latestEpisode.title || latestEpisode.title_es
+                    : latestEpisode.title_es || latestEpisode.title}
                 </h3>
                 {(latestEpisode.excerpt_es || latestEpisode.excerpt) && (
                   <p className="mt-2.5 text-[15px] text-[#C9CFD6]">
-                    {latestEpisode.excerpt_es || latestEpisode.excerpt}
+                    {isEn
+                      ? latestEpisode.excerpt || latestEpisode.excerpt_es
+                      : latestEpisode.excerpt_es || latestEpisode.excerpt}
                   </p>
                 )}
               </div>
@@ -293,15 +345,17 @@ export default async function InicioPage() {
               <div>
                 <p className="ma-cap m-0 text-[#C9CFD6]">Podcast</p>
                 <h3 className="ma-serif mt-3 text-[28px] leading-[1.15]">
-                  Nuevos episodios cada semana
+                  {isEn ? "New episodes every week" : "Nuevos episodios cada semana"}
                 </h3>
                 <p className="mt-2.5 text-[15px] text-[#C9CFD6]">
-                  Conversaciones sin prisa sobre el sueño y la madrugada.
+                  {isEn
+                    ? "Unhurried conversations about sleep and the quiet hours."
+                    : "Conversaciones sin prisa sobre el sueño y la madrugada."}
                 </p>
               </div>
               <div className="mt-6">
-                <Link href="/comunidad" className="ma-btn-night">
-                  Ir a Comunidad
+                <Link href={localizePath("/comunidad", locale)} className="ma-btn-night">
+                  {isEn ? "Go to Community" : "Ir a Comunidad"}
                 </Link>
               </div>
             </div>
@@ -309,23 +363,34 @@ export default async function InicioPage() {
         </div>
 
         <div className="mt-16 flex items-baseline justify-between gap-4">
-          <h2 className="ma-serif m-0 text-[34px]">Para ti esta noche</h2>
-          <Link href="/aprende" className="ma-meta no-underline hover:underline">
-            Ver todo en Aprende
+          <h2 className="ma-serif m-0 text-[34px]">
+            {isEn ? "For you tonight" : "Para ti esta noche"}
+          </h2>
+          <Link
+            href={localizePath("/aprende", locale)}
+            className="ma-meta no-underline hover:underline"
+          >
+            {isEn ? "See all in Learn" : "Ver todo en Aprende"}
           </Link>
         </div>
 
         <div className="mt-5 grid gap-5 sm:grid-cols-3">
           {videos.length === 0 ? (
             <div className="ma-card text-center text-sm text-[#5A6B7E] sm:col-span-3">
-              Próximamente videos cortos para tu rutina nocturna.
+              {isEn
+                ? "Short videos for your evening wind-down are coming soon."
+                : "Próximamente videos cortos para tu rutina nocturna."}
             </div>
           ) : (
             videos.map((v, idx) => {
               const poster = publicMediaUrl(v.poster_key);
-              const title = v.title_es || v.title;
+              const title = isEn ? v.title || v.title_es || v.title : v.title_es || v.title;
               return (
-                <Link key={v.id} href="/aprende" className="group block no-underline">
+                <Link
+                  key={v.id}
+                  href={localizePath("/aprende", locale)}
+                  className="group block no-underline"
+                >
                   <div
                     className={`ma-thumb ma-thumb-art h-[200px] ${
                       idx === 1 ? "t2" : ""
@@ -357,7 +422,13 @@ export default async function InicioPage() {
                   </div>
                   <p className="mt-3 font-medium text-[#1F2340]">{title}</p>
                   <p className="ma-meta mt-0.5">
-                    {v.access === "free" ? "Gratis" : "Miembros"}
+                    {v.access === "free"
+                      ? isEn
+                        ? "Free"
+                        : "Gratis"
+                      : isEn
+                        ? "Members"
+                        : "Miembros"}
                   </p>
                 </Link>
               );
@@ -368,37 +439,48 @@ export default async function InicioPage() {
         <div className="mt-16 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <section className="ma-card">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 className="ma-serif m-0 text-[30px]">En la comunidad</h2>
-              <Link href="/comunidad" className="ma-meta no-underline hover:underline">
-                Ir a Comunidad
+              <h2 className="ma-serif m-0 text-[30px]">
+                {isEn ? "In the community" : "En la comunidad"}
+              </h2>
+              <Link
+                href={localizePath("/comunidad", locale)}
+                className="ma-meta no-underline hover:underline"
+              >
+                {isEn ? "Go to Community" : "Ir a Comunidad"}
               </Link>
             </div>
             <p className="mt-3 text-[15px] text-[#5A6B7E]">
-              Escritos semanales, episodios del podcast y conversación privada entre miembros.
+              {isEn
+                ? "Weekly essays, podcast episodes, and private conversation among members."
+                : "Escritos semanales, episodios del podcast y conversación privada entre miembros."}
             </p>
             <div className="mt-5">
-              <Link href="/comunidad" className="ma-btn-day">
-                Ver publicaciones recientes
+              <Link href={localizePath("/comunidad", locale)} className="ma-btn-day">
+                {isEn ? "View recent posts" : "Ver publicaciones recientes"}
               </Link>
             </div>
           </section>
 
           <section className="ma-card-night flex flex-col justify-between">
             <div>
-              <p className="ma-cap m-0 text-[#C9CFD6]">Solo en la app</p>
+              <p className="ma-cap m-0 text-[#C9CFD6]">
+                {isEn ? "App only" : "Solo en la app"}
+              </p>
               <h2 className="ma-serif mt-2.5 text-[30px] leading-[1.12]">
-                El Diario de las 4am
+                {isEn ? "The 4am Journal" : "El Diario de las 4am"}
               </h2>
               <p className="mt-2 text-sm text-[#C9CFD6]">
-                Escribe lo que te despierta. Se queda en tu teléfono, cifrado, y nadie más lo lee.
+                {isEn
+                  ? "Write down what wakes you up. It stays encrypted on your phone and no one else reads it."
+                  : "Escribe lo que te despierta. Se queda en tu teléfono, cifrado, y nadie más lo lee."}
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <span className="inline-flex h-11 items-center rounded-[10px] border border-dashed border-[#C9CFD6]/70 px-4 text-xs text-[#C9CFD6]">
-                App Store · Próximamente
+                {isEn ? "App Store · Coming soon" : "App Store · Próximamente"}
               </span>
               <span className="inline-flex h-11 items-center rounded-[10px] border border-dashed border-[#C9CFD6]/70 px-4 text-xs text-[#C9CFD6]">
-                Google Play · Próximamente
+                {isEn ? "Google Play · Coming soon" : "Google Play · Próximamente"}
               </span>
             </div>
           </section>
@@ -407,9 +489,14 @@ export default async function InicioPage() {
         {storeEnabled && storeCards.length > 0 && (
           <section className="mt-16">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 className="ma-serif m-0 text-[34px]">De la tienda</h2>
-              <Link href="/tienda" className="ma-meta no-underline hover:underline">
-                Ver la tienda
+              <h2 className="ma-serif m-0 text-[34px]">
+                {isEn ? "From the store" : "De la tienda"}
+              </h2>
+              <Link
+                href={localizePath("/tienda", locale)}
+                className="ma-meta no-underline hover:underline"
+              >
+                {isEn ? "Visit the store" : "Ver la tienda"}
               </Link>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">

@@ -2,16 +2,25 @@
 
 import { useState } from "react";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
+import type { Locale } from "@/lib/i18n";
 
-export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3" }) {
+export function WaitlistForm({
+  variant = "legacy",
+  locale = "es",
+}: {
+  variant?: "legacy" | "v3";
+  locale?: Locale;
+}) {
+  const isEn = locale === "en";
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
   const isV3 = variant === "v3";
-  const fallbackError = isV3
-    ? "No pudimos guardar tu correo. Intenta de nuevo."
-    : "Couldn't save your email. Try again.";
+  const fallbackError =
+    isV3 && !isEn
+      ? "No pudimos guardar tu correo. Intenta de nuevo."
+      : "Couldn't save your email. Try again.";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +49,9 @@ export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3"
     if (isV3) {
       return (
         <p className="v3-wl-done">
-          Ya estás en la lista. Te avisamos cuando abra Galene.
+          {isEn
+            ? "You are on the list. We will email you when the app opens."
+            : "Ya estás en la lista. Te avisamos cuando abra Galene."}
         </p>
       );
     }
@@ -51,14 +62,14 @@ export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3"
     return (
       <form onSubmit={submit} className="v3-wl-form">
         <label htmlFor="v3wl" className="sr-only">
-          Correo
+          {isEn ? "Email" : "Correo"}
         </label>
         <input
           id="v3wl"
           type="email"
           required
           autoComplete="email"
-          placeholder="tu@correo.com"
+          placeholder={isEn ? "you@email.com" : "tu@correo.com"}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="v3-wl-input"
@@ -68,7 +79,13 @@ export function WaitlistForm({ variant = "legacy" }: { variant?: "legacy" | "v3"
           disabled={state === "loading"}
           className="btn-night v3-wl-btn"
         >
-          {state === "loading" ? "Guardando…" : "Avisarme"}
+          {state === "loading"
+            ? isEn
+              ? "Saving…"
+              : "Guardando…"
+            : isEn
+              ? "Notify me"
+              : "Avisarme"}
         </button>
         {state === "error" && <p className="v3-wl-error">{message}</p>}
       </form>

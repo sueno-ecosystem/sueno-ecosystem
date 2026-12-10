@@ -23,7 +23,7 @@ interface LegalSection {
   body: string;
 }
 
-const FALLBACK_SECTIONS: LegalSection[] = [
+const FALLBACK_SECTIONS_ES: LegalSection[] = [
   {
     title: "Qué es Galene",
     body: "Galene ofrece acompañamiento educativo, comunidad y productos físicos pensados para la noche. No reemplaza atención médica ni ofrece diagnósticos o planes de suspensión de medicamentos.",
@@ -42,8 +42,27 @@ const FALLBACK_SECTIONS: LegalSection[] = [
   },
 ];
 
-function extractSections(raw: unknown): LegalSection[] {
-  if (!Array.isArray(raw)) return FALLBACK_SECTIONS;
+const FALLBACK_SECTIONS_EN: LegalSection[] = [
+  {
+    title: "What Galene is",
+    body: "Galene offers educational companionship, community, and physical objects designed for the night. It does not replace medical care and never provides diagnoses or medication taper schedules.",
+  },
+  {
+    title: "Orders and payments",
+    body: "Store payments are processed securely through Stripe. You can check your order status and manage your account details anytime in My account.",
+  },
+  {
+    title: "Shipping and returns",
+    body: "Each physical product lists its shipping timeline and return terms on its store page. If you ever need help with an order, write to us and we will resolve it with you.",
+  },
+  {
+    title: "Community and care",
+    body: "Our community is a respectful space. We may hide or remove comments that break our guidelines or offer personalized medical advice.",
+  },
+];
+
+function extractSections(raw: unknown, fallback: LegalSection[]): LegalSection[] {
+  if (!Array.isArray(raw)) return fallback;
   const parsed = raw
     .filter(
       (item): item is Record<string, unknown> =>
@@ -54,7 +73,7 @@ function extractSections(raw: unknown): LegalSection[] {
       body: typeof item.body === "string" ? item.body.trim() : "",
     }))
     .filter((item) => item.title.length > 0 && item.body.length > 0);
-  return parsed.length > 0 ? parsed : FALLBACK_SECTIONS;
+  return parsed.length > 0 ? parsed : fallback;
 }
 
 export default async function TerminosPage({
@@ -74,6 +93,7 @@ export default async function TerminosPage({
     query.preview === "1"
   );
   const isSignedIn = Boolean(member.userId);
+  const isEn = locale === "en";
 
   const doc = map["legal.terminos"];
   const company = map["legal.company"];
@@ -81,12 +101,17 @@ export default async function TerminosPage({
   const intro =
     typeof doc?.intro === "string" && doc.intro.trim()
       ? doc.intro.trim()
-      : "Condiciones claras sobre el uso de Galene, tu cuenta y tus compras en la tienda.";
+      : isEn
+        ? "Clear terms on how Galene works, your account, and your purchases in the store."
+        : "Condiciones claras sobre el uso de Galene, tu cuenta y tus compras en la tienda.";
   const llcName =
     typeof company?.llc_name === "string" && company.llc_name.trim()
       ? company.llc_name.trim()
       : null;
-  const sections = extractSections(doc?.sections);
+  const sections = extractSections(
+    doc?.sections,
+    isEn ? FALLBACK_SECTIONS_EN : FALLBACK_SECTIONS_ES
+  );
 
   return (
     <div className="pg">
@@ -106,22 +131,31 @@ export default async function TerminosPage({
         {(!isPublished || isPreview) && (
           <p className="pg-chip pg-terminos-chip">
             {isPreview
-              ? "Vista previa de borrador (solo admin)"
-              : "Borrador · pendiente de revisión legal"}
+              ? isEn
+                ? "Draft preview (admin only)"
+                : "Vista previa de borrador (solo admin)"
+              : isEn
+                ? "Draft · pending legal review"
+                : "Borrador · pendiente de revisión legal"}
           </p>
         )}
 
-        <h1 className="pg-serif pg-privacy-h1">Términos y condiciones</h1>
+        <h1 className="pg-serif pg-privacy-h1">
+          {isEn ? "Terms & conditions" : "Términos y condiciones"}
+        </h1>
         <p className="pg-terminos-lead">{intro}</p>
 
         <div className="pg-privacy-split">
-          <nav className="pg-hide-sm pg-privacy-toc" aria-label="Secciones">
+          <nav
+            className="pg-hide-sm pg-privacy-toc"
+            aria-label={isEn ? "Sections" : "Secciones"}
+          >
             {sections.map((s, idx) => (
               <a key={idx} href={`#t${idx}`}>
                 {s.title}
               </a>
             ))}
-            <a href="#t-contacto">Contacto</a>
+            <a href="#t-contacto">{isEn ? "Contact" : "Contacto"}</a>
           </nav>
 
           <div>
@@ -133,19 +167,32 @@ export default async function TerminosPage({
             ))}
 
             <section id="t-contacto" className="pg-privacy-sec">
-              <h2 className="pg-serif">Contacto</h2>
+              <h2 className="pg-serif">{isEn ? "Contact" : "Contacto"}</h2>
               <p>
-                <a href="mailto:support@galenerituals.com">support@galenerituals.com</a>{" "}
+                <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>{" "}
                 ·{" "}
                 {llcName ? (
                   <span>{llcName}</span>
                 ) : (
-                  <span className="pg-ph">[razón social de la LLC y dirección]</span>
+                  <span className="pg-ph">
+                    {isEn
+                      ? "[LLC legal name and address]"
+                      : "[razón social de la LLC y dirección]"}
+                  </span>
                 )}
               </p>
               <p style={{ marginTop: "12px" }}>
-                Consulta también nuestra{" "}
-                <Link href="/privacy">política de privacidad</Link>.
+                {isEn ? (
+                  <>
+                    You can also read our{" "}
+                    <Link href="/en/privacy">privacy policy</Link>.
+                  </>
+                ) : (
+                  <>
+                    Consulta también nuestra{" "}
+                    <Link href="/privacy">política de privacidad</Link>.
+                  </>
+                )}
               </p>
             </section>
           </div>

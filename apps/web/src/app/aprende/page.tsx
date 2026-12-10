@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
 import { AprendeClient } from "@/components/member/AprendeClient";
@@ -16,13 +18,14 @@ export const metadata: Metadata = {
 
 export default async function AprendePage() {
   await connection();
-  const [member, supabase] = await Promise.all([
+  const [member, supabase, locale] = await Promise.all([
     getMemberContext(),
     createWebServerSupabase(),
+    getRequestLocale(),
   ]);
 
   if (!member.userId) {
-    redirect("/join?next=/aprende");
+    redirect(localizePath("/join?next=/aprende", locale));
   }
 
   const [{ data: videos }, { data: pillars }, { data: series }, { data: seriesItems }] =
@@ -74,6 +77,7 @@ export default async function AprendePage() {
           isMember={member.membershipEnabled ? member.isMember : true}
           membershipEnabled={member.membershipEnabled}
           mediaBaseUrl={mediaBaseUrl}
+          locale={locale}
         />
       </main>
     </MemberShell>

@@ -53,7 +53,7 @@ export function FooterV3({
                   : "Te avisamos cuando abra la app. Un correo, sin ruido."}
               </p>
               <div className="v3-footer-wl">
-                <WaitlistForm variant="v3" />
+                <WaitlistForm variant="v3" locale={locale} />
               </div>
             </div>
           </div>

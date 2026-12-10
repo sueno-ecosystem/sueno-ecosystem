@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ClaimClient, type ClaimMode } from "@/components/v3/ClaimClient";
 import { MemberShell } from "@/components/member/MemberShell";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
 import { isStoreEnabled } from "@/lib/store";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
@@ -93,7 +94,10 @@ export default async function ClaimPage() {
     initialMode = "none";
   }
 
-  const member = await getMemberContext();
+  const [member, locale] = await Promise.all([
+    getMemberContext(),
+    getRequestLocale(),
+  ]);
 
   return (
     <MemberShell
@@ -111,6 +115,7 @@ export default async function ClaimPage() {
         paidAtLabel={paidAtLabel}
         amountLabel={amountLabel}
         accessLabel={accessLabel}
+        locale={locale}
       />
     </MemberShell>
   );

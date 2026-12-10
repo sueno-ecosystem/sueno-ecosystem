@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { FilterDropdown } from "@/components/shared/FilterDropdown";
+import type { Locale } from "@/lib/i18n";
 
 export interface VideoItem {
   id: string;
@@ -60,6 +61,7 @@ export function AprendeClient({
   isMember,
   membershipEnabled = false,
   mediaBaseUrl,
+  locale = "es",
 }: {
   videos: VideoItem[];
   pillars: PillarItem[];
@@ -68,7 +70,9 @@ export function AprendeClient({
   isMember: boolean;
   membershipEnabled?: boolean;
   mediaBaseUrl: string;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const [pillarFilter, setPillarFilter] = useState<string>("all");
   const [accessFilter, setAccessFilter] = useState<"all" | "free" | "members">("all");
   const [sortBy, setSortBy] = useState<"topic" | "shortest" | "longest">("topic");
@@ -90,8 +94,14 @@ export function AprendeClient({
   }, [videos]);
 
   const pillarMap = useMemo(
-    () => new Map(pillars.map((p) => [p.slug, p.title_es || p.title])),
-    [pillars]
+    () =>
+      new Map(
+        pillars.map((p) => [
+          p.slug,
+          isEn ? p.title || p.title_es || p.title : p.title_es || p.title,
+        ])
+      ),
+    [pillars, isEn]
   );
 
   const mediaUrl = (key: string | null) =>
@@ -116,13 +126,15 @@ export function AprendeClient({
     for (const [sid, list] of grouped.entries()) {
       const sorted = [...list].sort((a, b) => a.position - b.position);
       const s = seriesById.get(sid)!;
-      const seriesTitle = s.title_es || s.title;
+      const seriesTitle = isEn
+        ? s.title || s.title_es || s.title
+        : s.title_es || s.title;
       sorted.forEach((it, idx) => {
         map.set(it.video_id, { index: idx + 1, total: sorted.length, seriesTitle });
       });
     }
     return map;
-  }, [videos, series, seriesItems]);
+  }, [videos, series, seriesItems, isEn]);
 
   const featuredLessonMeta = useMemo(() => {
     if (!featured) return null;
@@ -185,17 +197,24 @@ export function AprendeClient({
 
   return (
     <div>
-      <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">Aprende</h1>
+      <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">
+        {isEn ? "Learn" : "Aprende"}
+      </h1>
       <p className="mt-3 max-w-[600px] text-[#5A6B7E]">
-        La biblioteca. Lecciones cortas, ordenadas por tema, para entender tu noche paso a paso.
-        Algunas son gratis; el resto es para miembros.
+        {isEn
+          ? "The library. Short lessons, organized by topic, to understand your nights step by step."
+          : "La biblioteca. Lecciones cortas, ordenadas por tema, para entender tu noche paso a paso."}
       </p>
 
       {featured ? (
         <div className="mt-8 grid items-center gap-7 lg:grid-cols-[1.6fr_1fr]">
           <VideoPlayer
             videoId={featured.id}
-            title={featured.title_es || featured.title}
+            title={
+              isEn
+                ? featured.title || featured.title_es || featured.title
+                : featured.title_es || featured.title
+            }
             posterUrl={mediaUrl(featured.poster_key)}
             captionsEnUrl={mediaUrl(featured.captions_key)}
             captionsEsUrl={mediaUrl(featured.captions_es_key)}
@@ -204,83 +223,101 @@ export function AprendeClient({
             <div className="flex flex-wrap items-center gap-2">
               {featuredLessonMeta && (
                 <span className="ma-badge ma-b-sel">
-                  {featuredLessonMeta.pillarLabel} · lección {featuredLessonMeta.index} de{" "}
-                  {featuredLessonMeta.total}
+                  {featuredLessonMeta.pillarLabel} ·{" "}
+                  {isEn
+                    ? `lesson ${featuredLessonMeta.index} of ${featuredLessonMeta.total}`
+                    : `lección ${featuredLessonMeta.index} de ${featuredLessonMeta.total}`}
                 </span>
               )}
               {membershipEnabled && featured.access === "members" && (
-                <span className="ma-badge ma-b-mem">Solo miembros</span>
+                <span className="ma-badge ma-b-mem">
+                  {isEn ? "Members only" : "Solo miembros"}
+                </span>
               )}
             </div>
             <h2 className="ma-serif mt-3 text-[34px] leading-[1.12]">
-              {featured.title_es || featured.title}
+              {isEn
+                ? featured.title || featured.title_es
+                : featured.title_es || featured.title}
             </h2>
             {(featured.summary_es || featured.summary) && (
               <p className="mt-2.5 text-[15px] text-[#5A6B7E]">
-                {featured.summary_es || featured.summary}
+                {isEn
+                  ? featured.summary || featured.summary_es
+                  : featured.summary_es || featured.summary}
               </p>
             )}
             <p className="ma-meta mt-4">
-              {resumedFromStorage ? "Continuar viendo · " : ""}
+              {resumedFromStorage
+                ? isEn
+                  ? "Continue watching · "
+                  : "Continuar viendo · "
+                : ""}
               {formatDuration(featured.duration_seconds)}
               {featured.captions_es_key || featured.captions_key
-                ? " · Subtítulos ES · EN"
+                ? isEn
+                  ? " · Subtitles ES · EN"
+                  : " · Subtítulos ES · EN"
                 : ""}
             </p>
           </div>
         </div>
       ) : (
         <div className="ma-card mt-8 text-center text-sm text-[#5A6B7E]">
-          Aún no hay videos publicados. Vuelve pronto.
+          {isEn
+            ? "No published videos yet. Check back soon."
+            : "Aún no hay videos publicados. Vuelve pronto."}
         </div>
       )}
 
       {/* FilterDropdown row */}
       <div className="dd-row mt-14">
         <FilterDropdown
-          title="Tema"
+          title={isEn ? "Topic" : "Tema"}
           value={pillarFilter}
           defaultValue="all"
           onChange={setPillarFilter}
           options={[
-            { value: "all", label: "Todos los temas" },
+            { value: "all", label: isEn ? "All topics" : "Todos los temas" },
             ...pillars.map((pl) => ({
               value: pl.slug,
-              label: pl.title_es || pl.title,
+              label: isEn ? pl.title || pl.title_es || pl.title : pl.title_es || pl.title,
             })),
           ]}
         />
         {membershipEnabled && (
           <FilterDropdown
-            title="Acceso"
+            title={isEn ? "Access" : "Acceso"}
             value={accessFilter}
             defaultValue="all"
             onChange={(v) => setAccessFilter(v as "all" | "free" | "members")}
             options={[
-              { value: "all", label: "Todo" },
-              { value: "free", label: "Gratis" },
-              { value: "members", label: "Solo miembros" },
+              { value: "all", label: isEn ? "All" : "Todo" },
+              { value: "free", label: isEn ? "Free" : "Gratis" },
+              { value: "members", label: isEn ? "Members only" : "Solo miembros" },
             ]}
           />
         )}
         <span className="dd-desktop-only flex-1" />
         <FilterDropdown
-          title="Ordenar"
+          title={isEn ? "Sort" : "Ordenar"}
           value={sortBy}
           defaultValue="topic"
           align="right"
           onChange={(v) => setSortBy(v as "topic" | "shortest" | "longest")}
           options={[
-            { value: "topic", label: "Por tema" },
-            { value: "shortest", label: "Más cortos" },
-            { value: "longest", label: "Más largos" },
+            { value: "topic", label: isEn ? "By topic" : "Por tema" },
+            { value: "shortest", label: isEn ? "Shortest" : "Más cortos" },
+            { value: "longest", label: isEn ? "Longest" : "Más largos" },
           ]}
         />
       </div>
 
       {grouped.length === 0 ? (
         <div className="ma-card mt-8 text-center text-sm text-[#5A6B7E]">
-          No hay videos que coincidan con los filtros.
+          {isEn
+            ? "No videos match these filters."
+            : "No hay videos que coincidan con los filtros."}
         </div>
       ) : (
         grouped.map(([pillarSlug, list]) => (
@@ -288,14 +325,21 @@ export function AprendeClient({
             <h2 className="ma-serif m-0 text-[30px]">
               {pillarMap.get(pillarSlug) ?? pillarSlug}{" "}
               <span className="ma-meta font-sans text-sm font-normal">
-                · {list.length} {list.length === 1 ? "lección" : "lecciones"}
+                · {list.length}{" "}
+                {isEn
+                  ? list.length === 1
+                    ? "lesson"
+                    : "lessons"
+                  : list.length === 1
+                    ? "lección"
+                    : "lecciones"}
               </span>
             </h2>
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {list.map((v, idx) => {
                 const locked = v.access === "members" && !isMember;
                 const poster = mediaUrl(v.poster_key);
-                const title = v.title_es || v.title;
+                const title = isEn ? v.title || v.title_es || v.title : v.title_es || v.title;
                 const isSelected = featured?.id === v.id;
 
                 return (
@@ -324,7 +368,7 @@ export function AprendeClient({
                       )}
                       {locked ? (
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161A31]/60 text-xs text-[#F6F1E9] backdrop-blur-sm">
-                          <span>Solo miembros</span>
+                          <span>{isEn ? "Members only" : "Solo miembros"}</span>
                         </div>
                       ) : (
                         <span
@@ -344,8 +388,17 @@ export function AprendeClient({
                     </div>
                     <p className="mt-2.5 text-[15px] font-medium text-[#1F2340]">{title}</p>
                     <p className="ma-meta mt-0.5">
-                      Lección {idx + 1} de {list.length} ·{" "}
-                      {v.access === "free" ? "Gratis" : "Miembros"}
+                      {isEn
+                        ? `Lesson ${idx + 1} of ${list.length}`
+                        : `Lección ${idx + 1} de ${list.length}`}{" "}
+                      ·{" "}
+                      {v.access === "free"
+                        ? isEn
+                          ? "Free"
+                          : "Gratis"
+                        : isEn
+                          ? "Members"
+                          : "Miembros"}
                     </p>
                   </button>
                 );

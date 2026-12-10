@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export type ClaimMode = "found" | "done" | "none";
 
@@ -13,6 +14,7 @@ export function ClaimClient({
   paidAtLabel,
   amountLabel,
   accessLabel,
+  locale = "es",
 }: {
   email: string;
   isAppleRelay: boolean;
@@ -21,7 +23,9 @@ export function ClaimClient({
   paidAtLabel: string;
   amountLabel: string;
   accessLabel: string;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const [mode, setMode] = useState<ClaimMode>(initialMode);
   const [nextPath, setNextPath] = useState<string>("/inicio");
   const [loading, setLoading] = useState(false);
@@ -54,31 +58,39 @@ export function ClaimClient({
       <main className="pg-claim-main">
         {mode === "found" && (
           <>
-            <p className="pg-cap pg-cap-muted-day">Tu compra</p>
-            <h1 className="pg-serif pg-claim-h1">Te estaba esperando.</h1>
+            <p className="pg-cap pg-cap-muted-day">
+              {isEn ? "Your purchase" : "Tu compra"}
+            </p>
+            <h1 className="pg-serif pg-claim-h1">
+              {isEn ? "It was waiting for you." : "Te estaba esperando."}
+            </h1>
             <p className="pg-claim-lead">
-              Encontramos una compra pagada con{" "}
+              {isEn ? "We found a paid order for " : "Encontramos una compra pagada con "}
               <strong style={{ color: "#1F2340", fontWeight: 500 }}>
                 <span className="pg-ph">{email}</span>
               </strong>
-              , el mismo correo con el que entraste.
+              {isEn
+                ? ", the same email you signed in with."
+                : ", el mismo correo con el que entraste."}
             </p>
 
             <div className="pg-card pg-claim-card">
               <div className="pg-claim-card-head">
                 <h2 className="pg-serif">{itemTitle}</h2>
-                <span className="pg-chip pg-claim-chip">Sin reclamar</span>
+                <span className="pg-chip pg-claim-chip">
+                  {isEn ? "Unclaimed" : "Sin reclamar"}
+                </span>
               </div>
               <dl className="pg-claim-dl">
-                <dt>Pagada</dt>
+                <dt>{isEn ? "Paid" : "Pagada"}</dt>
                 <dd>
                   <span className="pg-ph">{paidAtLabel}</span>
                 </dd>
-                <dt>Monto</dt>
+                <dt>{isEn ? "Amount" : "Monto"}</dt>
                 <dd>
                   <span className="pg-ph">{amountLabel}</span>
                 </dd>
-                <dt>Acceso</dt>
+                <dt>{isEn ? "Status" : "Acceso"}</dt>
                 <dd>{accessLabel}</dd>
               </dl>
 
@@ -90,13 +102,19 @@ export function ClaimClient({
                 onClick={handleClaim}
                 className="btn-day pg-claim-btn"
               >
-                {loading ? "Uniendo…" : "Unir a mi cuenta"}
+                {loading
+                  ? isEn
+                    ? "Linking…"
+                    : "Uniendo…"
+                  : isEn
+                    ? "Link to my account"
+                    : "Unir a mi cuenta"}
               </button>
             </div>
 
             <p className="pg-fine pg-claim-foot">
-              ¿No es tu compra? Escríbenos a{" "}
-              <a href="mailto:support@galenerituals.com">support@galenerituals.com</a>
+              {isEn ? "Not your purchase? Write to us at " : "¿No es tu compra? Escríbenos a "}
+              <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>
             </p>
           </>
         )}
@@ -104,18 +122,24 @@ export function ClaimClient({
         {mode === "done" && (
           <>
             <p className="pg-cap" style={{ margin: 0, color: "#8A6528" }}>
-              Listo
+              {isEn ? "Done" : "Listo"}
             </p>
-            <h1 className="pg-serif pg-claim-h1">Tu compra está unida a tu cuenta.</h1>
+            <h1 className="pg-serif pg-claim-h1">
+              {isEn
+                ? "Your purchase is linked to your account."
+                : "Tu compra está unida a tu cuenta."}
+            </h1>
             <p className="pg-claim-lead">
-              Ya puedes continuar con tu acceso en Galene.
+              {isEn
+                ? "You can now continue in Galene."
+                : "Ya puedes continuar con tu acceso en Galene."}
             </p>
             <div className="pg-claim-actions">
-              <Link className="btn-day" href={nextPath}>
-                Continuar
+              <Link className="btn-day" href={localizePath(nextPath, locale)}>
+                {isEn ? "Continue" : "Continuar"}
               </Link>
-              <Link className="pg-link" href="/account">
-                Ir a mi cuenta
+              <Link className="pg-link" href={localizePath("/account", locale)}>
+                {isEn ? "Go to my account" : "Ir a mi cuenta"}
               </Link>
             </div>
           </>
@@ -124,11 +148,14 @@ export function ClaimClient({
         {mode === "none" && (
           <>
             <h1 className="pg-serif pg-claim-h1">
-              No encontramos una compra con este correo.
+              {isEn
+                ? "We didn't find a purchase for this email."
+                : "No encontramos una compra con este correo."}
             </h1>
             <p className="pg-claim-lead">
-              Puede que hayas pagado con otro. Entra con ese correo, o escríbenos con tu
-              recibo y lo resolvemos.
+              {isEn
+                ? "You may have paid with a different email. Sign in with that email, or write to us with your receipt and we will help."
+                : "Puede que hayas pagado con otro. Entra con ese correo, o escríbenos con tu recibo y lo resolvemos."}
             </p>
             <p
               className="pg-fine"
@@ -138,15 +165,16 @@ export function ClaimClient({
                 fontWeight: isAppleRelay ? 500 : undefined,
               }}
             >
-              ¿Entraste con Apple y elegiste ocultar tu correo? Para reclamar tu preventa o
-              pedido, entra con el correo con el que pagaste.
+              {isEn
+                ? "Signed in with Apple and chose Hide My Email? Sign in with the email you used at checkout."
+                : "¿Entraste con Apple y elegiste ocultar tu correo? Para reclamar tu preventa o pedido, entra con el correo con el que pagaste."}
             </p>
             <div className="pg-claim-actions">
-              <Link className="btn-day" href="/join?next=/claim">
-                Entrar con otro correo
+              <Link className="btn-day" href={localizePath("/join?next=/claim", locale)}>
+                {isEn ? "Sign in with another email" : "Entrar con otro correo"}
               </Link>
               <a
-                href="mailto:support@galenerituals.com"
+                href="mailto:soporte@galenerituals.com"
                 style={{
                   fontSize: "14px",
                   minHeight: "44px",
@@ -154,7 +182,7 @@ export function ClaimClient({
                   alignItems: "center",
                 }}
               >
-                support@galenerituals.com
+                soporte@galenerituals.com
               </a>
             </div>
           </>

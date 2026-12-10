@@ -2,25 +2,65 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 const TOPICS = [
-  { id: "routines", title: "Antes de dormir", sub: "Cómo cerrar el día con calma" },
-  { id: "hormones", title: "Hormonas y descanso", sub: "Perimenopausia, ciclos, cambios" },
-  { id: "mind", title: "Mente tranquila", sub: "Cuando la cabeza no se apaga" },
-  { id: "movement", title: "Movimiento", sub: "Respirar, estirar, soltar" },
-  { id: "nutrition", title: "Alimentación", sub: "Lo que comes y cómo duermes" },
-  { id: "podcast", title: "El podcast", sub: "Episodios nuevos primero" },
+  {
+    id: "routines",
+    titleEs: "Antes de dormir",
+    titleEn: "Before sleep",
+    subEs: "Cómo cerrar el día con calma",
+    subEn: "How to close the day in calm",
+  },
+  {
+    id: "hormones",
+    titleEs: "Hormonas y descanso",
+    titleEn: "Hormones & rest",
+    subEs: "Perimenopausia, ciclos, cambios",
+    subEn: "Perimenopause, cycles, transitions",
+  },
+  {
+    id: "mind",
+    titleEs: "Mente tranquila",
+    titleEn: "Quiet mind",
+    subEs: "Cuando la cabeza no se apaga",
+    subEn: "When thoughts won't slow down",
+  },
+  {
+    id: "movement",
+    titleEs: "Movimiento",
+    titleEn: "Movement",
+    subEs: "Respirar, estirar, soltar",
+    subEn: "Breathe, stretch, release",
+  },
+  {
+    id: "nutrition",
+    titleEs: "Alimentación",
+    titleEn: "Nutrition",
+    subEs: "Lo que comes y cómo duermes",
+    subEn: "What you eat and how you sleep",
+  },
+  {
+    id: "podcast",
+    titleEs: "El podcast",
+    titleEn: "The podcast",
+    subEs: "Episodios nuevos primero",
+    subEn: "New episodes first",
+  },
 ];
 
 export function BienvenidaClient({
   initialDisplayName = "",
   initialLocale = "es",
   initialMarketingOptIn = false,
+  locale = "es",
 }: {
   initialDisplayName?: string;
   initialLocale?: "es" | "en";
   initialMarketingOptIn?: boolean;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedTopics, setSelectedTopics] = useState<string[]>(["routines", "mind"]);
@@ -74,7 +114,7 @@ export function BienvenidaClient({
 
   async function handleFinish() {
     await saveProfile(true);
-    router.push("/inicio");
+    router.push(localizePath("/inicio", locale));
     router.refresh();
   }
 
@@ -88,13 +128,18 @@ export function BienvenidaClient({
 
       {step === 1 && (
         <div>
-          <p className="ma-cap mt-6 text-[#5A6B7E]">Paso 1 de 3</p>
+          <p className="ma-cap mt-6 text-[#5A6B7E]">
+            {isEn ? "Step 1 of 3" : "Paso 1 de 3"}
+          </p>
           <h2 className="ma-serif mt-2 text-[38px] leading-[1.1]">
-            ¿Qué te gustaría encontrar aquí?
+            {isEn
+              ? "What would you like to find here?"
+              : "¿Qué te gustaría encontrar aquí?"}
           </h2>
           <p className="mt-2.5 text-[#5A6B7E]">
-            Elige los temas que te interesan. Así ordenamos tu inicio. No es un diagnóstico y no te
-            preguntamos por tu salud.
+            {isEn
+              ? "Pick the topics that interest you. This helps us organize your home. It is not a diagnosis and we never ask about your health."
+              : "Elige los temas que te interesan. Así ordenamos tu inicio. No es un diagnóstico y no te preguntamos por tu salud."}
           </p>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-2">
@@ -113,9 +158,11 @@ export function BienvenidaClient({
                     }`}
                   />
                   <span>
-                    <strong className="font-medium">{t.title}</strong>
+                    <strong className="font-medium">
+                      {isEn ? t.titleEn : t.titleEs}
+                    </strong>
                     <br />
-                    <span className="ma-meta">{t.sub}</span>
+                    <span className="ma-meta">{isEn ? t.subEn : t.subEs}</span>
                   </span>
                 </button>
               );
@@ -129,7 +176,7 @@ export function BienvenidaClient({
               onClick={() => void handleFinish()}
               className="text-sm text-[#5A6B7E] underline underline-offset-4"
             >
-              Saltar por ahora
+              {isEn ? "Skip for now" : "Saltar por ahora"}
             </button>
             <button
               type="button"
@@ -139,7 +186,7 @@ export function BienvenidaClient({
               }}
               className="ma-btn-day"
             >
-              Continuar
+              {isEn ? "Continue" : "Continuar"}
             </button>
           </div>
         </div>
@@ -147,12 +194,18 @@ export function BienvenidaClient({
 
       {step === 2 && (
         <div>
-          <p className="ma-cap mt-6 text-[#5A6B7E]">Paso 2 de 3</p>
+          <p className="ma-cap mt-6 text-[#5A6B7E]">
+            {isEn ? "Step 2 of 3" : "Paso 2 de 3"}
+          </p>
           <h2 className="ma-serif mt-2 text-[38px] leading-[1.1]">
-            Tu nombre, correo semanal e idioma
+            {isEn
+              ? "Your name, weekly email, and language"
+              : "Tu nombre, correo semanal e idioma"}
           </h2>
           <p className="mt-2.5 text-[#5A6B7E]">
-            Todo es opcional y puedes cambiarlo después en Mi cuenta.
+            {isEn
+              ? "Everything is optional and you can change it later in My account."
+              : "Todo es opcional y puedes cambiarlo después en Mi cuenta."}
           </p>
 
           <div className="mt-7 space-y-4">
@@ -161,17 +214,19 @@ export function BienvenidaClient({
                 htmlFor="bienvenida-name"
                 className="block font-medium text-[#1F2340]"
               >
-                ¿Cómo te llamamos?
+                {isEn ? "What should we call you?" : "¿Cómo te llamamos?"}
               </label>
               <p className="ma-meta mt-1">
-                Opcional. Si comentas en la comunidad, solo mostramos tu primer nombre.
+                {isEn
+                  ? "Optional. If you comment in the community, we only show your first name."
+                  : "Opcional. Si comentas en la comunidad, solo mostramos tu primer nombre."}
               </p>
               <input
                 id="bienvenida-name"
                 type="text"
                 maxLength={40}
                 autoComplete="given-name"
-                placeholder="Tu nombre"
+                placeholder={isEn ? "Your name" : "Tu nombre"}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 className="mt-3 w-full max-w-sm rounded-xl border border-[#D9D2C5] bg-white px-3.5 py-2.5 text-sm text-[#1F2340] outline-none focus:border-[#B8893E]"
@@ -189,18 +244,28 @@ export function BienvenidaClient({
                 }`}
               />
               <span>
-                <strong className="font-medium">Recibir el resumen semanal</strong>
+                <strong className="font-medium">
+                  {isEn ? "Receive the weekly digest" : "Recibir el resumen semanal"}
+                </strong>
                 <br />
                 <span className="ma-meta">
-                  Un solo correo a la semana cuando salga algo nuevo.
+                  {isEn
+                    ? "One email a week when something new comes out."
+                    : "Un solo correo a la semana cuando salga algo nuevo."}
                 </span>
               </span>
             </button>
 
             <div className="ma-card flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="m-0 font-medium text-[#1F2340]">Idioma preferido</p>
-                <p className="ma-meta m-0">Para títulos y subtítulos cuando estén disponibles.</p>
+                <p className="m-0 font-medium text-[#1F2340]">
+                  {isEn ? "Preferred language" : "Idioma preferido"}
+                </p>
+                <p className="ma-meta m-0">
+                  {isEn
+                    ? "For titles and subtitles whenever available."
+                    : "Para títulos y subtítulos cuando estén disponibles."}
+                </p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -227,7 +292,7 @@ export function BienvenidaClient({
               onClick={() => setStep(1)}
               className="text-sm text-[#5A6B7E] underline underline-offset-4"
             >
-              Atrás
+              {isEn ? "Back" : "Atrás"}
             </button>
             <button
               type="button"
@@ -235,7 +300,13 @@ export function BienvenidaClient({
               onClick={() => void handleStep2Continue()}
               className="ma-btn-day"
             >
-              {saving ? "Guardando…" : "Continuar"}
+              {saving
+                ? isEn
+                  ? "Saving…"
+                  : "Guardando…"
+                : isEn
+                  ? "Continue"
+                  : "Continuar"}
             </button>
           </div>
         </div>
@@ -243,19 +314,28 @@ export function BienvenidaClient({
 
       {step === 3 && (
         <div>
-          <p className="ma-cap mt-6 text-[#5A6B7E]">Paso 3 de 3</p>
+          <p className="ma-cap mt-6 text-[#5A6B7E]">
+            {isEn ? "Step 3 of 3" : "Paso 3 de 3"}
+          </p>
           <h2 className="ma-serif mt-2 text-[38px] leading-[1.1]">
-            El Diario de las 4am vive en la app
+            {isEn
+              ? "The 4am Journal lives in the app"
+              : "El Diario de las 4am vive en la app"}
           </h2>
           <p className="mt-2.5 text-[#5A6B7E]">
-            Tus notas privadas de madrugada se guardan solo en tu teléfono y nunca salen de allí.
+            {isEn
+              ? "Your private late-night notes stay encrypted on your phone and never leave your device."
+              : "Tus notas privadas de madrugada se guardan solo en tu teléfono y nunca salen de allí."}
           </p>
 
           <div className="ma-card-night mt-7 space-y-4">
-            <p className="ma-cap m-0 text-[#C9CFD6]">App móvil · Próximamente</p>
+            <p className="ma-cap m-0 text-[#C9CFD6]">
+              {isEn ? "Mobile app · Coming soon" : "App móvil · Próximamente"}
+            </p>
             <p className="text-sm text-[#C9CFD6]">
-              Cuando la app esté disponible en iOS y Android, iniciarás sesión con el mismo correo
-              de tu cuenta gratuita.
+              {isEn
+                ? "When the app launches on iOS and Android, sign in with the same email as your free account."
+                : "Cuando la app esté disponible en iOS y Android, iniciarás sesión con el mismo correo de tu cuenta gratuita."}
             </p>
           </div>
 
@@ -265,7 +345,7 @@ export function BienvenidaClient({
               onClick={() => setStep(2)}
               className="text-sm text-[#5A6B7E] underline underline-offset-4"
             >
-              Atrás
+              {isEn ? "Back" : "Atrás"}
             </button>
             <button
               type="button"
@@ -273,7 +353,13 @@ export function BienvenidaClient({
               onClick={() => void handleFinish()}
               className="ma-btn-day"
             >
-              {saving ? "Entrando…" : "Entrar a mi inicio"}
+              {saving
+                ? isEn
+                  ? "Entering…"
+                  : "Entrando…"
+                : isEn
+                  ? "Go to my home"
+                  : "Entrar a mi inicio"}
             </button>
           </div>
         </div>

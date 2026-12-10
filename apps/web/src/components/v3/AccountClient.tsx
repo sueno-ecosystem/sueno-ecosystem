@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export function AccountClient({
   initialDisplayName,
@@ -13,6 +14,7 @@ export function AccountClient({
   lastSignInAt = null,
   isFounder,
   membershipEnabled = false,
+  locale = "es",
 }: {
   initialDisplayName: string;
   initialLocale: "es" | "en";
@@ -21,7 +23,9 @@ export function AccountClient({
   lastSignInAt?: string | null;
   isFounder: boolean;
   membershipEnabled?: boolean;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const router = useRouter();
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [savedName, setSavedName] = useState(initialDisplayName);
@@ -80,7 +84,7 @@ export function AccountClient({
     try {
       await fetch("/api/auth/signout", { method: "POST" });
     } finally {
-      router.push("/join");
+      router.push(localizePath("/join", locale));
       router.refresh();
     }
   }
@@ -88,24 +92,41 @@ export function AccountClient({
   return (
     <div className="pg">
       <div className="pg-account-grid">
-        <nav className="pg-hide-sm pg-account-nav" aria-label="Mi cuenta">
-          <a href="#m">Membresía</a>
-          <Link href="/account/pedidos">Pedidos</Link>
-          <a href="#d">Mis datos</a>
-          <a href="#p">Privacidad</a>
+        <nav
+          className="pg-hide-sm pg-account-nav"
+          aria-label={isEn ? "My account" : "Mi cuenta"}
+        >
+          <a href="#m">{isEn ? "Account" : "Cuenta"}</a>
+          <Link href={localizePath("/account/pedidos", locale)}>
+            {isEn ? "Orders" : "Pedidos"}
+          </Link>
+          <a href="#d">{isEn ? "My details" : "Mis datos"}</a>
+          <a href="#p">{isEn ? "Privacy" : "Privacidad"}</a>
           <button
             type="button"
             disabled={signingOut}
             onClick={handleSignOut}
             className="pg-account-signout"
           >
-            {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+            {signingOut
+              ? isEn
+                ? "Signing out…"
+                : "Cerrando sesión…"
+              : isEn
+                ? "Sign out"
+                : "Cerrar sesión"}
           </button>
         </nav>
 
         <main>
           <h1 className="pg-serif pg-account-h1">
-            {savedName ? `Hola, ${savedName}.` : "Tu cuenta."}
+            {savedName
+              ? isEn
+                ? `Hello, ${savedName}.`
+                : `Hola, ${savedName}.`
+              : isEn
+                ? "Your account."
+                : "Tu cuenta."}
           </h1>
 
           <section id="m" className="pg-night pg-account-hero">
@@ -113,27 +134,39 @@ export function AccountClient({
               <div>
                 {membershipEnabled ? (
                   <>
-                    <p className="pg-cap pg-cap-muted-night">Tu membresía</p>
+                    <p className="pg-cap pg-cap-muted-night">
+                      {isEn ? "Your membership" : "Tu membresía"}
+                    </p>
                     <h2 className="pg-serif pg-account-h2-hero">
-                      {isFounder ? "Activa" : "Sin membresía activa"}
+                      {isFounder
+                        ? isEn
+                          ? "Active"
+                          : "Activa"
+                        : isEn
+                          ? "No active membership"
+                          : "Sin membresía activa"}
                     </h2>
                     <p className="pg-account-hero-lead">
                       {isFounder
-                        ? "Tienes acceso a los videos, comunidad y episodios exclusivos de Galene."
-                        : "Si pagaste la preventa o un pedido, puedes unirlo a tu cuenta con el mismo correo."}
+                        ? isEn
+                          ? "You have access to Galene videos, community, and exclusive episodes."
+                          : "Tienes acceso a los videos, comunidad y episodios exclusivos de Galene."
+                        : isEn
+                          ? "If you placed an order with this email, you can link it to your account."
+                          : "Si pagaste la preventa o un pedido, puedes unirlo a tu cuenta con el mismo correo."}
                     </p>
                     <div className="pg-account-store-btns">
                       {isFounder ? (
-                        <Link className="btn-night" href="/inicio">
-                          Ir a mi inicio
+                        <Link className="btn-night" href={localizePath("/inicio", locale)}>
+                          {isEn ? "Go to home" : "Ir a mi inicio"}
                         </Link>
                       ) : (
                         <>
-                          <Link className="btn-night" href="/claim">
-                            Reclamar compra
+                          <Link className="btn-night" href={localizePath("/claim", locale)}>
+                            {isEn ? "Claim purchase" : "Reclamar compra"}
                           </Link>
-                          <Link className="btn-night" href="/inicio">
-                            Explorar Galene
+                          <Link className="btn-night" href={localizePath("/inicio", locale)}>
+                            {isEn ? "Explore Galene" : "Explorar Galene"}
                           </Link>
                         </>
                       )}
@@ -141,18 +174,26 @@ export function AccountClient({
                   </>
                 ) : (
                   <>
-                    <p className="pg-cap pg-cap-muted-night">Tu cuenta</p>
-                    <h2 className="pg-serif pg-account-h2-hero">Cuenta gratuita</h2>
+                    <p className="pg-cap pg-cap-muted-night">
+                      {isEn ? "Your account" : "Tu cuenta"}
+                    </p>
+                    <h2 className="pg-serif pg-account-h2-hero">
+                      {isEn ? "Free account" : "Cuenta gratuita"}
+                    </h2>
                     <p className="pg-account-hero-lead">
-                      Tienes acceso abierto a todos los videos, escritos, episodios y comentarios de
-                      Galene.
+                      {isEn
+                        ? "You have open access to all Galene videos, essays, episodes, and community discussions."
+                        : "Tienes acceso abierto a todos los videos, escritos, episodios y comentarios de Galene."}
                     </p>
                     <div className="pg-account-store-btns">
-                      <Link className="btn-night" href="/inicio">
-                        Ir a mi inicio
+                      <Link className="btn-night" href={localizePath("/inicio", locale)}>
+                        {isEn ? "Go to home" : "Ir a mi inicio"}
                       </Link>
-                      <Link className="btn-night" href="/account/pedidos">
-                        Ver mis pedidos
+                      <Link
+                        className="btn-night"
+                        href={localizePath("/account/pedidos", locale)}
+                      >
+                        {isEn ? "View my orders" : "Ver mis pedidos"}
                       </Link>
                     </div>
                   </>
@@ -162,7 +203,7 @@ export function AccountClient({
               <div className="pg-hide-sm">
                 <div aria-hidden="true" className="pg-ring-lockup pg-account-ring-box">
                   <Image
-                    src="/galene-ring.webp"
+                    src="/brand/galene-ring.webp"
                     alt=""
                     width={1670}
                     height={975}
@@ -179,10 +220,13 @@ export function AccountClient({
           <section className="pg-card pg-account-card">
             <div className="pg-account-pay-row">
               <div>
-                <h2 className="pg-serif">Pagos y recibos</h2>
+                <h2 className="pg-serif">
+                  {isEn ? "Payments and receipts" : "Pagos y recibos"}
+                </h2>
                 <p className="pg-account-pay-sub">
-                  Tus pagos los gestiona Stripe. Ahí ves recibos, cambias tu
-                  tarjeta o cancelas.
+                  {isEn
+                    ? "Your payments are processed securely by Stripe. Receipts are sent directly to your email."
+                    : "Tus pagos los gestiona Stripe. Ahí ves recibos, cambias tu tarjeta o cancelas."}
                 </p>
               </div>
               <button
@@ -190,15 +234,16 @@ export function AccountClient({
                 onClick={() => setPortalNote(true)}
                 className="btn-day"
               >
-                Gestionar pagos
+                {isEn ? "Manage payments" : "Gestionar pagos"}
               </button>
             </div>
             {portalNote && (
               <p className="pg-fine" style={{ margin: "14px 0 0" }}>
-                El portal de pagos estará disponible en cuanto se publique el
-                lanzamiento. Para cambios antes del lanzamiento escríbenos a{" "}
-                <a href="mailto:support@galenerituals.com">
-                  support@galenerituals.com
+                {isEn
+                  ? "For any billing questions or changes, write to us at "
+                  : "Para cualquier cambio o duda sobre pagos, escríbenos a "}
+                <a href="mailto:soporte@galenerituals.com">
+                  soporte@galenerituals.com
                 </a>
                 .
               </p>
@@ -206,9 +251,9 @@ export function AccountClient({
           </section>
 
           <section id="d" className="pg-card pg-account-card">
-            <h2 className="pg-serif">Mis datos</h2>
+            <h2 className="pg-serif">{isEn ? "My details" : "Mis datos"}</h2>
             <dl className="pg-account-dl">
-              <dt>Nombre</dt>
+              <dt>{isEn ? "Name" : "Nombre"}</dt>
               <dd>
                 <form
                   onSubmit={(e) => void handleSaveName(e)}
@@ -218,8 +263,8 @@ export function AccountClient({
                     type="text"
                     maxLength={40}
                     autoComplete="given-name"
-                    placeholder="Opcional"
-                    aria-label="Tu nombre"
+                    placeholder={isEn ? "Optional" : "Opcional"}
+                    aria-label={isEn ? "Your name" : "Tu nombre"}
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     className="rounded-lg border border-[#D9D2C5] bg-white px-3 py-1.5 text-sm text-[#1F2340] outline-none focus:border-[#B8893E]"
@@ -229,25 +274,33 @@ export function AccountClient({
                     disabled={nameSaving}
                     className="pg-lang-btn is-active"
                   >
-                    {nameSaving ? "Guardando…" : "Guardar"}
+                    {nameSaving
+                      ? isEn
+                        ? "Saving…"
+                        : "Guardando…"
+                      : isEn
+                        ? "Save"
+                        : "Guardar"}
                   </button>
                   {nameStatus && <span className="pg-fine">{nameStatus}</span>}
                 </form>
                 <p className="pg-fine" style={{ margin: "6px 0 0" }}>
-                  Si comentas en la comunidad, solo mostramos tu primer nombre (o “Miembro” si lo dejas vacío).
+                  {isEn
+                    ? "When you comment in the community, we only show your first name (or “Member” if left blank)."
+                    : "Si comentas en la comunidad, solo mostramos tu primer nombre (o “Miembro” si lo dejas vacío)."}
                 </p>
               </dd>
 
-              <dt>Correo</dt>
+              <dt>{isEn ? "Email" : "Correo"}</dt>
               <dd>
                 <span className="pg-ph">{email}</span>
               </dd>
 
               {lastSignInAt && (
                 <>
-                  <dt>Último acceso</dt>
+                  <dt>{isEn ? "Last sign-in" : "Último acceso"}</dt>
                   <dd className="text-sm text-[#5A6B7E]">
-                    {new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-CO", {
+                    {new Intl.DateTimeFormat(isEn ? "en-US" : "es-CO", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     }).format(new Date(lastSignInAt))}
@@ -255,7 +308,7 @@ export function AccountClient({
                 </>
               )}
 
-              <dt>Idioma</dt>
+              <dt>{isEn ? "Language" : "Idioma"}</dt>
               <dd className="pg-account-lang-dd">
                 <button
                   type="button"
@@ -275,13 +328,13 @@ export function AccountClient({
                 </button>
               </dd>
 
-              <dt>Correos de Galene</dt>
+              <dt>{isEn ? "Galene emails" : "Correos de Galene"}</dt>
               <dd className="pg-account-consent-dd">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={consent}
-                  aria-label="Recibir correos de Galene"
+                  aria-label={isEn ? "Receive Galene emails" : "Recibir correos de Galene"}
                   onClick={() => void handleConsentToggle()}
                   className="pg-switch-hit"
                 >
@@ -289,16 +342,17 @@ export function AccountClient({
                     <span className="pg-switch-knob" />
                   </span>
                 </button>
-                <span>{consent ? "Sí" : "No"}</span>
+                <span>{consent ? (isEn ? "Yes" : "Sí") : "No"}</span>
               </dd>
             </dl>
           </section>
 
           <section id="p" className="pg-card pg-account-card">
-            <h2 className="pg-serif">Privacidad</h2>
+            <h2 className="pg-serif">{isEn ? "Privacy" : "Privacidad"}</h2>
             <p className="pg-account-privacy-lead">
-              Tu Diario de las 4am vive solo en tu teléfono. No lo guardamos ni
-              podemos leerlo.
+              {isEn
+                ? "Your 4am Journal lives only on your phone. We never store it and cannot read it."
+                : "Tu Diario de las 4am vive solo en tu teléfono. No lo guardamos ni podemos leerlo."}
             </p>
             <div className="pg-account-privacy-actions">
               <a
@@ -306,7 +360,7 @@ export function AccountClient({
                 download="galene-datos.json"
                 className="pg-link"
               >
-                Descargar mis datos
+                {isEn ? "Download my data" : "Descargar mis datos"}
               </a>
               {!confirmDelete && (
                 <button
@@ -314,7 +368,7 @@ export function AccountClient({
                   onClick={() => setConfirmDelete(true)}
                   className="pg-link pg-account-danger-link"
                 >
-                  Eliminar mi cuenta
+                  {isEn ? "Delete my account" : "Eliminar mi cuenta"}
                 </button>
               )}
             </div>
@@ -322,9 +376,9 @@ export function AccountClient({
             {confirmDelete && (
               <div className="pg-delete-box">
                 <p>
-                  Se borrarán tu cuenta y tus datos. Tus recibos se conservan de
-                  forma anónima por obligación contable. Esto no se puede
-                  deshacer.
+                  {isEn
+                    ? "Your account and personal data will be deleted. Receipts remain anonymized as required by accounting law. This cannot be undone."
+                    : "Se borrarán tu cuenta y tus datos. Tus recibos se conservan de forma anónima por obligación contable. Esto no se puede deshacer."}
                 </p>
                 <div className="pg-delete-actions">
                   <button
@@ -332,7 +386,7 @@ export function AccountClient({
                     onClick={() => setDeleteNote(true)}
                     className="btn-day pg-delete-confirm-btn"
                   >
-                    Eliminar definitivamente
+                    {isEn ? "Permanently delete" : "Eliminar definitivamente"}
                   </button>
                   <button
                     type="button"
@@ -342,15 +396,16 @@ export function AccountClient({
                     }}
                     className="pg-link"
                   >
-                    Cancelar
+                    {isEn ? "Cancel" : "Cancelar"}
                   </button>
                 </div>
                 {deleteNote && (
                   <p className="pg-fine" style={{ marginTop: "12px" }}>
-                    Para confirmar el borrado definitivo durante la preventa,
-                    escríbenos desde tu correo a{" "}
-                    <a href="mailto:support@galenerituals.com">
-                      support@galenerituals.com
+                    {isEn
+                      ? "To confirm permanent deletion, email us from your account address at "
+                      : "Para confirmar el borrado definitivo, escríbenos desde tu correo a "}
+                    <a href="mailto:soporte@galenerituals.com">
+                      soporte@galenerituals.com
                     </a>
                     .
                   </p>
@@ -366,7 +421,13 @@ export function AccountClient({
               onClick={handleSignOut}
               className="pg-link"
             >
-              {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+              {signingOut
+                ? isEn
+                  ? "Signing out…"
+                  : "Cerrando sesión…"
+                : isEn
+                  ? "Sign out"
+                  : "Cerrar sesión"}
             </button>
           </div>
         </main>

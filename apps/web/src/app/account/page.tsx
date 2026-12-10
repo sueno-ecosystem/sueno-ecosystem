@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AccountClient } from "@/components/v3/AccountClient";
 import { MemberShell } from "@/components/member/MemberShell";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
 import { isStoreEnabled } from "@/lib/store";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
@@ -57,7 +58,10 @@ export default async function AccountPage() {
 
   const isFounder = Boolean(isActive) || hasClaimedPresale;
 
-  const member = await getMemberContext();
+  const [member, locale] = await Promise.all([
+    getMemberContext(),
+    getRequestLocale(),
+  ]);
 
   return (
     <MemberShell
@@ -75,6 +79,7 @@ export default async function AccountPage() {
         lastSignInAt={user.last_sign_in_at ?? null}
         isFounder={isFounder}
         membershipEnabled={membershipEnabled}
+        locale={locale}
       />
     </MemberShell>
   );
