@@ -226,6 +226,7 @@
 .hb-lnL {
   left: -2.7778%;
   width: 39.5270%;
+  clip-path: inset(0 calc((1 - var(--t)) * 100%) 0 0);
   box-shadow: 0 0 12px rgba(246, 241, 233, 0.25);
 }
 
