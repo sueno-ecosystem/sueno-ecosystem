@@ -247,7 +247,7 @@ export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string 
             </span>
           </p>
           <a className="hb-cta btn-night" href="#v3offer">
-            Ser fundadora
+            Empieza gratis
           </a>
         </div>
 
