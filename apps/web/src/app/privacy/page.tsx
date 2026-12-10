@@ -1,7 +1,14 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
+import { getMemberContext } from "@/lib/member-server";
+import { isStoreEnabled } from "@/lib/store";
+import "../member-area.css";
 import "../pages.css";
+
+export const instant = false;
 
 export const metadata = {
   title: "Privacidad · Galene",
@@ -54,11 +61,24 @@ const PROVIDERS_ROWS = [
   { service: "PostHog", purpose: "Analítica anónima", where: "EE. UU." },
 ] as const;
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  await connection();
+  const member = await getMemberContext();
+  const isSignedIn = Boolean(member.userId);
+
   return (
     <div className="pg">
+      {isSignedIn && (
+        <MemberHeader
+          active="none"
+          firstName={member.firstName}
+          avatarUrl={member.avatarUrl}
+          storeEnabled={isStoreEnabled()}
+          isSignedIn
+        />
+      )}
       <div className="pg-night pg-privacy-hero">
-        <PageHeaderV3 />
+        {!isSignedIn && <PageHeaderV3 />}
 
         <div className="pg-privacy-hero-inner">
           <div className="pg-privacy-hero-grid">

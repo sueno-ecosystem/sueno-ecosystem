@@ -2,8 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getSiteContentMap } from "@/lib/site-content";
+import { getMemberContext } from "@/lib/member-server";
+import { isStoreEnabled } from "@/lib/store";
+import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
+import "../member-area.css";
 import "../pages.css";
 
 export const instant = false;
@@ -59,11 +63,15 @@ export default async function TerminosPage({
 }) {
   await connection();
   const query = await searchParams;
-  const { map, publishedKeys, isPreview } = await getSiteContentMap(
-    ["legal.terminos", "legal.company"],
-    "es",
-    query.preview === "1"
-  );
+  const [{ map, publishedKeys, isPreview }, member] = await Promise.all([
+    getSiteContentMap(
+      ["legal.terminos", "legal.company"],
+      "es",
+      query.preview === "1"
+    ),
+    getMemberContext(),
+  ]);
+  const isSignedIn = Boolean(member.userId);
 
   const doc = map["legal.terminos"];
   const company = map["legal.company"];
@@ -80,7 +88,17 @@ export default async function TerminosPage({
 
   return (
     <div className="pg">
-      <PageHeaderV3 />
+      {isSignedIn ? (
+        <MemberHeader
+          active="none"
+          firstName={member.firstName}
+          avatarUrl={member.avatarUrl}
+          storeEnabled={isStoreEnabled()}
+          isSignedIn
+        />
+      ) : (
+        <PageHeaderV3 />
+      )}
       <main className="pg-privacy-wrap">
         {(!isPublished || isPreview) && (
           <p className="pg-chip pg-terminos-chip">
