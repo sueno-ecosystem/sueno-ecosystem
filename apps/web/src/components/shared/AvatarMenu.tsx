@@ -58,7 +58,7 @@ export function AvatarMenu({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="ma-avwrap">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

@@ -95,7 +95,12 @@
   flex-shrink: 0;
 }
 
-a.ma-avlink {
+.ma-avwrap {
+  justify-self: end;
+  position: relative;
+}
+
+.ma-avlink {
   justify-self: end;
   display: block;
   border-radius: 50%;
@@ -104,9 +109,9 @@ a.ma-avlink {
   transition: box-shadow 0.5s;
 }
 
-a.ma-avlink:hover,
-a.ma-avlink:focus-visible,
-a.ma-avlink.on {
+.ma-avlink:hover,
+.ma-avlink:focus-visible,
+.ma-avlink.on {
   box-shadow: 0 0 0 2px #f6f1e9, 0 0 0 3.5px #b8893e;
   outline: none;
 }
@@ -151,7 +156,11 @@ a.ma-avlink.on {
   max-width: 1180px;
   width: 100%;
   margin: 0 auto;
-  padding: 0 max(24px, 4vw);
+  padding-inline: max(24px, 4vw);
+}
+
+main.ma-wrap {
+  padding-top: clamp(44px, 5vw, 68px);
 }
 
 .ma-card {
