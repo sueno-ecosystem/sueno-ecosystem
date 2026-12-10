@@ -1,10 +1,11 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { isStoreEnabled } from "@/lib/store";
+import { MemberShell } from "@/components/member/MemberShell";
 import { BienvenidaClient } from "@/components/member/BienvenidaClient";
 import { RingIntro } from "@/components/shared/RingIntro";
-import "@/app/member-area.css";
 
 export const instant = false;
 
@@ -17,40 +18,44 @@ export default async function BienvenidaPage() {
   await connection();
   const member = await getMemberContext();
 
+  if (!member.userId) {
+    redirect("/join?next=/bienvenida");
+  }
+
   let initialDisplayName = "";
   let initialLocale: "es" | "en" = "es";
   let initialMarketingOptIn = false;
 
-  if (member.userId) {
-    const supabase = await createWebServerSupabase();
-    if (supabase) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("display_name, locale, marketing_opt_in")
-        .eq("id", member.userId)
-        .maybeSingle();
-      if (profile) {
-        initialDisplayName = profile.display_name ?? "";
-        initialLocale = profile.locale === "en" ? "en" : "es";
-        initialMarketingOptIn = Boolean(profile.marketing_opt_in);
-      }
+  const supabase = await createWebServerSupabase();
+  if (supabase) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name, locale, marketing_opt_in")
+      .eq("id", member.userId)
+      .maybeSingle();
+    if (profile) {
+      initialDisplayName = profile.display_name ?? "";
+      initialLocale = profile.locale === "en" ? "en" : "es";
+      initialMarketingOptIn = Boolean(profile.marketing_opt_in);
     }
   }
 
   return (
-    <div className="ma-pg">
-      <div className="ma-night relative overflow-hidden pb-16">
-        <header className="flex items-center justify-between px-[max(24px,4vw)] py-6">
-          <Link href="/inicio" className="ma-mark text-[#F6F1E9]">
-            GALENE
-          </Link>
-        </header>
-
+    <MemberShell
+      active="none"
+      firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
+      storeEnabled={isStoreEnabled()}
+      isSignedIn
+    >
+      <div className="ma-night relative overflow-hidden py-14">
         <div className="ma-wrap text-center">
-          <div className="mx-auto mt-2 max-w-[300px]">
+          <div className="mx-auto max-w-[300px]">
             <RingIntro maxWidth={300} priority />
           </div>
-          <p className="ma-cap jx-quote mt-10 text-[#C9CFD6]">Tu cuenta está lista</p>
+          <p className="ma-cap jx-quote mt-10 text-[#C9CFD6]">
+            Tu cuenta está lista
+          </p>
           <h1 className="ma-serif mt-3 text-[clamp(44px,5.4vw,72px)] leading-[1.02] text-[#F6F1E9]">
             {member.firstName
               ? `Bienvenida a Galene, ${member.firstName}.`
@@ -67,6 +72,6 @@ export default async function BienvenidaPage() {
         initialLocale={initialLocale}
         initialMarketingOptIn={initialMarketingOptIn}
       />
-    </div>
+    </MemberShell>
   );
 }
