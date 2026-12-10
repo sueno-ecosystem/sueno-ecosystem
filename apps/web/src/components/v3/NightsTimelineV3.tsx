@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Locale } from "@/lib/i18n";
 
 const ARCH_PATHS = [
   { d: "M196.7 110A30 30 0 0 1 256.7 110", glowDelay: "0.90s", lineDelay: "0.00s" },
@@ -11,14 +12,15 @@ const ARCH_PATHS = [
 ] as const;
 
 const STAGES = [
-  { label: "Adolescencia", left: "18.889%", row: "top" },
-  { label: "Embarazo", left: "35.481%", row: "bottom" },
-  { label: "Perimenopausia", left: "52.074%", row: "top" },
-  { label: "Menopausia", left: "68.667%", row: "bottom" },
-  { label: "Los 80", left: "85.259%", row: "top" },
+  { labelEs: "Adolescencia", labelEn: "Teens", left: "18.889%", row: "top" },
+  { labelEs: "Embarazo", labelEn: "Pregnancy", left: "35.481%", row: "bottom" },
+  { labelEs: "Perimenopausia", labelEn: "Perimenopause", left: "52.074%", row: "top" },
+  { labelEs: "Menopausia", labelEn: "Menopause", left: "68.667%", row: "bottom" },
+  { labelEs: "Los 80", labelEn: "Your 80s", left: "85.259%", row: "top" },
 ] as const;
 
-export function NightsTimelineV3() {
+export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
+  const isEn = locale === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const touchedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,19 +92,29 @@ export function NightsTimelineV3() {
       <div className="v3-nights-inner">
         <div className="v3-nights-head">
           <div>
-            <h2 className="v3-h2 v3-nights-title">Una vida larga son unas 30.000 noches.</h2>
+            <h2 className="v3-h2 v3-nights-title">
+              {isEn
+                ? "A long life is about 30,000 nights."
+                : "Una vida larga son unas 30.000 noches."}
+            </h2>
             <p className="v3-nights-lead">
-              Algunas etapas rompen el sueño. Galene es el puente para volver a la calma, en cada una.
+              {isEn
+                ? "Some chapters break your sleep. Galene is the bridge back to calm, in every one."
+                : "Algunas etapas rompen el sueño. Galene es el puente para volver a la calma, en cada una."}
             </p>
           </div>
-          <div role="group" aria-label="Comparar" className="v3-nights-toggle">
+          <div
+            role="group"
+            aria-label={isEn ? "Compare" : "Comparar"}
+            className="v3-nights-toggle"
+          >
             <button
               type="button"
               onClick={showBefore}
               aria-pressed={!bridged}
               className={`v3-toggle-btn ${!bridged ? "is-active" : ""}`}
             >
-              Sin calma
+              {isEn ? "Without calm" : "Sin calma"}
             </button>
             <button
               type="button"
@@ -110,7 +122,7 @@ export function NightsTimelineV3() {
               aria-pressed={bridged}
               className={`v3-toggle-btn ${bridged ? "is-active" : ""}`}
             >
-              Con Galene
+              {isEn ? "With Galene" : "Con Galene"}
             </button>
           </div>
         </div>
@@ -119,8 +131,8 @@ export function NightsTimelineV3() {
           className={`v3-life ${bridged ? "bridged" : ""} ${touched ? "life-still" : ""}`}
         >
           <div className="v3-life-endpoints">
-            <span>Primera noche</span>
-            <span>Noche 30.000</span>
+            <span>{isEn ? "First night" : "Primera noche"}</span>
+            <span>{isEn ? "Night 30,000" : "Noche 30.000"}</span>
           </div>
 
           <svg viewBox="0 0 1200 170" aria-hidden="true" className="v3-life-svg">
@@ -170,18 +182,22 @@ export function NightsTimelineV3() {
           <div className="v3-life-stages">
             {STAGES.map((stage) => (
               <span
-                key={stage.label}
+                key={stage.labelEs}
                 className={`v3-stage-label v3-stage-${stage.row}`}
                 style={{ left: stage.left }}
               >
-                {stage.label}
+                {isEn ? stage.labelEn : stage.labelEs}
               </span>
             ))}
           </div>
 
           <p className="v3-life-caption">
-            <span className="lifeNo">Cada etapa deja un corte.</span>
-            <span className="lifeYes">La línea sigue. Noche a noche.</span>
+            <span className="lifeNo">
+              {isEn ? "Each chapter leaves a break." : "Cada etapa deja un corte."}
+            </span>
+            <span className="lifeYes">
+              {isEn ? "The line continues. Night by night." : "La línea sigue. Noche a noche."}
+            </span>
           </p>
         </div>
       </div>

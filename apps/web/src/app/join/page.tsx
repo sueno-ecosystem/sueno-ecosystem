@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { JoinClient } from "@/components/v3/JoinClient";
 import { FooterV3 } from "@/components/v3/FooterV3";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { localizePath } from "@/lib/i18n";
 import { safeRedirectPath } from "@/lib/redirects";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../member-area.css";
@@ -20,7 +22,10 @@ export default async function JoinPage({
   searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
 }) {
   await connection();
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([
+    searchParams,
+    getRequestLocale(),
+  ]);
   const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
   const rawError = Array.isArray(params.error) ? params.error[0] : params.error;
 
@@ -34,7 +39,7 @@ export default async function JoinPage({
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      redirect(nextPath || "/inicio");
+      redirect(nextPath || localizePath("/inicio", locale));
     }
   }
 
@@ -58,8 +63,9 @@ export default async function JoinPage({
         googleEnabled={googleEnabled}
         turnstileSiteKey={turnstileSiteKey}
         isProduction={isProduction}
+        locale={locale}
       />
-      <FooterV3 />
+      <FooterV3 locale={locale} />
     </>
   );
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { localizePath, type Locale } from "@/lib/i18n";
 
-export function OfferV3() {
+export function OfferV3({ locale = "es" }: { locale?: Locale }) {
+  const isEn = locale === "en";
   return (
     <section
       id="v3offer"
@@ -88,52 +90,67 @@ export function OfferV3() {
 
       <div className="relative z-10">
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8A6528]">
-          Longevidad · Noche a noche
+          {isEn ? "Longevity · Night by night" : "Longevidad · Noche a noche"}
         </p>
-        <h2 className="v3-h2 v3-offer-title">Empieza hoy en Galene.</h2>
+        <h2 className="v3-h2 v3-offer-title">
+          {isEn ? "Start today with Galene." : "Empieza hoy en Galene."}
+        </h2>
         <p className="v3-offer-lead">
-          Dos formas de acompañarte: entra gratis a la comunidad o explora nuestras piezas hechas
-          para el descanso.
+          {isEn
+            ? "Two ways we walk with you: join the community for free or explore our pieces crafted for rest."
+            : "Dos formas de acompañarte: entra gratis a la comunidad o explora nuestras piezas hechas para el descanso."}
         </p>
 
         <div id="founding" className="v3-offer-grid">
           <div className="v3-offer-card v3-offer-card-day">
-            <span className="v3-pill v3-offer-pill-day">Comunidad · Gratis</span>
-            <span className="v3-offer-price">Empieza hoy</span>
+            <span className="v3-pill v3-offer-pill-day">
+              {isEn ? "Community · Free" : "Comunidad · Gratis"}
+            </span>
+            <span className="v3-offer-price">
+              {isEn ? "Start today" : "Empieza hoy"}
+            </span>
             <span className="v3-offer-desc-day">
-              Crea tu cuenta gratis para entrar al Diario de las 4am, leer las guías y escuchar el
-              podcast.
+              {isEn
+                ? "Create your free account to enter The 4am Journal, read our guides, and listen to the podcast."
+                : "Crea tu cuenta gratis para entrar al Diario de las 4am, leer las guías y escuchar el podcast."}
             </span>
             <div className="v3-offer-cta-wrap">
               <Link
-                href="/join"
+                href={localizePath("/join", locale)}
                 className="btn-day v3-offer-cta inline-flex w-full items-center justify-center no-underline"
               >
-                Crear cuenta gratis
+                {isEn ? "Create free account" : "Crear cuenta gratis"}
               </Link>
             </div>
           </div>
 
           <div className="v3-offer-card v3-offer-card-night">
-            <span className="v3-pill v3-offer-pill-night">Galene Atelier · La Selección</span>
-            <span className="v3-offer-price">La tienda</span>
+            <span className="v3-pill v3-offer-pill-night">
+              Galene Atelier · La Selección
+            </span>
+            <span className="v3-offer-price">
+              {isEn ? "The store" : "La tienda"}
+            </span>
             <span className="v3-offer-desc-night">
-              Objetos hechos en Colombia para tu descanso — como el antifaz de seda — y nuestra
-              selección curada.
+              {isEn
+                ? "Objects crafted in Colombia for your rest — like our silk eye mask — alongside our curated selection."
+                : "Objetos hechos en Colombia para tu descanso — como el antifaz de seda — y nuestra selección curada."}
             </span>
             <div className="v3-offer-cta-wrap">
               <Link
-                href="/tienda"
+                href={localizePath("/tienda", locale)}
                 className="btn-night v3-offer-cta v3-offer-cta-night inline-flex w-full items-center justify-center no-underline"
               >
-                Explorar la tienda
+                {isEn ? "Explore the store" : "Explorar la tienda"}
               </Link>
             </div>
           </div>
         </div>
 
         <p className="v3-offer-footnote">
-          Una vida larga se construye noche a noche. Sin ruido, sin promesas milagrosas.
+          {isEn
+            ? "A long life is built night by night. No noise, no miracle promises."
+            : "Una vida larga se construye noche a noche. Sin ruido, sin promesas milagrosas."}
         </p>
       </div>
     </section>

@@ -8,28 +8,52 @@ import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
 import { OfferV3 } from "@/components/v3/OfferV3";
 import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
+import { getRequestLocale } from "@/lib/i18n-server";
 import "./v3.css";
 
-const V3_FAQS = [
+const V3_FAQS_ES = [
   {
-    q: "¿Cuándo abre Galene?",
-    a: "Estamos construyéndola ahora. Las fundadoras entran primero.",
+    q: "¿Cuándo abre la app de Galene?",
+    a: "Estamos construyéndola ahora. Puedes crear tu cuenta gratis hoy y te avisamos en cuanto abra.",
   },
   {
     q: "¿Mi diario es privado?",
-    a: "Sí. Lo que escribes se queda en tu teléfono.",
+    a: "Sí. Lo que escribes se queda cifrado en tu teléfono y nunca sale de ahí.",
   },
   {
     q: "¿Es un tratamiento médico?",
     a: "No. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar un medicamento.",
   },
   {
-    q: "¿Envían a Colombia?",
-    a: "[Confirmar países y tiempos de envío.]",
+    q: "¿Envían a Colombia y Estados Unidos?",
+    a: "Sí. Cada pieza en la tienda muestra tiempos de envío y condiciones claras antes de comprar.",
   },
   {
-    q: "¿Y si cambio de opinión?",
-    a: "Te devolvemos todo antes del lanzamiento. [Confirmar política.]",
+    q: "¿Tiene costo unirse a la comunidad?",
+    a: "No. La comunidad, las guías y los episodios son gratuitos al crear tu cuenta.",
+  },
+];
+
+const V3_FAQS_EN = [
+  {
+    q: "When does the Galene app open?",
+    a: "We are building it now. You can create your free account today and we will notify you as soon as it opens.",
+  },
+  {
+    q: "Is my journal private?",
+    a: "Yes. What you write stays encrypted on your phone and never leaves your device.",
+  },
+  {
+    q: "Is this a medical treatment?",
+    a: "No. Galene accompanies, never diagnoses. Speak with your doctor before changing any medication.",
+  },
+  {
+    q: "Do you ship to the US and Colombia?",
+    a: "Yes. Every piece in the store shows clear shipping times and return policies before you check out.",
+  },
+  {
+    q: "Does it cost anything to join the community?",
+    a: "No. The community, guides, and episodes are free when you create your account.",
   },
 ];
 
@@ -41,16 +65,26 @@ export default async function Home({
   searchParams: Promise<{ hook?: string | string[] }>;
 }) {
   await connection();
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([
+    searchParams,
+    getRequestLocale(),
+  ]);
   const { hookId, hookText } = resolveHeroHook(params.hook);
+  const isEn = locale === "en";
 
   return (
     <main className="flex-1 min-w-0 v3-page">
       <LandingTracker />
 
-      <RibbonLayer>
+      <RibbonLayer
+        arcText={
+          isEn
+            ? "Fear keeps you awake. Calm brings you back."
+            : "El miedo no te deja dormir. La calma, sí."
+        }
+      >
         {/* 1 · HERO + 280px DAWN */}
-        <HeroV3 hookId={hookId} hookText={hookText} />
+        <HeroV3 hookId={hookId} hookText={hookText} locale={locale} />
         <div aria-hidden="true" className="v3-dawn" />
 
         {/* 2 · ONE SENTENCE ON THE GOLD ARCH */}
@@ -60,9 +94,15 @@ export default async function Home({
           data-section="sentence"
           className="v3-sentence"
         >
-          <h2 className="sr-only">El miedo no te deja dormir. La calma, sí.</h2>
+          <h2 className="sr-only">
+            {isEn
+              ? "Fear keeps you awake. Calm brings you back."
+              : "El miedo no te deja dormir. La calma, sí."}
+          </h2>
           <p className="v3-sentence-sub">
-            A las 4am te dijeron que dormir poco te quita años.
+            {isEn
+              ? "At 4am they told you sleeping less takes years off your life."
+              : "A las 4am te dijeron que dormir poco te quita años."}
           </p>
         </section>
 
@@ -70,38 +110,54 @@ export default async function Home({
         <section data-section="founder" className="v3-founder-sec">
           <div
             role="img"
-            aria-label="Foto de la fundadora junto a la ventana al amanecer, placeholder"
+            aria-label={
+              isEn
+                ? "Photo of the founder by the window at dawn, placeholder"
+                : "Foto de la fundadora junto a la ventana al amanecer, placeholder"
+            }
             className="v3-founder-card"
           >
             <div className="v3-card-top">
-              <span className="v3-pill v3-card-pill">Quién te acompaña</span>
+              <span className="v3-pill v3-card-pill">
+                {isEn ? "Who walks with you" : "Quién te acompaña"}
+              </span>
               <span className="v3-card-note">
-                [Foto: ella junto a la ventana, 4am, luz baja]
+                {isEn
+                  ? "[Photo: by the window, 4am, soft light]"
+                  : "[Foto: ella junto a la ventana, 4am, luz baja]"}
               </span>
             </div>
             <div className="v3-founder-copy">
               <p className="v3-founder-quote">
-                “Lo probé durante 21 noches. Te cuento qué cambió y qué no.”
+                {isEn
+                  ? "“I tried it for 21 nights. Here is what changed and what did not.”"
+                  : "“Lo probé durante 21 noches. Te cuento qué cambió y qué no.”"}
               </p>
               <p className="v3-founder-attr">
-                [Nombre], fundadora · Escúchala en el podcast →
+                {isEn
+                  ? "[Name], founder · Listen on the podcast →"
+                  : "[Nombre], fundadora · Escúchala en el podcast →"}
               </p>
             </div>
           </div>
         </section>
 
         {/* 4 · GENERATIONS */}
-        <GenerationsV3 />
+        <GenerationsV3 locale={locale} />
 
         {/* 5 · 30,000 NIGHTS TIMELINE */}
-        <NightsTimelineV3 />
+        <NightsTimelineV3 locale={locale} />
 
         {/* 6 · THE APP */}
         <section id="v3app" data-ribbon="1" data-section="app" className="v3-app">
           <p className="v3-pill v3-app-kicker">
-            Diario de las 4am · un diario de Galene
+            {isEn
+              ? "The 4am Journal · a Galene journal"
+              : "Diario de las 4am · un diario de Galene"}
           </p>
-          <h2 className="v3-h2 v3-app-title">Para cuando te despiertas.</h2>
+          <h2 className="v3-h2 v3-app-title">
+            {isEn ? "For when you wake up." : "Para cuando te despiertas."}
+          </h2>
 
           <div className="v3-phone-shell">
             <div className="v3-phone-screen">
@@ -131,19 +187,37 @@ export default async function Home({
                   strokeLinecap="round"
                 />
               </svg>
-              <p className="v3-phone-headline">Estás despierta. Está bien.</p>
-              <p className="v3-phone-sub">Despertarte no te está quitando años.</p>
+              <p className="v3-phone-headline">
+                {isEn
+                  ? "You are awake. That is okay."
+                  : "Estás despierta. Está bien."}
+              </p>
+              <p className="v3-phone-sub">
+                {isEn
+                  ? "Waking up is not taking years off your life."
+                  : "Despertarte no te está quitando años."}
+              </p>
               <div className="v3-phone-prompts">
-                <span className="v3-phone-prompt">Escribir lo que cargo</span>
-                <span className="v3-phone-prompt">Respirar un minuto</span>
-                <span className="v3-phone-prompt">Escuchar algo en calma</span>
+                <span className="v3-phone-prompt">
+                  {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
+                </span>
+                <span className="v3-phone-prompt">
+                  {isEn ? "Breathe for a minute" : "Respirar un minuto"}
+                </span>
+                <span className="v3-phone-prompt">
+                  {isEn ? "Listen to something calm" : "Escuchar algo en calma"}
+                </span>
               </div>
             </div>
           </div>
 
           <div className="v3-app-pills">
-            <span className="v3-pill v3-app-pill">Diario</span>
-            <span className="v3-pill v3-app-pill">Aprender</span>
+            <span className="v3-pill v3-app-pill">
+              {isEn ? "Journal" : "Diario"}
+            </span>
+            <span className="v3-pill v3-app-pill">
+              {isEn ? "Learn" : "Aprender"}
+            </span>
             <span className="v3-pill v3-app-pill">La Selección</span>
           </div>
         </section>
@@ -152,38 +226,48 @@ export default async function Home({
         <section data-section="mask" className="v3-mask-sec">
           <div
             role="img"
-            aria-label="Macro del antifaz de seda, placeholder"
+            aria-label={
+              isEn
+                ? "Silk eye mask macro, placeholder"
+                : "Macro del antifaz de seda, placeholder"
+            }
             className="v3-mask-card"
           >
             <div className="v3-silk" aria-hidden="true" />
             <div className="v3-card-top">
               <span className="v3-pill v3-card-pill">Galene Atelier</span>
               <span className="v3-card-note">
-                [Video macro: seda en movimiento, luz de amanecer]
+                {isEn
+                  ? "[Macro video: silk in motion, dawn light]"
+                  : "[Video macro: seda en movimiento, luz de amanecer]"}
               </span>
             </div>
             <div className="v3-mask-bottom">
               <div className="v3-mask-copy">
-                <p className="v3-mask-title">Antifaz de seda</p>
-                <p className="v3-pill v3-mask-sub">Hecho a mano en Colombia</p>
+                <p className="v3-mask-title">
+                  {isEn ? "Silk eye mask" : "Antifaz de seda"}
+                </p>
+                <p className="v3-pill v3-mask-sub">
+                  {isEn ? "Handmade in Colombia" : "Hecho a mano en Colombia"}
+                </p>
               </div>
               <a className="btn-night v3-mask-cta" href="#v3offer">
-                Reservar el mío
+                {isEn ? "Explore Galene" : "Reservar el mío"}
               </a>
             </div>
           </div>
         </section>
 
-        {/* 8 · OFFER WITH US / CO TOGGLE */}
-        <OfferV3 />
+        {/* 8 · OFFER (COMMUNITY + STORE) */}
+        <OfferV3 locale={locale} />
 
         {/* 9 · FAQ */}
         <section id="v3faq" data-ribbon="1" data-section="faq" className="v3-faq-sec">
-          <FaqList variant="v3" items={V3_FAQS} />
+          <FaqList variant="v3" items={isEn ? V3_FAQS_EN : V3_FAQS_ES} />
         </section>
 
         {/* 10 · 300px DUSK + FOOTER */}
-        <FooterV3 withDusk />
+        <FooterV3 withDusk locale={locale} />
       </RibbonLayer>
     </main>
   );

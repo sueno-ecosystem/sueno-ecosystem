@@ -6,7 +6,7 @@ import "./pages.css";
 export default function NotFound() {
   return (
     <div className="pg pg-night pg-404">
-      <PageHeaderV3 />
+      <PageHeaderV3 theme="night" />
       <main className="pg-404-main">
         <p className="pg-cap pg-cap-muted-night">Error 404</p>
         <h1 className="pg-serif pg-404-h1">

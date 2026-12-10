@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
+import { LocaleToggle } from "@/components/shared/LocaleToggle";
 import { registerSuperProperties } from "@/lib/analytics";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 const NIGHT_LINES = [
   { top: "82.995%", height: "0.86px", i: 0, o: 0.135 },
@@ -35,7 +37,16 @@ function applyVars(el: HTMLElement, vars: Record<string, string>, shown: boolean
   el.classList.toggle("hb-live", live);
 }
 
-export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string }) {
+export function HeroV3({
+  hookId,
+  hookText,
+  locale = "es",
+}: {
+  hookId: string;
+  hookText: string;
+  locale?: Locale;
+}) {
+  const isEn = locale === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
@@ -223,36 +234,52 @@ export function HeroV3({ hookId, hookText }: { hookId: string; hookText: string 
 
         <header className="hb-top">
           <span className="hb-brand">GALENE</span>
-          <nav aria-label="Navegación principal" className="hb-nav">
-            <Link href="/tienda" className="hb-lang-inline">
-              Tienda
+          <nav
+            aria-label={isEn ? "Primary navigation" : "Navegación principal"}
+            className="hb-nav"
+          >
+            <Link href={localizePath("/tienda", locale)} className="hb-lang-inline">
+              {isEn ? "Store" : "Tienda"}
             </Link>
-            <Link className="btn-night" href="/join" style={{ padding: "10px 20px" }}>
-              Entrar
+            <LocaleToggle locale={locale} variant="night" />
+            <Link
+              className="btn-night"
+              href={localizePath("/join", locale)}
+              style={{ padding: "10px 20px" }}
+            >
+              {isEn ? "Sign in" : "Entrar"}
             </Link>
           </nav>
         </header>
 
         <div className="hb-kicker">
-          Otra vez despierta a las 4am.
-          <small>Una noche rota. Otra más.</small>
+          {isEn ? "Awake again at 4am." : "Otra vez despierta a las 4am."}
+          <small>
+            {isEn ? "A broken night. Another one." : "Una noche rota. Otra más."}
+          </small>
         </div>
 
         <div className="hb-title">
-          <h1>{hookText}</h1>
+          <h1>{isEn ? "Calm nights. Whole days." : hookText}</h1>
           <p>
-            <span className="hb-m1">La calma une lo que la noche rompe.</span>
+            <span className="hb-m1">
+              {isEn
+                ? "Calm mends what the night breaks."
+                : "La calma une lo que la noche rompe."}
+            </span>
             <span className="hb-m2">
-              Una vida larga son unas 30.000 noches. Galene te acompaña en cada una.
+              {isEn
+                ? "A long life is about 30,000 nights. Galene walks with you through every one."
+                : "Una vida larga son unas 30.000 noches. Galene te acompaña en cada una."}
             </span>
           </p>
           <a className="hb-cta btn-night" href="#v3offer">
-            Empieza gratis
+            {isEn ? "Start free" : "Empieza gratis"}
           </a>
         </div>
 
         <button type="button" onClick={handleReplay} className="hb-replay">
-          Ver de nuevo ↺
+          {isEn ? "Replay ↺" : "Ver de nuevo ↺"}
         </button>
       </div>
     </section>

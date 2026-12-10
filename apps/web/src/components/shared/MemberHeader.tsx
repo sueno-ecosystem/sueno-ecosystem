@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AvatarMenu } from "@/components/shared/AvatarMenu";
+import { LocaleToggle } from "@/components/shared/LocaleToggle";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export type MemberNavSection =
   | "inicio"
@@ -15,57 +17,70 @@ export function MemberHeader({
   avatarUrl = null,
   storeEnabled = false,
   isSignedIn = true,
+  locale = "es",
 }: {
   active: MemberNavSection;
   firstName: string | null;
   avatarUrl?: string | null;
   storeEnabled?: boolean;
   isSignedIn?: boolean;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
+
   // Public storefront header for unauthenticated visitors (e.g. /tienda):
   // Never expose member-area navigation (Inicio, Comunidad, Aprende, Avatar) before login.
   if (!isSignedIn) {
     return (
       <header className="ma-mh">
-        <Link href="/" className="ma-mark">
+        <Link href={localizePath("/", locale)} className="ma-mark">
           GALENE
         </Link>
 
-        <nav aria-label="Tienda">
+        <nav aria-label={isEn ? "Store" : "Tienda"}>
           <Link
-            href="/tienda"
+            href={localizePath("/tienda", locale)}
             className={active === "tienda" ? "on" : ""}
             aria-current={active === "tienda" ? "page" : undefined}
           >
-            Tienda
+            {isEn ? "Store" : "Tienda"}
           </Link>
         </nav>
 
-        <Link
-          href="/join?next=/inicio"
-          className="inline-flex h-9 items-center rounded-full border border-[#B8893E] bg-[#161A31] px-4 text-xs font-medium text-[#F6F1E9] no-underline transition hover:bg-[#23284A]"
-        >
-          Entrar
-        </Link>
+        <div className="flex items-center justify-end gap-3">
+          <LocaleToggle locale={locale} variant="day" />
+          <Link
+            href={localizePath("/join?next=/inicio", locale)}
+            className="inline-flex h-9 items-center rounded-full border border-[#B8893E] bg-[#161A31] px-4 text-xs font-medium text-[#F6F1E9] no-underline transition hover:bg-[#23284A]"
+          >
+            {isEn ? "Sign in" : "Entrar"}
+          </Link>
+        </div>
       </header>
     );
   }
 
   const navItems: Array<{ key: MemberNavSection; href: string; label: string }> = [
-    { key: "inicio", href: "/inicio", label: "Inicio" },
-    { key: "comunidad", href: "/comunidad", label: "Comunidad" },
-    { key: "aprende", href: "/aprende", label: "Aprende" },
-    ...(storeEnabled ? [{ key: "tienda" as const, href: "/tienda", label: "Tienda" }] : []),
+    { key: "inicio", href: localizePath("/inicio", locale), label: isEn ? "Home" : "Inicio" },
+    {
+      key: "comunidad",
+      href: localizePath("/comunidad", locale),
+      label: isEn ? "Community" : "Comunidad",
+    },
+    { key: "aprende", href: localizePath("/aprende", locale), label: isEn ? "Learn" : "Aprende" },
+    ...(storeEnabled
+      ? [{ key: "tienda" as const, href: localizePath("/tienda", locale), label: isEn ? "Store" : "Tienda" }]
+      : []),
   ];
 
   return (
     <>
       <header className="ma-mh">
-        <Link href="/inicio" className="ma-mark">
+        <Link href={localizePath("/inicio", locale)} className="ma-mark">
           GALENE
         </Link>
 
-        <nav aria-label="Principal">
+        <nav aria-label={isEn ? "Primary" : "Principal"}>
           {navItems.map((item) => (
             <Link
               key={item.key}
@@ -78,14 +93,21 @@ export function MemberHeader({
           ))}
         </nav>
 
-        <AvatarMenu
-          firstName={firstName}
-          avatarUrl={avatarUrl}
-          isAccountActive={active === "account"}
-        />
+        <div className="flex items-center justify-end gap-3">
+          <LocaleToggle locale={locale} variant="day" />
+          <AvatarMenu
+            firstName={firstName}
+            avatarUrl={avatarUrl}
+            isAccountActive={active === "account"}
+            locale={locale}
+          />
+        </div>
       </header>
 
-      <nav className="ma-mh-mobile-nav" aria-label="Principal móvil">
+      <nav
+        className="ma-mh-mobile-nav"
+        aria-label={isEn ? "Primary mobile" : "Principal móvil"}
+      >
         {navItems.map((item) => (
           <Link
             key={item.key}

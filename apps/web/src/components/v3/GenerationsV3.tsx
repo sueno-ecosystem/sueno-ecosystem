@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Locale } from "@/lib/i18n";
 
 const GENERATIONS = [
   {
@@ -26,7 +27,8 @@ const GENERATIONS = [
   },
 ] as const;
 
-export function GenerationsV3() {
+export function GenerationsV3({ locale = "es" }: { locale?: Locale }) {
+  const isEn = locale === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const [on, setOn] = useState(false);
 
@@ -60,9 +62,13 @@ export function GenerationsV3() {
       data-section="generations"
       className={`v3-generations ${on ? "on" : ""}`}
     >
-      <h2 className="v3-h2 v3-gen-title">La calma también se hereda.</h2>
+      <h2 className="v3-h2 v3-gen-title">
+        {isEn ? "Calm is also inherited." : "La calma también se hereda."}
+      </h2>
       <p className="v3-gen-lead">
-        Galene es el mar en calma. Su historia honra a tres generaciones de mujeres.
+        {isEn
+          ? "Galene means calm sea. Its story honors three generations of women."
+          : "Galene es el mar en calma. Su historia honra a tres generaciones de mujeres."}
       </p>
 
       <div className="v3-gen-grid">
@@ -85,7 +91,9 @@ export function GenerationsV3() {
         <div className="v3-lineage-dashed" />
       </div>
       <div className="v3-lineage-label-row">
-        <p className="v3-pill v3-lineage-label">Y las que vienen</p>
+        <p className="v3-pill v3-lineage-label">
+          {isEn ? "And those yet to come" : "Y las que vienen"}
+        </p>
       </div>
     </section>
   );

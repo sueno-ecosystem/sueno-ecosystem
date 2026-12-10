@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getSiteContentMap } from "@/lib/site-content";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
@@ -63,14 +64,15 @@ export default async function TerminosPage({
 }) {
   await connection();
   const query = await searchParams;
-  const [{ map, publishedKeys, isPreview }, member] = await Promise.all([
-    getSiteContentMap(
-      ["legal.terminos", "legal.company"],
-      "es",
-      query.preview === "1"
-    ),
+  const [locale, member] = await Promise.all([
+    getRequestLocale(),
     getMemberContext(),
   ]);
+  const { map, publishedKeys, isPreview } = await getSiteContentMap(
+    ["legal.terminos", "legal.company"],
+    locale,
+    query.preview === "1"
+  );
   const isSignedIn = Boolean(member.userId);
 
   const doc = map["legal.terminos"];
@@ -95,9 +97,10 @@ export default async function TerminosPage({
           avatarUrl={member.avatarUrl}
           storeEnabled={isStoreEnabled()}
           isSignedIn
+          locale={locale}
         />
       ) : (
-        <PageHeaderV3 />
+        <PageHeaderV3 locale={locale} theme="day" />
       )}
       <main className="pg-privacy-wrap">
         {(!isPublished || isPreview) && (
@@ -148,7 +151,7 @@ export default async function TerminosPage({
           </div>
         </div>
       </main>
-      <FooterV3 />
+      <FooterV3 locale={locale} />
     </div>
   );
 }

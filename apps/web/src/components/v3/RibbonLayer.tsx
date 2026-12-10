@@ -36,7 +36,13 @@ function buildLine(pts: readonly [number, number][]): string {
   return "M" + pts.map((q) => `${fmt(q[0])} ${fmt(q[1])}`).join("L");
 }
 
-export function RibbonLayer({ children }: { children: React.ReactNode }) {
+export function RibbonLayer({
+  children,
+  arcText = "El miedo no te deja dormir. La calma, sí.",
+}: {
+  children: React.ReactNode;
+  arcText?: string;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const arcMidPathRef = useRef<SVGPathElement>(null);
   const arcTextRef = useRef<SVGTextPathElement>(null);
@@ -384,7 +390,7 @@ export function RibbonLayer({ children }: { children: React.ReactNode }) {
             textAnchor="middle"
             dominantBaseline="middle"
           >
-            El miedo no te deja dormir. La calma, sí.
+            {arcText}
           </textPath>
         </text>
       </svg>

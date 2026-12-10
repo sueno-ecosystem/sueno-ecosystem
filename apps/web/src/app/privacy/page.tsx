@@ -4,6 +4,7 @@ import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
 import { isStoreEnabled } from "@/lib/store";
 import "../member-area.css";
 import "../pages.css";
@@ -63,7 +64,10 @@ const PROVIDERS_ROWS = [
 
 export default async function PrivacyPage() {
   await connection();
-  const member = await getMemberContext();
+  const [member, locale] = await Promise.all([
+    getMemberContext(),
+    getRequestLocale(),
+  ]);
   const isSignedIn = Boolean(member.userId);
 
   return (
@@ -75,10 +79,11 @@ export default async function PrivacyPage() {
           avatarUrl={member.avatarUrl}
           storeEnabled={isStoreEnabled()}
           isSignedIn
+          locale={locale}
         />
       )}
       <div className="pg-night pg-privacy-hero">
-        {!isSignedIn && <PageHeaderV3 />}
+        {!isSignedIn && <PageHeaderV3 locale={locale} theme="night" />}
 
         <div className="pg-privacy-hero-inner">
           <div className="pg-privacy-hero-grid">
@@ -369,7 +374,7 @@ export default async function PrivacyPage() {
         </div>
       </main>
 
-      <FooterV3 />
+      <FooterV3 locale={locale} />
     </div>
   );
 }

@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export function AvatarMenu({
   firstName,
   avatarUrl,
   isAccountActive,
+  locale = "es",
 }: {
   firstName: string | null;
   avatarUrl: string | null;
   isAccountActive: boolean;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -52,7 +56,7 @@ export function AvatarMenu({
       await fetch("/api/auth/signout", { method: "POST" });
     } finally {
       setOpen(false);
-      router.push("/");
+      router.push(localizePath("/", locale));
       router.refresh();
     }
   }
@@ -96,14 +100,14 @@ export function AvatarMenu({
                 {firstName}
               </p>
               <p className="text-[11px] uppercase tracking-[0.14em] text-[#5A6B7E]">
-                Mi cuenta
+                {isEn ? "My account" : "Mi cuenta"}
               </p>
             </div>
           )}
 
           <div className="py-1">
             <Link
-              href="/account"
+              href={localizePath("/account", locale)}
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-[#1F2340] no-underline transition hover:bg-[#F6F1E9]"
@@ -123,11 +127,11 @@ export function AvatarMenu({
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              <span>Configuración</span>
+              <span>{isEn ? "Settings" : "Configuración"}</span>
             </Link>
 
             <Link
-              href="/account/pedidos"
+              href={localizePath("/account/pedidos", locale)}
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-[#1F2340] no-underline transition hover:bg-[#F6F1E9]"
@@ -148,7 +152,7 @@ export function AvatarMenu({
                 <path d="M3 6h18" />
                 <path d="M16 10a4 4 0 0 1-8 0" />
               </svg>
-              <span>Mis pedidos</span>
+              <span>{isEn ? "My orders" : "Mis pedidos"}</span>
             </Link>
           </div>
 
@@ -175,7 +179,15 @@ export function AvatarMenu({
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
-              <span>{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}</span>
+              <span>
+                {signingOut
+                  ? isEn
+                    ? "Signing out…"
+                    : "Cerrando sesión…"
+                  : isEn
+                    ? "Sign out"
+                    : "Cerrar sesión"}
+              </span>
             </button>
           </div>
         </div>

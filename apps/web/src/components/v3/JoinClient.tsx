@@ -7,6 +7,7 @@ import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { TurnstileWidget } from "@/components/v3/TurnstileWidget";
 import { RingIntro } from "@/components/shared/RingIntro";
 import { createClient } from "@/lib/supabase/client";
+import { localizePath, type Locale } from "@/lib/i18n";
 
 export function JoinClient({
   nextPath,
@@ -15,6 +16,7 @@ export function JoinClient({
   googleEnabled,
   turnstileSiteKey,
   isProduction,
+  locale = "es",
 }: {
   nextPath: string | null;
   initialError: boolean;
@@ -22,7 +24,9 @@ export function JoinClient({
   googleEnabled: boolean;
   turnstileSiteKey: string | null;
   isProduction: boolean;
+  locale?: Locale;
 }) {
+  const isEn = locale === "en";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [countdown, setCountdown] = useState(60);
@@ -129,8 +133,15 @@ export function JoinClient({
   const mm = Math.floor(countdown / 60);
   const ss = String(countdown % 60).padStart(2, "0");
 
-  const subtitle =
-    appleEnabled && googleEnabled
+  const subtitle = isEn
+    ? appleEnabled && googleEnabled
+      ? "No passwords. Sign in with Apple, Google, or a link to your email."
+      : appleEnabled
+        ? "No passwords. Sign in with Apple or a link to your email."
+        : googleEnabled
+          ? "No passwords. Sign in with Google or a link to your email."
+          : "No passwords. Sign in with a link to your email."
+    : appleEnabled && googleEnabled
       ? "Sin contraseñas. Entra con Apple, con Google o con un enlace a tu correo."
       : appleEnabled
         ? "Sin contraseñas. Entra con Apple o con un enlace a tu correo."
@@ -141,12 +152,14 @@ export function JoinClient({
   return (
     <div className="pg pg-join-split">
       <section className="pg-join-left">
-        <PageHeaderV3 hideNav />
+        <PageHeaderV3 hideNav locale={locale} theme="day" />
         <div className="pg-join-body">
           <div className="pg-join-inner">
             {!sent ? (
               <>
-                <h1 className="pg-serif pg-join-h1">Entra a Galene.</h1>
+                <h1 className="pg-serif pg-join-h1">
+                  {isEn ? "Welcome to Galene." : "Entra a Galene."}
+                </h1>
                 <p className="pg-join-sub">{subtitle}</p>
 
                 {hasOAuth && (
@@ -162,10 +175,18 @@ export function JoinClient({
                         >
                           <AppleLogoIcon size={18} />
                           <span>
-                            {loading === "apple" ? "Abriendo Apple…" : "Continuar con Apple"}
+                            {loading === "apple"
+                              ? isEn
+                                ? "Opening Apple…"
+                                : "Abriendo Apple…"
+                              : isEn
+                                ? "Continue with Apple"
+                                : "Continuar con Apple"}
                           </span>
                           {lastMethod === "apple" && (
-                            <span className="pg-last-used pg-last-used-dark">Última vez</span>
+                            <span className="pg-last-used pg-last-used-dark">
+                              {isEn ? "Last used" : "Última vez"}
+                            </span>
                           )}
                         </button>
                       )}
@@ -176,29 +197,41 @@ export function JoinClient({
                           disabled={loading !== "idle"}
                           onClick={() => handleOAuth("google")}
                           className="oauth-btn oauth-google"
-                          aria-label="Continuar con Google"
+                          aria-label={isEn ? "Continue with Google" : "Continuar con Google"}
                         >
                           <GoogleGIcon size={18} />
                           <span>
-                            {loading === "google" ? "Abriendo Google…" : "Continuar con Google"}
+                            {loading === "google"
+                              ? isEn
+                                ? "Opening Google…"
+                                : "Abriendo Google…"
+                              : isEn
+                                ? "Continue with Google"
+                                : "Continuar con Google"}
                           </span>
                           {lastMethod === "google" && (
-                            <span className="pg-last-used">Última vez</span>
+                            <span className="pg-last-used">
+                              {isEn ? "Last used" : "Última vez"}
+                            </span>
                           )}
                         </button>
                       )}
                     </div>
 
-                    <p className="pg-or">o con tu correo</p>
+                    <p className="pg-or">
+                      {isEn ? "or with your email" : "o con tu correo"}
+                    </p>
                   </>
                 )}
 
                 <form onSubmit={handleMagicLink}>
                   <label className="pg-field">
                     <span className="pg-field-label flex items-center gap-2">
-                      <span>Correo</span>
+                      <span>{isEn ? "Email" : "Correo"}</span>
                       {lastMethod === "magic" && (
-                        <span className="pg-last-used">Última vez</span>
+                        <span className="pg-last-used">
+                          {isEn ? "Last used" : "Última vez"}
+                        </span>
                       )}
                     </span>
                     <input
@@ -206,7 +239,7 @@ export function JoinClient({
                       required
                       autoComplete="email"
                       inputMode="email"
-                      placeholder="nombre@correo.com"
+                      placeholder={isEn ? "name@email.com" : "nombre@correo.com"}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
@@ -235,17 +268,38 @@ export function JoinClient({
                     }
                     className="btn-day pg-join-submit"
                   >
-                    {loading === "magic" ? "Enviando enlace…" : "Enviarme el enlace"}
+                    {loading === "magic"
+                      ? isEn
+                        ? "Sending link…"
+                        : "Enviando enlace…"
+                      : isEn
+                        ? "Send me the link"
+                        : "Enviarme el enlace"}
                   </button>
                 </form>
 
                 <p className="pg-fine pg-join-presale-note">
-                  ¿Pagaste la preventa o un pedido? Entra con el mismo correo con el que
-                  pagaste y lo unimos a tu cuenta.
+                  {isEn
+                    ? "Already placed an order? Sign in with the same email and we will link it to your account."
+                    : "¿Pagaste la preventa o un pedido? Entra con el mismo correo con el que pagaste y lo unimos a tu cuenta."}
                 </p>
                 <p className="pg-fine pg-join-legal">
-                  Al continuar aceptas los <Link href="/terminos">Términos</Link> y la{" "}
-                  <Link href="/privacy">Política de privacidad</Link>.
+                  {isEn ? (
+                    <>
+                      By continuing you agree to the{" "}
+                      <Link href={localizePath("/terminos", locale)}>Terms</Link> and{" "}
+                      <Link href={localizePath("/privacy", locale)}>Privacy Policy</Link>.
+                    </>
+                  ) : (
+                    <>
+                      Al continuar aceptas los{" "}
+                      <Link href={localizePath("/terminos", locale)}>Términos</Link> y la{" "}
+                      <Link href={localizePath("/privacy", locale)}>
+                        Política de privacidad
+                      </Link>
+                      .
+                    </>
+                  )}
                 </p>
               </>
             ) : (
