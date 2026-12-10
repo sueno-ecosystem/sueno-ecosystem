@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 
 export type ClaimMode = "found" | "done" | "none";
 
@@ -52,7 +51,6 @@ export function ClaimClient({
 
   return (
     <div className="pg">
-      <PageHeaderV3 />
       <main className="pg-claim-main">
         {mode === "found" && (
           <>

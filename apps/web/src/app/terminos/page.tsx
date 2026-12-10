@@ -83,7 +83,7 @@ export default async function TerminosPage({
       <PageHeaderV3 />
       <main className="pg-privacy-wrap">
         {(!isPublished || isPreview) && (
-          <p className="pg-chip pg-privacy-chip">
+          <p className="pg-chip pg-terminos-chip">
             {isPreview
               ? "Vista previa de borrador (solo admin)"
               : "Borrador · pendiente de revisión legal"}
@@ -91,7 +91,7 @@ export default async function TerminosPage({
         )}
 
         <h1 className="pg-serif pg-privacy-h1">Términos y condiciones</h1>
-        <p className="pg-privacy-lead">{intro}</p>
+        <p className="pg-terminos-lead">{intro}</p>
 
         <div className="pg-privacy-split">
           <nav className="pg-hide-sm pg-privacy-toc" aria-label="Secciones">

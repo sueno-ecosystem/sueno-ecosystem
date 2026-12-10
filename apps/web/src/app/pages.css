@@ -19,7 +19,7 @@
   min-width: 0;
 }
 
-.pg a {
+.pg a:not(.btn-day):not(.btn-night):not(.pg-nav-cta) {
   color: inherit;
 }
 
@@ -460,6 +460,19 @@
   margin: 0;
   background: rgba(184, 137, 62, 0.18);
   color: #E9CD92;
+}
+
+.pg-terminos-chip {
+  margin: 0;
+  background: #F3EBDD;
+  color: #7A5B22;
+}
+
+.pg-terminos-lead {
+  margin: 14px 0 0;
+  max-width: 620px;
+  color: #5A6B7E;
+  font-size: 17px;
 }
 
 .pg-privacy-h1 {

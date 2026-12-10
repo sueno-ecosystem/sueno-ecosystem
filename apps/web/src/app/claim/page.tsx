@@ -1,7 +1,9 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { ClaimClient, type ClaimMode } from "@/components/v3/ClaimClient";
-import { FooterV3 } from "@/components/v3/FooterV3";
+import { MemberShell } from "@/components/member/MemberShell";
+import { getMemberContext } from "@/lib/member-server";
+import { isStoreEnabled } from "@/lib/store";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
 
@@ -91,8 +93,16 @@ export default async function ClaimPage() {
     initialMode = "none";
   }
 
+  const member = await getMemberContext();
+
   return (
-    <>
+    <MemberShell
+      active="none"
+      firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
+      storeEnabled={isStoreEnabled()}
+      isSignedIn
+    >
       <ClaimClient
         email={email || "[correo]"}
         isAppleRelay={isAppleRelay}
@@ -102,7 +112,6 @@ export default async function ClaimPage() {
         amountLabel={amountLabel}
         accessLabel={accessLabel}
       />
-      <FooterV3 />
-    </>
+    </MemberShell>
   );
 }
