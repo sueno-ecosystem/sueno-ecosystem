@@ -136,6 +136,7 @@ export default async function InicioPage() {
     <MemberShell
       active="inicio"
       firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
       storeEnabled={storeEnabled}
       isSignedIn={Boolean(member.userId)}
     >

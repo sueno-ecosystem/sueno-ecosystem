@@ -22,7 +22,7 @@ const cspHeader = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://js.stripe.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://media.galenesleep.com https://media.galenerituals.com https://*.supabase.co",
+  "img-src 'self' data: blob: https://media.galenesleep.com https://media.galenerituals.com https://*.supabase.co https://lh3.googleusercontent.com",
   `media-src ${mediaSrc}`,
   "font-src 'self' data:",
   `connect-src 'self' https://*.supabase.co https://api.stripe.com https://challenges.cloudflare.com https://media.galenesleep.com https://media.galenerituals.com${r2Origin ? ` ${r2Origin}` : ""}`,

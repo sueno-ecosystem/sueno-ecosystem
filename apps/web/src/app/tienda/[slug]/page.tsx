@@ -219,6 +219,7 @@ export default async function TiendaProductPage({
     <MemberShell
       active="tienda"
       firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
       storeEnabled
       isSignedIn={Boolean(member.userId)}
     >

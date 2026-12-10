@@ -8,12 +8,14 @@ import "@/app/member-area.css";
 export function MemberShell({
   active,
   firstName,
+  avatarUrl = null,
   storeEnabled,
   isSignedIn = true,
   children,
 }: {
   active: MemberNavSection;
   firstName: string | null;
+  avatarUrl?: string | null;
   storeEnabled: boolean;
   isSignedIn?: boolean;
   children: React.ReactNode;
@@ -23,6 +25,7 @@ export function MemberShell({
       <MemberHeader
         active={active}
         firstName={firstName}
+        avatarUrl={avatarUrl}
         storeEnabled={storeEnabled}
         isSignedIn={isSignedIn}
       />

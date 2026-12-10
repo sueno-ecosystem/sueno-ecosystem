@@ -61,6 +61,7 @@ export default async function AprendePage() {
     <MemberShell
       active="aprende"
       firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
       storeEnabled={isStoreEnabled()}
       isSignedIn={Boolean(member.userId)}
     >

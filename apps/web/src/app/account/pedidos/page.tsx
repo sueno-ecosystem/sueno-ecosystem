@@ -113,6 +113,7 @@ export default async function AccountPedidosPage() {
     <MemberShell
       active="account"
       firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
       storeEnabled={isStoreEnabled()}
       isSignedIn
     >

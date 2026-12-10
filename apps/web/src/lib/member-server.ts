@@ -11,7 +11,18 @@ export interface MemberContext {
   canParticipate: boolean;
   membershipEnabled: boolean;
   firstName: string | null;
+  avatarUrl: string | null;
   commentsEnabled: boolean;
+}
+
+function safeHttpsAvatar(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function createWebServerSupabase() {
@@ -42,6 +53,7 @@ export async function getMemberContext(): Promise<MemberContext> {
       canParticipate: false,
       membershipEnabled: false,
       firstName: null,
+      avatarUrl: null,
       commentsEnabled: true,
     };
   }
@@ -66,6 +78,7 @@ export async function getMemberContext(): Promise<MemberContext> {
       canParticipate: false,
       membershipEnabled,
       firstName: null,
+      avatarUrl: null,
       commentsEnabled: true,
     };
   }
@@ -84,6 +97,8 @@ export async function getMemberContext(): Promise<MemberContext> {
 
   const firstName =
     profile?.display_name?.trim().split(/\s+/)[0] || null;
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const avatarUrl = safeHttpsAvatar(meta.avatar_url ?? meta.picture);
   const commentsEnabled = setting?.value === false ? false : true;
 
   return {
@@ -93,6 +108,7 @@ export async function getMemberContext(): Promise<MemberContext> {
     canParticipate: Boolean(canPart),
     membershipEnabled,
     firstName,
+    avatarUrl,
     commentsEnabled,
   };
 }

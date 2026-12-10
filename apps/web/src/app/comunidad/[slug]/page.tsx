@@ -179,6 +179,7 @@ export default async function ComunidadPostPage({
     <MemberShell
       active="comunidad"
       firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
       storeEnabled={isStoreEnabled()}
       isSignedIn={Boolean(member.userId)}
     >

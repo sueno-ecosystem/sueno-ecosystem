@@ -11,11 +11,13 @@ export type MemberNavSection =
 export function MemberHeader({
   active,
   firstName,
+  avatarUrl = null,
   storeEnabled = false,
   isSignedIn = true,
 }: {
   active: MemberNavSection;
   firstName: string | null;
+  avatarUrl?: string | null;
   storeEnabled?: boolean;
   isSignedIn?: boolean;
 }) {
@@ -83,8 +85,18 @@ export function MemberHeader({
           aria-label="Mi cuenta"
           title="Mi cuenta"
         >
-          <span className="ma-av" aria-hidden="true">
-            {initial}
+          <span className="ma-av overflow-hidden" aria-hidden="true">
+            {avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={avatarUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="h-full w-full rounded-full object-cover"
+              />
+            ) : (
+              initial
+            )}
           </span>
         </Link>
       </header>
