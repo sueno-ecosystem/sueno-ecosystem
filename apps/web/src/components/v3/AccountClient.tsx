@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 
 export function AccountClient({
   initialDisplayName,
@@ -88,7 +87,6 @@ export function AccountClient({
 
   return (
     <div className="pg">
-      <PageHeaderV3 />
       <div className="pg-account-grid">
         <nav className="pg-hide-sm pg-account-nav" aria-label="Mi cuenta">
           <a href="#m">Membresía</a>

@@ -1,7 +1,9 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AccountClient } from "@/components/v3/AccountClient";
-import { FooterV3 } from "@/components/v3/FooterV3";
+import { MemberShell } from "@/components/member/MemberShell";
+import { getMemberContext } from "@/lib/member-server";
+import { isStoreEnabled } from "@/lib/store";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
 
@@ -55,8 +57,16 @@ export default async function AccountPage() {
 
   const isFounder = Boolean(isActive) || hasClaimedPresale;
 
+  const member = await getMemberContext();
+
   return (
-    <>
+    <MemberShell
+      active="account"
+      firstName={member.firstName}
+      avatarUrl={member.avatarUrl}
+      storeEnabled={isStoreEnabled()}
+      isSignedIn
+    >
       <AccountClient
         initialDisplayName={profile?.display_name ?? ""}
         initialLocale={profile?.locale === "en" ? "en" : "es"}
@@ -66,7 +76,6 @@ export default async function AccountPage() {
         isFounder={isFounder}
         membershipEnabled={membershipEnabled}
       />
-      <FooterV3 />
-    </>
+    </MemberShell>
   );
 }
