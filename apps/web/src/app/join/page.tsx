@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { JoinClient } from "@/components/v3/JoinClient";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import { safeRedirectPath } from "@/lib/redirects";
 import "../member-area.css";
 import "../pages.css";
@@ -32,13 +33,16 @@ export default async function JoinPage({
     (process.env.NODE_ENV === "production" && !process.env.VERCEL_ENV);
 
   return (
-    <JoinClient
-      nextPath={nextPath}
-      initialError={initialError}
-      appleEnabled={appleEnabled}
-      googleEnabled={googleEnabled}
-      turnstileSiteKey={turnstileSiteKey}
-      isProduction={isProduction}
-    />
+    <>
+      <JoinClient
+        nextPath={nextPath}
+        initialError={initialError}
+        appleEnabled={appleEnabled}
+        googleEnabled={googleEnabled}
+        turnstileSiteKey={turnstileSiteKey}
+        isProduction={isProduction}
+      />
+      <FooterV3 />
+    </>
   );
 }

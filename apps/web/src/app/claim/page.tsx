@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { ClaimClient, type ClaimMode } from "@/components/v3/ClaimClient";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
 
@@ -91,14 +92,17 @@ export default async function ClaimPage() {
   }
 
   return (
-    <ClaimClient
-      email={email || "[correo]"}
-      isAppleRelay={isAppleRelay}
-      initialMode={initialMode}
-      itemTitle={itemTitle}
-      paidAtLabel={paidAtLabel}
-      amountLabel={amountLabel}
-      accessLabel={accessLabel}
-    />
+    <>
+      <ClaimClient
+        email={email || "[correo]"}
+        isAppleRelay={isAppleRelay}
+        initialMode={initialMode}
+        itemTitle={itemTitle}
+        paidAtLabel={paidAtLabel}
+        amountLabel={amountLabel}
+        accessLabel={accessLabel}
+      />
+      <FooterV3 />
+    </>
   );
 }

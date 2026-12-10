@@ -1,4 +1,5 @@
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import "../pages.css";
 
 export const metadata = {
@@ -78,6 +79,7 @@ export default function PrivacyPage() {
           </div>
         </div>
       </main>
+      <FooterV3 />
     </div>
   );
 }

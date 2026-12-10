@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import "./pages.css";
 
 export default function NotFound() {
@@ -25,6 +26,7 @@ export default function NotFound() {
         <div className="pg-404-ln-r" />
         <div className="pg-404-sea" />
       </div>
+      <FooterV3 />
     </div>
   );
 }

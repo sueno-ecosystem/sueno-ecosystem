@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AccountClient } from "@/components/v3/AccountClient";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../pages.css";
 
@@ -55,13 +56,16 @@ export default async function AccountPage() {
   const isFounder = Boolean(isActive) || hasClaimedPresale;
 
   return (
-    <AccountClient
-      initialDisplayName={profile?.display_name ?? ""}
-      initialLocale={profile?.locale === "en" ? "en" : "es"}
-      initialMarketingOptIn={Boolean(profile?.marketing_opt_in)}
-      email={user.email ?? "[correo]"}
-      isFounder={isFounder}
-      membershipEnabled={membershipEnabled}
-    />
+    <>
+      <AccountClient
+        initialDisplayName={profile?.display_name ?? ""}
+        initialLocale={profile?.locale === "en" ? "en" : "es"}
+        initialMarketingOptIn={Boolean(profile?.marketing_opt_in)}
+        email={user.email ?? "[correo]"}
+        isFounder={isFounder}
+        membershipEnabled={membershipEnabled}
+      />
+      <FooterV3 />
+    </>
   );
 }

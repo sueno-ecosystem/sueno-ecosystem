@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ThanksTracker } from "@/components/ThanksTracker";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import "../pages.css";
 
 export const metadata = {
@@ -71,6 +72,7 @@ export default function Thanks() {
           </a>
         </p>
       </main>
+      <FooterV3 />
     </div>
   );
 }

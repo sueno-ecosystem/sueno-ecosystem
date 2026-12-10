@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getSiteContentMap } from "@/lib/site-content";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import "../pages.css";
 
 export const instant = false;
@@ -129,6 +130,7 @@ export default async function TerminosPage({
           </div>
         </div>
       </main>
+      <FooterV3 />
     </div>
   );
 }

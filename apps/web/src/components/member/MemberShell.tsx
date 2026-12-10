@@ -1,8 +1,8 @@
-import Link from "next/link";
 import {
   MemberHeader,
   type MemberNavSection,
 } from "@/components/shared/MemberHeader";
+import { FooterV3 } from "@/components/v3/FooterV3";
 import "@/app/member-area.css";
 
 export function MemberShell({
@@ -27,20 +27,9 @@ export function MemberShell({
         isSignedIn={isSignedIn}
       />
 
-      <div className="flex-1">{children}</div>
+      <div className="flex-1 pb-20">{children}</div>
 
-      <footer className="ma-meta mt-24 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E0D6] px-[max(24px,4vw)] py-7">
-        <span>
-          © [LLC] · Galene acompaña, no diagnostica. Si algo te preocupa, habla con tu médica.
-        </span>
-        <span className="flex items-center gap-3">
-          <Link href="/privacy" className="no-underline hover:underline">
-            Privacidad
-          </Link>
-          <span>·</span>
-          <span>soporte@galenesleep.com</span>
-        </span>
-      </footer>
+      <FooterV3 />
     </div>
   );
 }
