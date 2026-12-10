@@ -209,7 +209,7 @@ export function JoinClient({
                   pagaste y lo unimos a tu cuenta.
                 </p>
                 <p className="pg-fine pg-join-legal">
-                  Al continuar aceptas los <Link href="/#v3top">Términos</Link> y la{" "}
+                  Al continuar aceptas los <Link href="/terminos">Términos</Link> y la{" "}
                   <Link href="/privacy">Política de privacidad</Link>.
                 </p>
               </>
