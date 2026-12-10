@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
@@ -192,35 +193,35 @@ export default async function Home({
         <div aria-hidden="true" className="v3-dusk" />
         <footer data-section="footer" className="v3-footer">
           <div className="ft-inner">
-            <div className="ft-wl-head">
-              <p className="v3-footer-claim">Noches en calma. Días enteros.</p>
-              <p className="v3-footer-sub">
-                Te avisamos cuando abra la app. Un correo, sin ruido.
-              </p>
-              <div className="v3-footer-wl">
-                <WaitlistForm variant="v3" />
+            <div className="ft-split">
+              <div className="ft-ring-col" aria-hidden="true">
+                <div className="ft-ring-glow" />
+                <div className="ft-ring-wrap">
+                  <Image
+                    src="/brand/galene-ring.webp"
+                    alt=""
+                    width={1670}
+                    height={975}
+                    unoptimized
+                    className="ft-ring-img"
+                  />
+                  <div className="ft-ring-ln ft-ring-ln-l" />
+                  <div className="ft-ring-ln ft-ring-ln-r" />
+                </div>
+              </div>
+
+              <div className="ft-form-col">
+                <p className="v3-footer-claim">Noches en calma. Días enteros.</p>
+                <p className="v3-footer-sub">
+                  Te avisamos cuando abra la app. Un correo, sin ruido.
+                </p>
+                <div className="v3-footer-wl">
+                  <WaitlistForm variant="v3" />
+                </div>
               </div>
             </div>
 
-            {/* Horizon divider: two lines, gold bridge in the center */}
-            <div aria-hidden="true" className="ft-horizon">
-              <div className="ft-horizon-l" />
-              <div className="ft-horizon-r" />
-              <svg
-                width="68"
-                height="40"
-                viewBox="0 0 68 40"
-                className="ft-horizon-arch"
-              >
-                <path
-                  d="M1 39.5A33 33 0 0 1 67 39.5"
-                  fill="none"
-                  stroke="#B8893E"
-                  strokeWidth="1.5"
-                />
-              </svg>
-              <div className="ft-horizon-sea" />
-            </div>
+            <div aria-hidden="true" className="ft-divider" />
 
             <div className="ft-grid">
               <div>
