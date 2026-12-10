@@ -2,7 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getSiteContentMap } from "@/lib/site-content";
-import "@/app/member-area.css";
+import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
+import "../pages.css";
 
 export const instant = false;
 
@@ -22,8 +23,12 @@ const FALLBACK_SECTIONS: LegalSection[] = [
     body: "Galene ofrece acompañamiento educativo, comunidad y productos físicos pensados para la noche. No reemplaza atención médica ni ofrece diagnósticos o planes de suspensión de medicamentos.",
   },
   {
-    title: "Membresía y pagos",
-    body: "Los pagos se procesan a través de Stripe. Puedes revisar tus pedidos y gestionar tu cuenta en cualquier momento desde Mi cuenta.",
+    title: "Compras y pagos",
+    body: "Los pagos de nuestra tienda se procesan de forma segura a través de Stripe. Puedes revisar el estado de tus pedidos y gestionar tus datos en cualquier momento desde Mi cuenta.",
+  },
+  {
+    title: "Envíos y devoluciones",
+    body: "Cada producto físico detalla sus tiempos de despacho y condiciones de cambio o devolución en su ficha de tienda. Si necesitas ayuda con un pedido, escríbenos y lo resolvemos contigo.",
   },
   {
     title: "Comunidad y respeto",
@@ -65,7 +70,7 @@ export default async function TerminosPage({
   const intro =
     typeof doc?.intro === "string" && doc.intro.trim()
       ? doc.intro.trim()
-      : "Condiciones claras sobre el uso de Galene, tu membresía y tus compras.";
+      : "Condiciones claras sobre el uso de Galene, tu cuenta y tus compras en la tienda.";
   const llcName =
     typeof company?.llc_name === "string" && company.llc_name.trim()
       ? company.llc_name.trim()
@@ -73,50 +78,56 @@ export default async function TerminosPage({
   const sections = extractSections(doc?.sections);
 
   return (
-    <div className="ma-pg">
-      <div className="ma-night pb-14">
-        <header className="flex items-center justify-between px-[max(24px,4vw)] py-6">
-          <Link href="/" className="ma-mark text-[#F6F1E9]">
-            GALENE
-          </Link>
-          <nav aria-label="Principal" className="flex items-center gap-5 text-[13px] text-[#C9CFD6]">
-            <Link href="/privacy" className="no-underline hover:text-[#F6F1E9]">
-              Privacidad
-            </Link>
-            <Link href="/inicio" className="no-underline hover:text-[#F6F1E9]">
-              Inicio
-            </Link>
+    <div className="pg">
+      <PageHeaderV3 />
+      <main className="pg-privacy-wrap">
+        {(!isPublished || isPreview) && (
+          <p className="pg-chip pg-privacy-chip">
+            {isPreview
+              ? "Vista previa de borrador (solo admin)"
+              : "Borrador · pendiente de revisión legal"}
+          </p>
+        )}
+
+        <h1 className="pg-serif pg-privacy-h1">Términos y condiciones</h1>
+        <p className="pg-privacy-lead">{intro}</p>
+
+        <div className="pg-privacy-split">
+          <nav className="pg-hide-sm pg-privacy-toc" aria-label="Secciones">
+            {sections.map((s, idx) => (
+              <a key={idx} href={`#t${idx}`}>
+                {s.title}
+              </a>
+            ))}
+            <a href="#t-contacto">Contacto</a>
           </nav>
-        </header>
 
-        <div className="mx-auto max-w-[820px] px-[max(24px,4vw)] pt-6">
-          {(!isPublished || isPreview) && (
-            <span className="inline-block rounded-full bg-[#B8893E]/20 px-3 py-1 text-xs text-[#e9cd92]">
-              {isPreview
-                ? "Vista previa de borrador (solo admin)"
-                : "Borrador · pendiente de revisión legal"}
-            </span>
-          )}
-          <h1 className="ma-serif mt-4 text-[clamp(42px,5vw,68px)] leading-[1.04]">
-            Términos de uso
-          </h1>
-          <p className="mt-4 max-w-[54ch] text-[17px] text-[#C9CFD6]">{intro}</p>
-          {llcName && (
-            <p className="mt-2 text-xs text-[#C9CFD6]/80">Operado por {llcName}</p>
-          )}
+          <div>
+            {sections.map((s, idx) => (
+              <section key={idx} id={`t${idx}`} className="pg-privacy-sec">
+                <h2 className="pg-serif">{s.title}</h2>
+                <p>{s.body}</p>
+              </section>
+            ))}
+
+            <section id="t-contacto" className="pg-privacy-sec">
+              <h2 className="pg-serif">Contacto</h2>
+              <p>
+                <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>{" "}
+                ·{" "}
+                {llcName ? (
+                  <span>{llcName}</span>
+                ) : (
+                  <span className="pg-ph">[razón social de la LLC y dirección]</span>
+                )}
+              </p>
+              <p style={{ marginTop: "12px" }}>
+                Consulta también nuestra{" "}
+                <Link href="/privacy">política de privacidad</Link>.
+              </p>
+            </section>
+          </div>
         </div>
-      </div>
-
-      <main className="mx-auto max-w-[820px] flex-1 px-[max(24px,4vw)] pb-24 pt-10">
-        {sections.map((sec, idx) => (
-          <section key={`${sec.title}-${idx}`} className="border-t border-[#E6E0D6] py-8">
-            <p className="ma-cap text-[#B8893E]">{String(idx + 1).padStart(2, "0")}</p>
-            <h2 className="ma-serif mt-2 text-[30px] leading-[1.15]">{sec.title}</h2>
-            <p className="mt-3 max-w-[64ch] whitespace-pre-line text-[16px] leading-relaxed text-[#33384f]">
-              {sec.body}
-            </p>
-          </section>
-        ))}
       </main>
     </div>
   );
