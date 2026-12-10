@@ -7,12 +7,33 @@ import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "google" | "sent" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
   const configured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
+
+  async function signInWithGoogle() {
+    if (!configured) return;
+    setStatus("google");
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (authError) throw authError;
+    } catch (err) {
+      setStatus("error");
+      setError(
+        err instanceof Error ? err.message : "No se pudo abrir el acceso con Google."
+      );
+    }
+  }
 
   async function sendMagicLink(targetEmail: string) {
     if (!configured) return;
@@ -147,44 +168,83 @@ export default function LoginPage() {
               </div>
             </div>
           ) : (
-            <form onSubmit={onSubmit} className="mt-8 space-y-5">
-              <div className="space-y-2">
-                <label
-                  htmlFor="email"
-                  className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5A6B7E]"
-                >
-                  Correo electrónico
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A6B7E]" />
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="nombre@galene.co"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#DDD5C7] bg-white pl-10 pr-4 text-sm text-[#1F2340] placeholder:text-[#8E98A8] transition focus:border-[#B8893E] focus:outline-none focus:ring-2 focus:ring-[#B8893E]/20"
+            <div className="mt-8 space-y-5">
+              <button
+                type="button"
+                disabled={status === "loading" || status === "google"}
+                onClick={() => void signInWithGoogle()}
+                className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#DDD5C7] bg-white px-5 text-sm font-semibold text-[#1F2340] shadow-xs transition hover:border-[#B8893E] hover:bg-[#FBF8F3] disabled:opacity-60"
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
                   />
-                </div>
+                  <path
+                    fill="#34A853"
+                    d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M3.97 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A8.96 8.96 0 0 0 9 0 9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+                  />
+                </svg>
+                <span>
+                  {status === "google" ? "Abriendo Google…" : "Continuar con Google"}
+                </span>
+              </button>
+
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#E6E0D6]" />
+                <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#8E98A8]">
+                  o con tu correo
+                </span>
+                <div className="h-px flex-1 bg-[#E6E0D6]" />
               </div>
 
-              {status === "error" && error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-700">
-                  {error}
+              <form onSubmit={onSubmit} className="space-y-5">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="email"
+                    className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5A6B7E]"
+                  >
+                    Correo electrónico
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A6B7E]" />
+                    <input
+                      id="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="nombre@galenesleep.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="h-12 w-full rounded-xl border border-[#DDD5C7] bg-white pl-10 pr-4 text-sm text-[#1F2340] placeholder:text-[#8E98A8] transition focus:border-[#B8893E] focus:outline-none focus:ring-2 focus:ring-[#B8893E]/20"
+                    />
+                  </div>
                 </div>
-              )}
 
-              <button
-                type="submit"
-                disabled={status === "loading"}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#161A31] px-5 text-sm font-semibold text-[#F6F1E9] shadow-sm transition hover:bg-[#23284A] disabled:opacity-60"
-              >
-                <span>{status === "loading" ? "Enviando enlace…" : "Enviar enlace de acceso"}</span>
-                {status !== "loading" && <ArrowRight className="h-4 w-4 text-[#E9CD92]" />}
-              </button>
-            </form>
+                {status === "error" && error && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={status === "loading" || status === "google"}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#161A31] px-5 text-sm font-semibold text-[#F6F1E9] shadow-sm transition hover:bg-[#23284A] disabled:opacity-60"
+                >
+                  <span>{status === "loading" ? "Enviando enlace…" : "Enviar enlace de acceso"}</span>
+                  {status !== "loading" && <ArrowRight className="h-4 w-4 text-[#E9CD92]" />}
+                </button>
+              </form>
+            </div>
           )}
 
           <div className="mt-8 border-t border-[#E6E0D6] pt-6 text-xs leading-relaxed text-[#5A6B7E]">

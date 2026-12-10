@@ -25,8 +25,12 @@ export default async function JoinPage({
   const nextPath = rawNext ? safeRedirectPath(rawNext, "") || null : null;
   const initialError = rawError === "auth";
 
-  const appleEnabled = process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === "true";
-  const googleEnabled = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true";
+  const isTrue = (v: string | undefined) => {
+    const clean = v?.trim().toLowerCase();
+    return clean === "true" || clean === "1";
+  };
+  const appleEnabled = isTrue(process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED);
+  const googleEnabled = isTrue(process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null;
   const isProduction =
     process.env.VERCEL_ENV === "production" ||
