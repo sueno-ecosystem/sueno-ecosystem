@@ -114,7 +114,7 @@ export default async function TerminosPage({
             <section id="t-contacto" className="pg-privacy-sec">
               <h2 className="pg-serif">Contacto</h2>
               <p>
-                <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>{" "}
+                <a href="mailto:support@galenerituals.com">support@galenerituals.com</a>{" "}
                 ·{" "}
                 {llcName ? (
                   <span>{llcName}</span>

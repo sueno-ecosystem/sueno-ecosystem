@@ -197,8 +197,8 @@ export function AccountClient({
               <p className="pg-fine" style={{ margin: "14px 0 0" }}>
                 El portal de pagos estará disponible en cuanto se publique el
                 lanzamiento. Para cambios antes del lanzamiento escríbenos a{" "}
-                <a href="mailto:soporte@galenerituals.com">
-                  soporte@galenerituals.com
+                <a href="mailto:support@galenerituals.com">
+                  support@galenerituals.com
                 </a>
                 .
               </p>
@@ -337,8 +337,8 @@ export function AccountClient({
                   <p className="pg-fine" style={{ marginTop: "12px" }}>
                     Para confirmar el borrado definitivo durante la preventa,
                     escríbenos desde tu correo a{" "}
-                    <a href="mailto:soporte@galenerituals.com">
-                      soporte@galenerituals.com
+                    <a href="mailto:support@galenerituals.com">
+                      support@galenerituals.com
                     </a>
                     .
                   </p>

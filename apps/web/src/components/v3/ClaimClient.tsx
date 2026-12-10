@@ -98,7 +98,7 @@ export function ClaimClient({
 
             <p className="pg-fine pg-claim-foot">
               ¿No es tu compra? Escríbenos a{" "}
-              <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>
+              <a href="mailto:support@galenerituals.com">support@galenerituals.com</a>
             </p>
           </>
         )}
@@ -148,7 +148,7 @@ export function ClaimClient({
                 Entrar con otro correo
               </Link>
               <a
-                href="mailto:soporte@galenerituals.com"
+                href="mailto:support@galenerituals.com"
                 style={{
                   fontSize: "14px",
                   minHeight: "44px",
@@ -156,7 +156,7 @@ export function ClaimClient({
                   alignItems: "center",
                 }}
               >
-                soporte@galenerituals.com
+                support@galenerituals.com
               </a>
             </div>
           </>

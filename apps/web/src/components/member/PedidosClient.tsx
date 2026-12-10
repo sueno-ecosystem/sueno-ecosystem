@@ -183,7 +183,7 @@ export function PedidosClient({ orders }: { orders: UserOrderItem[] }) {
                         <p className="mt-2 text-[15px] text-[#1F2340]">{order.amountLabel}</p>
                         <div className="mt-3 flex flex-wrap gap-4 text-sm">
                           <a
-                            href="mailto:soporte@galenesleep.com"
+                            href="mailto:support@galenerituals.com"
                             className="underline underline-offset-4"
                           >
                             ¿Un problema con tu pedido?

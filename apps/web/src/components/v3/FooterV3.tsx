@@ -92,8 +92,8 @@ export function FooterV3({ withDusk = false }: { withDusk?: boolean }) {
             <nav aria-label="Ayuda" className="ft-nav">
               <p className="ft-h">Ayuda</p>
               <a href="mailto:hola@galenerituals.com">hola@galenerituals.com</a>
-              <a href="mailto:soporte@galenerituals.com">
-                soporte@galenerituals.com
+              <a href="mailto:support@galenerituals.com">
+                support@galenerituals.com
               </a>
               <Link href="/privacy">Privacidad</Link>
               <Link href="/terminos">Términos</Link>

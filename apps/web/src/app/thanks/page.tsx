@@ -67,8 +67,8 @@ export default function Thanks() {
 
         <p className="pg-fine-night pg-thanks-help">
           ¿Algo no está bien? Escríbenos a{" "}
-          <a href="mailto:soporte@galenerituals.com">
-            soporte@galenerituals.com
+          <a href="mailto:support@galenerituals.com">
+            support@galenerituals.com
           </a>
         </p>
       </main>
