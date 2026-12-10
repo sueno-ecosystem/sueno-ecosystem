@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AvatarMenu } from "@/components/shared/AvatarMenu";
 
 export type MemberNavSection =
   | "inicio"
@@ -50,8 +51,6 @@ export function MemberHeader({
     );
   }
 
-  const initial = (firstName?.trim()[0] || "G").toUpperCase();
-
   const navItems: Array<{ key: MemberNavSection; href: string; label: string }> = [
     { key: "inicio", href: "/inicio", label: "Inicio" },
     { key: "comunidad", href: "/comunidad", label: "Comunidad" },
@@ -79,26 +78,11 @@ export function MemberHeader({
           ))}
         </nav>
 
-        <Link
-          href="/account"
-          className={`ma-avlink ${active === "account" ? "on" : ""}`}
-          aria-label="Mi cuenta"
-          title="Mi cuenta"
-        >
-          <span className="ma-av overflow-hidden" aria-hidden="true">
-            {avatarUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={avatarUrl}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="h-full w-full rounded-full object-cover"
-              />
-            ) : (
-              initial
-            )}
-          </span>
-        </Link>
+        <AvatarMenu
+          firstName={firstName}
+          avatarUrl={avatarUrl}
+          isAccountActive={active === "account"}
+        />
       </header>
 
       <nav className="ma-mh-mobile-nav" aria-label="Principal móvil">
