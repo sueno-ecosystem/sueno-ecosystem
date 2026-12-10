@@ -233,10 +233,9 @@ export default async function Home({
 
               <nav aria-label="Explora" className="ft-nav">
                 <p className="ft-h">Explora</p>
-                <Link href="/comunidad">Comunidad</Link>
+                <a href="#v3top">Inicio</a>
                 <Link href="/tienda">Tienda</Link>
                 <Link href="/join">Entrar / Registrarse</Link>
-                <Link href="/account">Mi cuenta</Link>
                 <a href="#v3faq">Preguntas</a>
               </nav>
 

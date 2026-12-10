@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
@@ -43,6 +44,10 @@ export default async function InicioPage() {
     getMemberContext(),
     createWebServerSupabase(),
   ]);
+
+  if (!member.userId) {
+    redirect("/join?next=/inicio");
+  }
 
   const [teasersRes, videosRes, catalogItems] = supabase
     ? await Promise.all([

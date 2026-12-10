@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
@@ -19,6 +20,10 @@ export default async function AprendePage() {
     getMemberContext(),
     createWebServerSupabase(),
   ]);
+
+  if (!member.userId) {
+    redirect("/join?next=/aprende");
+  }
 
   const [{ data: videos }, { data: pillars }, { data: series }, { data: seriesItems }] =
     supabase

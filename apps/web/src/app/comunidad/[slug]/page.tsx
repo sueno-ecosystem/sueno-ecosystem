@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
@@ -88,6 +88,10 @@ export default async function ComunidadPostPage({
     getMemberContext(),
     createWebServerSupabase(),
   ]);
+
+  if (!member.userId) {
+    redirect(`/join?next=${encodeURIComponent(`/comunidad/${slug}`)}`);
+  }
 
   if (!supabase) notFound();
 

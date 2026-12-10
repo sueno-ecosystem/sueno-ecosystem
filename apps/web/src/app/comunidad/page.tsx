@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
@@ -28,6 +29,9 @@ export default async function ComunidadPage({
     createWebServerSupabase(),
     searchParams,
   ]);
+  if (!member.userId) {
+    redirect("/join?next=/comunidad");
+  }
   const preview = query.preview === "1";
 
   const [{ data: teasers }, { data: pillars }, likedRes, { show: podcastShow }] = supabase

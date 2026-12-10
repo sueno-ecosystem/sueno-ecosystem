@@ -19,9 +19,36 @@ export function MemberHeader({
   storeEnabled?: boolean;
   isSignedIn?: boolean;
 }) {
+  // Public storefront header for unauthenticated visitors (e.g. /tienda):
+  // Never expose member-area navigation (Inicio, Comunidad, Aprende, Avatar) before login.
+  if (!isSignedIn) {
+    return (
+      <header className="ma-mh">
+        <Link href="/" className="ma-mark">
+          GALENE
+        </Link>
+
+        <nav aria-label="Tienda">
+          <Link
+            href="/tienda"
+            className={active === "tienda" ? "on" : ""}
+            aria-current={active === "tienda" ? "page" : undefined}
+          >
+            Tienda
+          </Link>
+        </nav>
+
+        <Link
+          href="/join?next=/inicio"
+          className="inline-flex h-9 items-center rounded-full border border-[#B8893E] bg-[#161A31] px-4 text-xs font-medium text-[#F6F1E9] no-underline transition hover:bg-[#23284A]"
+        >
+          Entrar
+        </Link>
+      </header>
+    );
+  }
+
   const initial = (firstName?.trim()[0] || "G").toUpperCase();
-  const accountHref = isSignedIn ? "/account" : "/join";
-  const accountLabel = isSignedIn ? "Mi cuenta" : "Entrar";
 
   const navItems: Array<{ key: MemberNavSection; href: string; label: string }> = [
     { key: "inicio", href: "/inicio", label: "Inicio" },
@@ -51,10 +78,10 @@ export function MemberHeader({
         </nav>
 
         <Link
-          href={accountHref}
+          href="/account"
           className={`ma-avlink ${active === "account" ? "on" : ""}`}
-          aria-label={accountLabel}
-          title={accountLabel}
+          aria-label="Mi cuenta"
+          title="Mi cuenta"
         >
           <span className="ma-av" aria-hidden="true">
             {initial}
