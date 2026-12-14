@@ -211,7 +211,7 @@ export default async function ComunidadPostPage({
             G
           </span>
           <div>
-            <p className="m-0 text-[15px] font-medium text-[#1F2340]">[Fundadora]</p>
+            <p className="m-0 text-[15px] font-medium text-[#1F2340]">Galene</p>
             <p className="ma-meta m-0">{formatDateEs(publishedAt)}</p>
           </div>
         </div>

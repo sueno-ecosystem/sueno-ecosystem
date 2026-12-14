@@ -163,8 +163,12 @@ export default async function InicioPage() {
         </p>
         <h1 className="ma-serif mt-2 text-[clamp(42px,4.8vw,64px)] leading-[1.04]">
           {isEn
-            ? `Good evening, ${member.firstName || "welcome"}.`
-            : `Buenas noches, ${member.firstName || "[Nombre]"}.`}
+            ? member.firstName
+              ? `Good evening, ${member.firstName}.`
+              : "Good evening."
+            : member.firstName
+              ? `Buenas noches, ${member.firstName}.`
+              : "Buenas noches."}
         </h1>
 
         <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_280px] sm:px-9">

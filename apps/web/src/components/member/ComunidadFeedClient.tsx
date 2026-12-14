@@ -330,7 +330,7 @@ export function ComunidadFeedClient({
                           href={`/comunidad/${post.slug}`}
                           className="no-underline hover:underline"
                         >
-                          <strong className="font-medium">[Fundadora]</strong> {title}
+                          <strong className="font-medium">Galene</strong> {title}
                           {post.duration_seconds ? (
                             <span className="ma-meta">
                               {" "}
