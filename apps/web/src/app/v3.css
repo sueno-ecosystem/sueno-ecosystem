@@ -313,10 +313,10 @@
 
 .hb-joint {
   position: absolute;
-  z-index: 4;
+  z-index: 2;
   top: 78.1818%;
-  width: 34px;
-  height: 34px;
+  width: 11%;
+  height: 44px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   opacity: calc(var(--rl) * var(--rl));
@@ -325,81 +325,36 @@
 .hb-joint i {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle,
-    #fffdf7 0%,
-    rgba(255, 242, 206, 0.9) 12%,
-    rgba(218, 174, 98, 0.34) 34%,
-    transparent 68%
-  );
-  transform-origin: 50% 50%;
-}
-
-.hb-joint i::before,
-.hb-joint i::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
   border-radius: 999px;
-}
-
-.hb-joint i::before {
-  width: 46px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(233, 205, 146, 0.6) 26%,
-    #fffdf7 50%,
-    rgba(233, 205, 146, 0.6) 74%,
-    transparent 100%
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(245, 224, 176, 0.55) 0%,
+    rgba(184, 137, 62, 0.28) 45%,
+    rgba(184, 137, 62, 0) 75%
   );
-  box-shadow: 0 0 8px rgba(233, 205, 146, 0.6);
-}
-
-.hb-joint i::after {
-  width: 1px;
-  height: 46px;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(233, 205, 146, 0.6) 26%,
-    #fffdf7 50%,
-    rgba(233, 205, 146, 0.6) 74%,
-    transparent 100%
-  );
-  box-shadow: 0 0 8px rgba(233, 205, 146, 0.6);
+  filter: blur(20px);
+  transform-origin: 50% 50%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .hb-joint i {
-    animation: hbGlint 4.2s ease-in-out infinite;
+    animation: hbAura 5.6s ease-in-out infinite;
   }
   .hb-jR i {
-    animation-duration: 4.9s;
-    animation-delay: -1.6s;
+    animation-duration: 6.4s;
+    animation-delay: -2.2s;
   }
 }
 
-@keyframes hbGlint {
+@keyframes hbAura {
   0%,
   100% {
-    transform: scale(0.76) rotate(0deg);
-    opacity: 0.72;
+    transform: scale(0.92);
+    opacity: 0.52;
   }
-  42% {
-    transform: scale(1.14) rotate(12deg);
-    opacity: 1;
-  }
-  58% {
-    transform: scale(0.92) rotate(6deg);
-    opacity: 0.88;
-  }
-  78% {
-    transform: scale(1.05) rotate(-6deg);
-    opacity: 0.96;
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
   }
 }
 
