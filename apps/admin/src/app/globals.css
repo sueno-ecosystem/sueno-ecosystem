@@ -150,6 +150,7 @@ body {
 
 .jx-head {
   position: absolute;
+  z-index: 4;
   bottom: 12.3%;
   width: 90px;
   height: 16px;
@@ -175,6 +176,7 @@ body {
 
 .jx-flame {
   position: absolute;
+  z-index: 4;
   bottom: 12.3%;
   width: 12%;
   aspect-ratio: 1 / 2.2;

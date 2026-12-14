@@ -288,6 +288,7 @@
 
 .hb-headRing {
   position: absolute;
+  z-index: 4;
   top: 50.3409%;
   height: 30.1136%;
   width: 60px;
@@ -312,6 +313,7 @@
 
 .hb-joint {
   position: absolute;
+  z-index: 4;
   top: 78.1818%;
   width: 4.8611%;
   aspect-ratio: 1 / 2.2;
@@ -340,6 +342,7 @@
 
 .hb-pool {
   position: absolute;
+  z-index: 4;
   top: 78.1818%;
   width: 9.7222%;
   height: 14px;
@@ -363,6 +366,7 @@
 
 .hb-spark {
   position: absolute;
+  z-index: 4;
   top: 82.8409%;
   left: calc(var(--f) * 100%);
   width: 34px;

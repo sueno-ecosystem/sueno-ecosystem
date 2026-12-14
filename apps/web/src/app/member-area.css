@@ -337,6 +337,7 @@ main.ma-wrap {
 
 .jx-head {
   position: absolute;
+  z-index: 4;
   bottom: 12.3%;
   width: 90px;
   height: 16px;
@@ -362,6 +363,7 @@ main.ma-wrap {
 
 .jx-flame {
   position: absolute;
+  z-index: 4;
   bottom: 12.3%;
   width: 12%;
   aspect-ratio: 1 / 2.2;

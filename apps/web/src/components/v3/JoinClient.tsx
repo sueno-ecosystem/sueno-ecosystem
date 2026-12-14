@@ -150,10 +150,11 @@ export function JoinClient({
           : "Sin contraseñas. Entra con un enlace a tu correo.";
 
   return (
-    <div className="pg pg-join-split">
-      <section className="pg-join-left">
-        <PageHeaderV3 hideNav locale={locale} theme="day" />
-        <div className="pg-join-body">
+    <div className="pg">
+      <PageHeaderV3 locale={locale} theme="day" />
+      <div className="pg-join-split">
+        <section className="pg-join-left">
+          <div className="pg-join-body">
           <div className="pg-join-inner">
             {!sent ? (
               <>
@@ -378,6 +379,7 @@ export function JoinClient({
           />
         </div>
       </aside>
+      </div>
     </div>
   );
 }
