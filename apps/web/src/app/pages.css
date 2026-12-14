@@ -255,6 +255,8 @@
 }
 
 .pg-ring-img {
+  position: relative;
+  z-index: 3;
   display: block;
   width: 100%;
   height: auto;
@@ -262,6 +264,7 @@
 
 .pg-ring-ln-l {
   position: absolute;
+  z-index: 1;
   left: -60%;
   right: 84.4%;
   bottom: 12.3%;
@@ -271,6 +274,7 @@
 
 .pg-ring-ln-r {
   position: absolute;
+  z-index: 1;
   left: 84.2%;
   right: -60%;
   bottom: 12.3%;
@@ -921,6 +925,7 @@
 
 .jx-ln {
   position: absolute;
+  z-index: 1;
   bottom: 12.3%;
   height: 2px;
   margin-bottom: -1px;
@@ -943,6 +948,8 @@
 }
 
 .jx-ring {
+  position: relative;
+  z-index: 3;
   clip-path: inset(0 100% 0 0);
   animation: jxDraw 0.8s linear 1.95s both;
 }

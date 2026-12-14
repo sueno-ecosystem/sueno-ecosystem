@@ -110,6 +110,8 @@ body {
 }
 
 .jx-ringimg {
+  position: relative;
+  z-index: 3;
   display: block;
   width: 100%;
   height: auto;
@@ -117,6 +119,7 @@ body {
 
 .jx-ln {
   position: absolute;
+  z-index: 1;
   bottom: 12.3%;
   height: 2px;
   margin-bottom: -1px;
@@ -139,6 +142,8 @@ body {
 }
 
 .jx-ring {
+  position: relative;
+  z-index: 3;
   clip-path: inset(0 100% 0 0);
   animation: jxDraw 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.55s both;
 }

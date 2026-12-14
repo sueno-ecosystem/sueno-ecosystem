@@ -304,21 +304,29 @@ export function JoinClient({
               </>
             ) : (
               <>
-                <p className="pg-cap pg-join-sent-cap">Enlace enviado</p>
-                <h1 className="pg-serif pg-join-h1">Revisa tu correo.</h1>
+                <p className="pg-cap pg-join-sent-cap">
+                  {isEn ? "Link sent" : "Enlace enviado"}
+                </p>
+                <h1 className="pg-serif pg-join-h1">
+                  {isEn ? "Check your email." : "Revisa tu correo."}
+                </h1>
                 <p className="pg-join-sub">
-                  Te enviamos un enlace a{" "}
+                  {isEn ? "We sent a link to " : "Te enviamos un enlace a "}
                   <strong style={{ color: "#1F2340", fontWeight: 500 }}>
-                    {email || "tu correo"}
+                    {email || (isEn ? "your email" : "tu correo")}
                   </strong>
-                  . Vence en una hora. Puedes cerrar esta pestaña.
+                  {isEn
+                    ? ". It expires in one hour. You can close this tab."
+                    : ". Vence en una hora. Puedes cerrar esta pestaña."}
                 </p>
 
                 <div className="pg-card pg-join-sent-card">
-                  ¿No llega? Revisa la carpeta de spam o promociones.{" "}
+                  {isEn
+                    ? "Didn't arrive? Check your spam or promotions folder. "
+                    : "¿No llega? Revisa la carpeta de spam o promociones. "}
                   {countdown > 0 ? (
                     <>
-                      Puedes pedir otro en{" "}
+                      {isEn ? "You can request another in " : "Puedes pedir otro en "}
                       <span style={{ color: "#1F2340", fontVariantNumeric: "tabular-nums" }}>
                         {mm}:{ss}
                       </span>
@@ -333,7 +341,7 @@ export function JoinClient({
                         setError(null);
                       }}
                     >
-                      Pedir otro enlace
+                      {isEn ? "Request another link" : "Pedir otro enlace"}
                     </button>
                   )}
                 </div>
@@ -347,7 +355,7 @@ export function JoinClient({
                       setError(null);
                     }}
                   >
-                    Usar otro correo
+                    {isEn ? "Use another email" : "Usar otro correo"}
                   </button>
                 </p>
               </>
@@ -361,8 +369,12 @@ export function JoinClient({
           <RingIntro
             maxWidth={420}
             priority
-            quote="“Una noche a la vez.”"
-            caption="Galene acompaña, no diagnostica"
+            quote={isEn ? "“One night at a time.”" : "“Una noche a la vez.”"}
+            caption={
+              isEn
+                ? "Galene accompanies, never diagnoses"
+                : "Galene acompaña, no diagnostica"
+            }
           />
         </div>
       </aside>

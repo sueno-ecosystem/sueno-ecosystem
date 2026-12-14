@@ -292,6 +292,8 @@ main.ma-wrap {
 }
 
 .jx-ringimg {
+  position: relative;
+  z-index: 3;
   display: block;
   width: 100%;
   height: auto;
@@ -299,6 +301,7 @@ main.ma-wrap {
 
 .jx-ln {
   position: absolute;
+  z-index: 1;
   bottom: 12.3%;
   height: 2px;
   margin-bottom: -1px;
@@ -321,8 +324,15 @@ main.ma-wrap {
 }
 
 .jx-ring {
+  position: relative;
+  z-index: 3;
   clip-path: inset(0 100% 0 0);
   animation: jxDraw 0.8s linear 1.95s both;
+}
+
+.jx-fade {
+  opacity: 0;
+  animation: jxIn 1.2s ease-out 3.6s both;
 }
 
 .jx-head {

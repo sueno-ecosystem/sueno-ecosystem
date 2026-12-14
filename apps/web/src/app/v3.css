@@ -194,6 +194,7 @@
 
 .hb-ln {
   position: absolute;
+  z-index: 1;
   height: 2px;
   margin-top: -1px;
   top: 78.1818%;
@@ -276,6 +277,7 @@
 
 .hb-ring {
   position: absolute;
+  z-index: 3;
   left: 30.6944%;
   top: 45.7955%;
   width: 38.6806%;
@@ -1600,11 +1602,12 @@ header.hb-top {
   width: 100%;
   height: auto;
   position: relative;
-  z-index: 1;
+  z-index: 3;
 }
 
 .ft-ring-ln {
   position: absolute;
+  z-index: 1;
   bottom: 12.3%;
   height: 1.5px;
   margin-bottom: -0.75px;
