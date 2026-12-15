@@ -260,6 +260,8 @@
   display: block;
   width: 100%;
   height: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
 }
 
 .pg-ring-ln-l {
@@ -977,22 +979,23 @@
 
 .jx-flame {
   position: absolute;
-  z-index: 2;
-  bottom: 11%;
-  width: 28%;
-  height: 36px;
+  z-index: 4;
+  bottom: 9%;
+  width: 44%;
+  height: 54px;
   transform: translate(-50%, 50%);
   border-radius: 999px;
   pointer-events: none;
   background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(245, 224, 176, 0.55) 0%,
-    rgba(184, 137, 62, 0.28) 45%,
-    rgba(184, 137, 62, 0) 75%
+    ellipse at 50% 45%,
+    rgba(233, 205, 146, 0.22) 0%,
+    rgba(184, 137, 62, 0.14) 32%,
+    rgba(31, 35, 64, 0.65) 62%,
+    rgba(31, 35, 64, 0) 85%
   );
-  filter: blur(18px);
+  filter: blur(24px);
   opacity: 0;
-  animation: jxIn 1.4s ease-out 2.6s both, jxAura 5.6s ease-in-out 4s infinite;
+  animation: jxIn 1.4s ease-out 2.2s both;
 }
 
 .jx-flame-l {
@@ -1001,20 +1004,7 @@
 
 .jx-flame-r {
   left: 84%;
-  animation-duration: 1.4s, 6.4s;
-  animation-delay: 2.8s, -2.2s;
-}
-
-@keyframes jxAura {
-  0%,
-  100% {
-    transform: translate(-50%, 50%) scale(0.92);
-    opacity: 0.52;
-  }
-  50% {
-    transform: translate(-50%, 50%) scale(1.12);
-    opacity: 0.85;
-  }
+  animation-delay: 2.35s;
 }
 
 .jx-quote {
