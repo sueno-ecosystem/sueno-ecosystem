@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 
 const ARCH_PATHS = [
-  { d: "M196.7 110A30 30 0 0 1 256.7 110", glowDelay: "0.90s", lineDelay: "0.00s" },
-  { d: "M395.8 110A30 30 0 0 1 455.8 110", glowDelay: "1.45s", lineDelay: "0.55s" },
-  { d: "M594.9 110A30 30 0 0 1 654.9 110", glowDelay: "2.00s", lineDelay: "1.10s" },
-  { d: "M794.0 110A30 30 0 0 1 854.0 110", glowDelay: "2.55s", lineDelay: "1.65s" },
-  { d: "M993.1 110A30 30 0 0 1 1053.1 110", glowDelay: "3.10s", lineDelay: "2.20s" },
+  { d: "M196.7 110A30 30 0 0 1 256.7 110", x1: 196.7, x2: 256.7, glowDelay: "0.70s", lineDelay: "0.00s" },
+  { d: "M395.8 110A30 30 0 0 1 455.8 110", x1: 395.8, x2: 455.8, glowDelay: "1.25s", lineDelay: "0.55s" },
+  { d: "M594.9 110A30 30 0 0 1 654.9 110", x1: 594.9, x2: 654.9, glowDelay: "1.80s", lineDelay: "1.10s" },
+  { d: "M794.0 110A30 30 0 0 1 854.0 110", x1: 794.0, x2: 854.0, glowDelay: "2.35s", lineDelay: "1.65s" },
+  { d: "M993.1 110A30 30 0 0 1 1053.1 110", x1: 993.1, x2: 1053.1, glowDelay: "2.90s", lineDelay: "2.20s" },
 ] as const;
 
 const STAGES = [
@@ -137,20 +137,22 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
 
           <svg viewBox="0 0 1200 170" aria-hidden="true" className="v3-life-svg">
             <defs>
-              <filter id="lifeGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="6" />
+              <linearGradient id="lifeRingGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#F2DEA8" />
+                <stop offset="42%" stopColor="#D7B165" />
+                <stop offset="78%" stopColor="#B8893E" />
+                <stop offset="100%" stopColor="#946828" />
+              </linearGradient>
+              <filter id="lifeGlowUp" x="-50%" y="-80%" width="200%" height="220%">
+                <feOffset dx="0" dy="-4" result="up" />
+                <feGaussianBlur in="up" stdDeviation="6.5" />
+              </filter>
+              <filter id="lifeJointBlur" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="2.6" />
               </filter>
             </defs>
-            <g filter="url(#lifeGlow)" className="v3-life-glow">
-              {ARCH_PATHS.map((arc) => (
-                <path
-                  key={arc.d}
-                  className="lg"
-                  style={{ transitionDelay: arc.glowDelay }}
-                  d={arc.d}
-                />
-              ))}
-            </g>
+
+            {/* 1. White horizon line segments (behind the rings) */}
             <path
               d="M40.0 110H196.7M256.7 110H395.8M455.8 110H594.9M654.9 110H794.0M854.0 110H993.1M1053.1 110H1160.0"
               stroke="#F6F1E9"
@@ -159,10 +161,24 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
               strokeLinecap="round"
               fill="none"
             />
-            <g fill="none" stroke="#B8893E" strokeWidth="2" strokeLinecap="round">
+
+            {/* 2. Tight upward ring-shaped champagne glow */}
+            <g filter="url(#lifeGlowUp)" className="v3-life-glow">
               {ARCH_PATHS.map((arc) => (
                 <path
-                  key={arc.d}
+                  key={`glow-${arc.d}`}
+                  className="lg"
+                  style={{ transitionDelay: arc.glowDelay }}
+                  d={arc.d}
+                />
+              ))}
+            </g>
+
+            {/* 3. Sculpted mini Galene gold rings (on top of the white line, animate on & off) */}
+            <g fill="none" stroke="url(#lifeRingGold)" strokeWidth="7.5" strokeLinecap="butt">
+              {ARCH_PATHS.map((arc) => (
+                <path
+                  key={`ring-${arc.d}`}
                   className="lb"
                   pathLength={1}
                   style={{ transitionDelay: arc.lineDelay }}
@@ -170,6 +186,35 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
                 />
               ))}
             </g>
+
+            {/* 4. Subtle metallic specular highlight along the crown of each mini ring */}
+            <g fill="none" stroke="#F8E7B9" strokeOpacity="0.72" strokeWidth="1.4" strokeLinecap="butt">
+              {ARCH_PATHS.map((arc) => (
+                <path
+                  key={`sheen-${arc.d}`}
+                  className="lb"
+                  pathLength={1}
+                  style={{ transitionDelay: arc.lineDelay }}
+                  d={arc.d}
+                />
+              ))}
+            </g>
+
+            {/* 5. Tight dark Noche blurred shadows in front of the two base joints */}
+            <g filter="url(#lifeJointBlur)">
+              {ARCH_PATHS.map((arc) => (
+                <g
+                  key={`joints-${arc.d}`}
+                  className="lj"
+                  style={{ transitionDelay: arc.glowDelay }}
+                >
+                  <ellipse cx={arc.x1} cy={110.5} rx={6.5} ry={4.2} fill="rgba(31, 35, 64, 0.94)" />
+                  <ellipse cx={arc.x2} cy={110.5} rx={6.5} ry={4.2} fill="rgba(31, 35, 64, 0.94)" />
+                </g>
+              ))}
+            </g>
+
+            {/* Baseline */}
             <path
               d="M40 144H1160"
               stroke="#C9CFD6"

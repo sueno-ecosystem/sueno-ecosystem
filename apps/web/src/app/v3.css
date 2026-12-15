@@ -1234,14 +1234,29 @@ header.hb-top {
 
 .lg {
   fill: none;
-  stroke: #B8893E;
-  stroke-width: 8;
+  stroke: #DFC487;
+  stroke-width: 9;
   opacity: 0;
-  transition: opacity 1.6s ease-out;
+  transition: opacity 1.4s ease-out;
 }
 
 .bridged .lg {
-  opacity: 0.45;
+  opacity: 0.52;
+}
+
+.lj {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+
+.bridged .lj {
+  opacity: 1;
+}
+
+.life-still .lb,
+.life-still .lg,
+.life-still .lj {
+  transition-delay: 0s !important;
 }
 
 .v3-life-stages {
