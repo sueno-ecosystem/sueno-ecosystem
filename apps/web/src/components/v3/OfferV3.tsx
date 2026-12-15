@@ -1,6 +1,24 @@
 import Link from "next/link";
 import { localizePath, type Locale } from "@/lib/i18n";
 
+// 22 closely spaced concentric longevity waves spanning the full frame edge-to-edge
+const LONGEVITY_WAVES = Array.from({ length: 22 }, (_, i) => {
+  const apexY = 58 + i * 28;
+  const edgeDrop = 76 + Math.round(i * 1.4);
+  const edgeY = apexY + edgeDrop;
+  const ctrlY = apexY + 14;
+  // Softly fade toward top and bottom edges so waves melt into Marfil
+  const distFromMid = Math.abs(i - 10.5) / 10.5;
+  const opacity = Number((0.46 - distFromMid * 0.28).toFixed(2));
+  const strokeWidth = i % 4 === 0 ? 1.15 : 0.85;
+  return {
+    id: i,
+    d: `M-40 ${edgeY} C 290 ${ctrlY + 20}, 520 ${apexY}, 720 ${apexY} C 920 ${apexY}, 1150 ${ctrlY + 20}, 1480 ${edgeY}`,
+    opacity,
+    strokeWidth,
+  };
+});
+
 export function OfferV3({ locale = "es" }: { locale?: Locale }) {
   const isEn = locale === "en";
   return (
@@ -9,86 +27,48 @@ export function OfferV3({ locale = "es" }: { locale?: Locale }) {
       data-section="offer"
       className="v3-offer relative overflow-hidden"
     >
-      {/* Bespoke Longevity Background: delicate concentric horizon ripples / growth rings */}
+      {/* Full-width longevity waves across the entire frame */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
       >
         <svg
-          viewBox="0 0 1440 620"
+          viewBox="0 0 1440 720"
           fill="none"
-          preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full min-w-[960px]"
+          preserveAspectRatio="none"
+          className="h-full w-full"
         >
           <defs>
-            <radialGradient id="longevityGlow" cx="50%" cy="52%" r="48%">
-              <stop offset="0%" stopColor="#B8893E" stopOpacity="0.14" />
-              <stop offset="55%" stopColor="#D8C5A0" stopOpacity="0.06" />
+            <radialGradient id="longevityGlow" cx="50%" cy="54%" r="54%">
+              <stop offset="0%" stopColor="#B8893E" stopOpacity="0.13" />
+              <stop offset="55%" stopColor="#D8C5A0" stopOpacity="0.05" />
               <stop offset="100%" stopColor="#F6F1E9" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="longevityStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#B8893E" stopOpacity="0" />
-              <stop offset="22%" stopColor="#B8893E" stopOpacity="0.32" />
-              <stop offset="50%" stopColor="#8A6528" stopOpacity="0.42" />
-              <stop offset="78%" stopColor="#B8893E" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#B8893E" stopOpacity="0" />
+              <stop offset="0%" stopColor="#B8893E" stopOpacity="0.22" />
+              <stop offset="25%" stopColor="#B8893E" stopOpacity="0.48" />
+              <stop offset="50%" stopColor="#8A6528" stopOpacity="0.62" />
+              <stop offset="75%" stopColor="#B8893E" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#B8893E" stopOpacity="0.22" />
             </linearGradient>
           </defs>
 
-          <rect width="1440" height="620" fill="url(#longevityGlow)" />
+          <rect width="1440" height="720" fill="url(#longevityGlow)" />
 
-          {/* Calm concentric longevity waves (nights accumulating into decades) */}
-          <path
-            d="M-60 440 C 280 355, 520 330, 720 330 C 920 330, 1160 355, 1500 440"
-            stroke="url(#longevityStroke)"
-            strokeWidth="1.2"
-            opacity="0.72"
-          />
-          <path
-            d="M-60 475 C 290 385, 525 358, 720 358 C 915 358, 1150 385, 1500 475"
-            stroke="url(#longevityStroke)"
-            strokeWidth="1"
-            opacity="0.58"
-          />
-          <path
-            d="M-60 510 C 300 418, 530 390, 720 390 C 910 390, 1140 418, 1500 510"
-            stroke="url(#longevityStroke)"
-            strokeWidth="1"
-            opacity="0.45"
-          />
-          <path
-            d="M-60 548 C 310 452, 535 424, 720 424 C 905 424, 1130 452, 1500 548"
-            stroke="url(#longevityStroke)"
-            strokeWidth="0.9"
-            opacity="0.34"
-          />
-          <path
-            d="M-60 588 C 320 490, 540 462, 720 462 C 900 462, 1120 490, 1500 588"
-            stroke="url(#longevityStroke)"
-            strokeWidth="0.85"
-            opacity="0.24"
-          />
-          <path
-            d="M-60 404 C 270 324, 515 302, 720 302 C 925 302, 1170 324, 1500 404"
-            stroke="url(#longevityStroke)"
-            strokeWidth="0.9"
-            opacity="0.38"
-          />
-          <path
-            d="M-60 368 C 260 294, 510 274, 720 274 C 930 274, 1180 294, 1500 368"
-            stroke="url(#longevityStroke)"
-            strokeWidth="0.8"
-            opacity="0.22"
-          />
-
-          {/* Subtle milestone dots along the center longevity meridian */}
-          <circle cx="720" cy="330" r="2.5" fill="#B8893E" opacity="0.5" />
-          <circle cx="720" cy="390" r="2" fill="#B8893E" opacity="0.32" />
-          <circle cx="720" cy="462" r="1.8" fill="#B8893E" opacity="0.2" />
+          {LONGEVITY_WAVES.map((wave) => (
+            <path
+              key={wave.id}
+              d={wave.d}
+              stroke="url(#longevityStroke)"
+              strokeWidth={wave.strokeWidth}
+              opacity={wave.opacity}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
         </svg>
       </div>
 
-      <div className="relative z-10">
+      <div className="v3-offer-inner relative z-10">
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8A6528]">
           {isEn ? "Longevity · Night by night" : "Longevidad · Noche a noche"}
         </p>

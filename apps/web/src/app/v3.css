@@ -1525,10 +1525,14 @@ header.hb-top {
    8 · OFFER
    ========================================================================== */
 .v3-offer {
-  max-width: 1100px;
-  margin: 0 auto;
+  width: 100%;
   padding: clamp(96px, 12vw, 180px) 24px clamp(80px, 10vw, 140px);
   text-align: center;
+}
+
+.v3-offer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
 }
 
 .v3-offer-lead {
@@ -1607,10 +1611,11 @@ header.hb-top {
 }
 
 .v3-offer-price {
-  font-weight: 500;
-  font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.5rem, 2rem + 2.1vw, 3.65rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
 }
 
 .v3-offer-desc-day {
