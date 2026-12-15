@@ -38,6 +38,8 @@ export function FooterV3({
                 />
                 <div className="ft-ring-ln ft-ring-ln-l" />
                 <div className="ft-ring-ln ft-ring-ln-r" />
+                <div className="ft-ring-joint ft-ring-joint-l" />
+                <div className="ft-ring-joint ft-ring-joint-r" />
               </div>
             </div>
 

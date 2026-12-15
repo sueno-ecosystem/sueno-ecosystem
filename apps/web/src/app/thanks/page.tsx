@@ -58,6 +58,8 @@ export default async function Thanks() {
           />
           <div className="pg-ring-ln-l" />
           <div className="pg-ring-ln-r" />
+          <div className="pg-ring-joint pg-ring-joint-l" />
+          <div className="pg-ring-joint pg-ring-joint-r" />
         </div>
 
         <p className="pg-cap pg-thanks-cap">

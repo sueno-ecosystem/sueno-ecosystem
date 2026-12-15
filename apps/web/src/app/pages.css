@@ -284,6 +284,32 @@
   background: linear-gradient(90deg, #e9cd92, #F6F1E9 40%, rgba(246, 241, 233, 0));
 }
 
+.pg-ring-joint {
+  position: absolute;
+  z-index: 4;
+  bottom: 11.5%;
+  width: 20%;
+  height: 26px;
+  transform: translate(-50%, 50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 58%,
+    rgba(233, 205, 146, 0.62) 0%,
+    rgba(184, 137, 62, 0.34) 48%,
+    rgba(184, 137, 62, 0) 82%
+  );
+  filter: blur(7px);
+}
+
+.pg-ring-joint-l {
+  left: 15.6%;
+}
+
+.pg-ring-joint-r {
+  left: 84.2%;
+}
+
 /* ==========================================================================
    404 PAGE
    ========================================================================== */
@@ -988,9 +1014,9 @@
   pointer-events: none;
   background: radial-gradient(
     ellipse at 50% 58%,
-    rgba(31, 35, 64, 0.94) 0%,
-    rgba(31, 35, 64, 0.62) 48%,
-    rgba(31, 35, 64, 0) 82%
+    rgba(233, 205, 146, 0.62) 0%,
+    rgba(184, 137, 62, 0.34) 48%,
+    rgba(184, 137, 62, 0) 82%
   );
   filter: blur(7px);
   opacity: 0;
