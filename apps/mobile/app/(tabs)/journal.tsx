@@ -44,6 +44,7 @@ export default function JournalScreen() {
   const { isEn } = useLocale();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [activeTag, setActiveTag] = useState<TriggerTagSlug | "all">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
 
   const refresh = useCallback(() => {
@@ -60,6 +61,15 @@ export default function JournalScreen() {
     if (activeTag === "all") return entries;
     return entries.filter((e) => e.tags.includes(activeTag));
   }, [entries, activeTag]);
+
+  const activeFilterLabel =
+    activeTag === "all"
+      ? isEn
+        ? `All nights (${entries.length})`
+        : `Todas las noches (${entries.length})`
+      : isEn
+        ? TRIGGER_TAG_LABELS[activeTag].en
+        : TRIGGER_TAG_LABELS[activeTag].es;
 
   const confirmDelete = (id: string) => {
     Alert.alert(
@@ -101,42 +111,74 @@ export default function JournalScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterScroll}
-        contentContainerStyle={styles.filterContent}
-      >
+      {/* Clean filter dropdown instead of scrolling tag clutter */}
+      <View style={styles.filterWrap}>
         <Pressable
-          onPress={() => setActiveTag("all")}
-          style={[styles.filterChip, activeTag === "all" && styles.filterChipActive]}
+          onPress={() => setFilterOpen((v) => !v)}
+          style={styles.filterTrigger}
         >
-          <Text
-            style={[
-              styles.filterText,
-              activeTag === "all" && styles.filterTextActive,
-            ]}
-          >
-            {isEn ? `All (${entries.length})` : `Todas (${entries.length})`}
+          <Text style={styles.filterTriggerLabel}>
+            {isEn ? "Filter: " : "Filtrar: "}
+            <Text style={styles.filterTriggerValue}>{activeFilterLabel}</Text>
           </Text>
+          <Text style={styles.chevron}>{filterOpen ? "▴" : "▾"}</Text>
         </Pressable>
 
-        {TRIGGER_TAGS.map((tag) => {
-          const active = activeTag === tag.slug;
-          const label = TRIGGER_TAG_LABELS[tag.slug];
-          return (
+        {filterOpen && (
+          <ScrollView style={styles.filterMenu} nestedScrollEnabled>
             <Pressable
-              key={tag.slug}
-              onPress={() => setActiveTag(tag.slug)}
-              style={[styles.filterChip, active && styles.filterChipActive]}
+              onPress={() => {
+                setActiveTag("all");
+                setFilterOpen(false);
+              }}
+              style={[
+                styles.filterOption,
+                activeTag === "all" && styles.filterOptionActive,
+              ]}
             >
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                {isEn ? label.en : label.es}
+              <Text
+                style={[
+                  styles.filterOptionText,
+                  activeTag === "all" && styles.filterOptionTextActive,
+                ]}
+              >
+                {isEn
+                  ? `All nights (${entries.length})`
+                  : `Todas las noches (${entries.length})`}
               </Text>
+              {activeTag === "all" ? <Text style={styles.check}>✓</Text> : null}
             </Pressable>
-          );
-        })}
-      </ScrollView>
+
+            {TRIGGER_TAGS.map((tag) => {
+              const active = activeTag === tag.slug;
+              const label = TRIGGER_TAG_LABELS[tag.slug];
+              return (
+                <Pressable
+                  key={tag.slug}
+                  onPress={() => {
+                    setActiveTag(tag.slug);
+                    setFilterOpen(false);
+                  }}
+                  style={[
+                    styles.filterOption,
+                    active && styles.filterOptionActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterOptionText,
+                      active && styles.filterOptionTextActive,
+                    ]}
+                  >
+                    {isEn ? label.en : label.es}
+                  </Text>
+                  {active ? <Text style={styles.check}>✓</Text> : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
 
       <ScrollView
         style={styles.list}
@@ -190,7 +232,10 @@ export default function JournalScreen() {
                 <View style={styles.tagRow}>
                   {entry.tags.map((slug) => (
                     <Text key={slug} style={styles.tagText}>
-                      · {isEn ? TRIGGER_TAG_LABELS[slug].en : TRIGGER_TAG_LABELS[slug].es}
+                      ·{" "}
+                      {isEn
+                        ? TRIGGER_TAG_LABELS[slug].en
+                        : TRIGGER_TAG_LABELS[slug].es}
                     </Text>
                   ))}
                 </View>
@@ -266,42 +311,73 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.72,
   },
-  filterScroll: {
-    maxHeight: 54,
+  filterWrap: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: GaleneColors.hairline,
   },
-  filterContent: {
-    paddingHorizontal: 24,
-    gap: 8,
+  filterTrigger: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: GaleneColors.nocheDeep,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: GaleneColors.hairline,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
   },
-  filterChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    borderRadius: 999,
+  filterTriggerLabel: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.brumaMuted,
+    fontSize: 13,
+  },
+  filterTriggerValue: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
+  },
+  chevron: {
+    color: GaleneColors.brumaMuted,
+    fontSize: 13,
+  },
+  filterMenu: {
+    marginTop: 8,
+    maxHeight: 240,
+    backgroundColor: GaleneColors.nocheDeep,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: GaleneColors.hairline,
   },
-  filterChipActive: {
-    borderColor: GaleneColors.luna,
+  filterOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  filterOptionActive: {
     backgroundColor: GaleneColors.lunaWash,
   },
-  filterText: {
+  filterOptionText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    color: GaleneColors.bruma,
+    fontSize: 13.5,
   },
-  filterTextActive: {
+  filterOptionTextActive: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
+  },
+  check: {
+    color: GaleneColors.lunaSoft,
+    fontSize: 13,
   },
   list: {
     flex: 1,
   },
   listContent: {
     paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 44,
   },
   emptyWrap: {

@@ -1,4 +1,4 @@
-import { TRIGGER_TAGS, type TriggerTagSlug } from "@galene/shared";
+import { TRIGGER_TAGS, type Pillar, type TriggerTagSlug } from "@galene/shared";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
@@ -23,6 +23,15 @@ const MOODS: { key: JournalMood; es: string; en: string }[] = [
   { key: "relieved", es: "Más liviana", en: "Lighter" },
 ];
 
+const PILLAR_GROUPS: { pillar: Pillar; es: string; en: string }[] = [
+  { pillar: "mind", es: "Mente", en: "Mind" },
+  { pillar: "environment", es: "Entorno", en: "Environment" },
+  { pillar: "knowledge", es: "Hábitos", en: "Habits" },
+  { pillar: "clothes", es: "Ropa y cuerpo", en: "Sleepwear" },
+  { pillar: "wearables", es: "Reloj y trackers", en: "Trackers" },
+  { pillar: "medications", es: "Medicación", en: "Medication" },
+];
+
 export function JournalComposerModal({
   visible,
   onClose,
@@ -40,6 +49,8 @@ export function JournalComposerModal({
   const [text, setText] = useState("");
   const [mood, setMood] = useState<JournalMood>("awake");
   const [selectedTags, setSelectedTags] = useState<TriggerTagSlug[]>([]);
+  const [moodOpen, setMoodOpen] = useState(false);
+  const [triggersOpen, setTriggersOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -62,11 +73,27 @@ export function JournalComposerModal({
       setText("");
       setSelectedTags([]);
       setMood("awake");
+      setMoodOpen(false);
+      setTriggersOpen(false);
       onClose();
     } finally {
       setSaving(false);
     }
   };
+
+  const currentMood = MOODS.find((m) => m.key === mood) ?? MOODS[0];
+  const triggerSummary =
+    selectedTags.length === 0
+      ? isEn
+        ? "None selected"
+        : "Ninguno"
+      : selectedTags.length === 1
+        ? isEn
+          ? TRIGGER_TAG_LABELS[selectedTags[0]].en
+          : TRIGGER_TAG_LABELS[selectedTags[0]].es
+        : isEn
+          ? `${selectedTags.length} selected`
+          : `${selectedTags.length} seleccionados`;
 
   return (
     <Modal
@@ -153,51 +180,119 @@ export function JournalComposerModal({
             />
           </View>
 
-          <View style={styles.divider} />
+          {/* Dropdown 1: Mood */}
+          <View style={styles.dropdownBlock}>
+            <Pressable
+              onPress={() => {
+                setMoodOpen((v) => !v);
+                setTriggersOpen(false);
+              }}
+              style={styles.dropdownTrigger}
+            >
+              <View>
+                <Text style={styles.dropdownLabel}>
+                  {isEn ? "HOW YOU FEEL" : "CÓMO TE SIENTES"}
+                </Text>
+                <Text style={styles.dropdownValue}>
+                  {isEn ? currentMood.en : currentMood.es}
+                </Text>
+              </View>
+              <Text style={styles.chevron}>{moodOpen ? "▴" : "▾"}</Text>
+            </Pressable>
 
-          <Text style={styles.sectionLabel}>
-            {isEn ? "HOW YOU FEEL" : "CÓMO TE SIENTES"}
-          </Text>
-          <View style={styles.chipRow}>
-            {MOODS.map((m) => {
-              const active = mood === m.key;
-              return (
-                <Pressable
-                  key={m.key}
-                  onPress={() => setMood(m.key)}
-                  style={[styles.chip, active && styles.chipActive]}
-                >
-                  <Text
-                    style={[styles.chipText, active && styles.chipTextActive]}
-                  >
-                    {isEn ? m.en : m.es}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {moodOpen && (
+              <View style={styles.dropdownMenu}>
+                {MOODS.map((m) => {
+                  const active = mood === m.key;
+                  return (
+                    <Pressable
+                      key={m.key}
+                      onPress={() => {
+                        setMood(m.key);
+                        setMoodOpen(false);
+                      }}
+                      style={[
+                        styles.dropdownOption,
+                        active && styles.dropdownOptionActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dropdownOptionText,
+                          active && styles.dropdownOptionTextActive,
+                        ]}
+                      >
+                        {isEn ? m.en : m.es}
+                      </Text>
+                      {active ? <Text style={styles.check}>✓</Text> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
-          <Text style={styles.sectionLabel}>
-            {isEn ? "OPTIONAL TRIGGERS" : "DETONANTES OPCIONALES"}
-          </Text>
-          <View style={styles.chipRow}>
-            {TRIGGER_TAGS.map((tag) => {
-              const active = selectedTags.includes(tag.slug);
-              const label = TRIGGER_TAG_LABELS[tag.slug];
-              return (
-                <Pressable
-                  key={tag.slug}
-                  onPress={() => toggleTag(tag.slug)}
-                  style={[styles.chip, active && styles.chipActive]}
-                >
-                  <Text
-                    style={[styles.chipText, active && styles.chipTextActive]}
-                  >
-                    {isEn ? label.en : label.es}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          {/* Dropdown 2: Optional Triggers grouped by category */}
+          <View style={styles.dropdownBlock}>
+            <Pressable
+              onPress={() => {
+                setTriggersOpen((v) => !v);
+                setMoodOpen(false);
+              }}
+              style={styles.dropdownTrigger}
+            >
+              <View style={styles.dropdownTriggerCopy}>
+                <Text style={styles.dropdownLabel}>
+                  {isEn ? "OPTIONAL TRIGGERS" : "DETONANTES OPCIONALES"}
+                </Text>
+                <Text style={styles.dropdownValue} numberOfLines={1}>
+                  {triggerSummary}
+                </Text>
+              </View>
+              <Text style={styles.chevron}>{triggersOpen ? "▴" : "▾"}</Text>
+            </Pressable>
+
+            {triggersOpen && (
+              <View style={styles.dropdownMenu}>
+                {PILLAR_GROUPS.map((group) => {
+                  const groupTags = TRIGGER_TAGS.filter(
+                    (t) => t.pillar === group.pillar
+                  );
+                  if (groupTags.length === 0) return null;
+                  return (
+                    <View key={group.pillar} style={styles.groupBlock}>
+                      <Text style={styles.groupTitle}>
+                        {isEn ? group.en : group.es}
+                      </Text>
+                      {groupTags.map((tag) => {
+                        const active = selectedTags.includes(tag.slug);
+                        const label = TRIGGER_TAG_LABELS[tag.slug];
+                        return (
+                          <Pressable
+                            key={tag.slug}
+                            onPress={() => toggleTag(tag.slug)}
+                            style={[
+                              styles.dropdownOption,
+                              active && styles.dropdownOptionActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dropdownOptionText,
+                                active && styles.dropdownOptionTextActive,
+                              ]}
+                            >
+                              {isEn ? label.en : label.es}
+                            </Text>
+                            {active ? <Text style={styles.check}>✓</Text> : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -278,55 +373,93 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: GaleneColors.hairline,
     padding: 18,
-    minHeight: 190,
+    minHeight: 200,
+    marginBottom: 24,
   },
   paperWrapFocused: {
     borderColor: GaleneColors.lunaBorder,
   },
   input: {
-    minHeight: 154,
+    minHeight: 164,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
     fontSize: 16,
     lineHeight: 26,
   },
-  divider: {
-    height: 1,
-    backgroundColor: GaleneColors.hairline,
-    marginVertical: 26,
+  dropdownBlock: {
+    marginBottom: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: GaleneColors.hairline,
+    backgroundColor: GaleneColors.nocheDeep,
+    overflow: "hidden",
   },
-  sectionLabel: {
+  dropdownTrigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  dropdownTriggerCopy: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  dropdownLabel: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2,
+    marginBottom: 3,
+  },
+  dropdownValue: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marfil,
+    fontSize: 14.5,
+  },
+  chevron: {
+    color: GaleneColors.brumaMuted,
+    fontSize: 14,
+  },
+  dropdownMenu: {
+    borderTopWidth: 1,
+    borderTopColor: GaleneColors.hairline,
+    paddingVertical: 6,
+  },
+  groupBlock: {
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  groupTitle: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.brumaMuted,
     fontSize: 10,
-    letterSpacing: 2.2,
-    marginBottom: 12,
+    letterSpacing: 1.8,
+    textTransform: "uppercase",
+    paddingHorizontal: 18,
+    paddingBottom: 4,
   },
-  chipRow: {
+  dropdownOption: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 24,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: GaleneColors.hairlineStrong,
-    backgroundColor: "transparent",
-  },
-  chipActive: {
-    borderColor: GaleneColors.luna,
+  dropdownOptionActive: {
     backgroundColor: GaleneColors.lunaWash,
   },
-  chipText: {
+  dropdownOptionText: {
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 13,
+    fontSize: 14,
   },
-  chipTextActive: {
+  dropdownOptionTextActive: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
+  },
+  check: {
+    color: GaleneColors.lunaSoft,
+    fontSize: 14,
   },
 });
