@@ -403,7 +403,32 @@ main.ma-wrap {
 }
 
 .jx-flame {
-  display: none;
+  position: absolute;
+  z-index: 4;
+  bottom: 11.5%;
+  width: 20%;
+  height: 26px;
+  transform: translate(-50%, 50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 58%,
+    rgba(31, 35, 64, 0.94) 0%,
+    rgba(31, 35, 64, 0.62) 48%,
+    rgba(31, 35, 64, 0) 82%
+  );
+  filter: blur(7px);
+  opacity: 0;
+  animation: jxIn 0.8s ease-out 2.1s both;
+}
+
+.jx-flame-l {
+  left: 15.6%;
+}
+
+.jx-flame-r {
+  left: 84.2%;
+  animation-delay: 2.2s;
 }
 
 .jx-quote {

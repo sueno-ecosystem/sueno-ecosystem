@@ -314,7 +314,27 @@
 }
 
 .hb-joint {
-  display: none;
+  position: absolute;
+  z-index: 4;
+  top: 78.8%;
+  width: 7.8%;
+  height: 28px;
+  transform: translate(-50%, -42%);
+  pointer-events: none;
+  opacity: var(--r);
+}
+
+.hb-joint i {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 58%,
+    rgba(31, 35, 64, 0.94) 0%,
+    rgba(31, 35, 64, 0.62) 48%,
+    rgba(31, 35, 64, 0) 82%
+  );
+  filter: blur(8px);
 }
 
 .hb-pool {
