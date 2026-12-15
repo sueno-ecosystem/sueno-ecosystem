@@ -1221,34 +1221,84 @@ header.hb-top {
   color: rgba(201, 207, 214, 0.8);
 }
 
+.v3-life-stage-wrap {
+  position: relative;
+  margin-top: 6px;
+}
+
 .v3-life-svg {
   display: block;
   width: 100%;
   height: auto;
-  margin-top: 6px;
 }
 
-.lb {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.8s cubic-bezier(0.45, 0.05, 0.2, 1);
+.v3-life-rings-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.bridged .lb {
-  stroke-dashoffset: 0;
+.v3-life-ring-slot {
+  position: absolute;
+  top: 64.706%;
+  width: 7.4%;
+  transform: translate(-50%, -87.7%);
 }
 
-.lj {
+.v3-life-ring-reveal {
+  width: 100%;
+  will-change: clip-path, opacity;
+  clip-path: inset(-80% 100% -20% -30%);
   opacity: 0;
-  transition: opacity 0.9s ease-out;
+  transition:
+    clip-path 1.15s cubic-bezier(0.45, 0.05, 0.2, 1),
+    opacity 0.45s ease-out;
 }
 
-.bridged .lj {
+.bridged .v3-life-ring-reveal {
+  clip-path: inset(-80% -30% -20% -30%);
   opacity: 1;
 }
 
-.life-still .lb,
-.life-still .lj {
+.v3-life-ring-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 -4px 10px rgba(233, 205, 146, 0.48))
+    drop-shadow(0 -10px 22px rgba(184, 137, 62, 0.28));
+}
+
+.v3-life-joint {
+  position: absolute;
+  bottom: 9.5%;
+  width: 24%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(31, 35, 64, 0.96) 0%,
+    rgba(31, 35, 64, 0.72) 48%,
+    rgba(31, 35, 64, 0) 78%
+  );
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 0.6s ease-out;
+}
+
+.v3-life-joint-l {
+  left: 3.5%;
+}
+
+.v3-life-joint-r {
+  right: 3.5%;
+}
+
+.bridged .v3-life-joint {
+  opacity: 1;
+}
+
+.life-still .v3-life-ring-reveal,
+.life-still .v3-life-joint {
   transition-delay: 0s !important;
 }
 
