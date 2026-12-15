@@ -1238,11 +1238,6 @@ header.hb-top {
   stroke-dashoffset: 0;
 }
 
-.v3-life-ring-wrap {
-  filter: drop-shadow(0 -3px 8px rgba(233, 205, 146, 0.44))
-    drop-shadow(0 -8px 18px rgba(184, 137, 62, 0.24));
-}
-
 .lj {
   opacity: 0;
   transition: opacity 0.9s ease-out;

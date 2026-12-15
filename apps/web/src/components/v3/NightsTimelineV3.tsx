@@ -141,6 +141,10 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
 
           <svg viewBox="0 0 1200 170" aria-hidden="true" className="v3-life-svg">
             <defs>
+              <filter id="lifeRingShadow" x="-45%" y="-90%" width="190%" height="240%">
+                <feDropShadow dx="0" dy="-5" stdDeviation="5.5" floodColor="#E9CD92" floodOpacity="0.62" />
+                <feDropShadow dx="0" dy="-12" stdDeviation="12" floodColor="#B8893E" floodOpacity="0.38" />
+              </filter>
               <filter id="lifeJointBlur" x="-100%" y="-100%" width="300%" height="300%">
                 <feGaussianBlur stdDeviation="2.6" />
               </filter>
@@ -176,7 +180,7 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
 
             {/* 2. Real Galene 3D rings (/brand/galene-ring.webp) revealed & taken off along the arch */}
             {ARCH_PATHS.map((arc) => (
-              <g key={`ring-${arc.id}`} className="v3-life-ring-wrap">
+              <g key={`ring-${arc.id}`} filter="url(#lifeRingShadow)">
                 <g mask={`url(#lifeRingMask-${arc.id})`}>
                   <image
                     href="/brand/galene-ring.webp"
