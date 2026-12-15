@@ -11,11 +11,15 @@ const LONGEVITY_WAVES = Array.from({ length: 22 }, (_, i) => {
   const distFromMid = Math.abs(i - 10.5) / 10.5;
   const opacity = Number((0.46 - distFromMid * 0.28).toFixed(2));
   const strokeWidth = i % 4 === 0 ? 1.15 : 0.85;
+  const delay = `${(-i * 0.48).toFixed(2)}s`;
+  const duration = `${(8.6 + (i % 4) * 0.9).toFixed(1)}s`;
   return {
     id: i,
-    d: `M-40 ${edgeY} C 290 ${ctrlY + 20}, 520 ${apexY}, 720 ${apexY} C 920 ${apexY}, 1150 ${ctrlY + 20}, 1480 ${edgeY}`,
+    d: `M-120 ${edgeY} C 280 ${ctrlY + 20}, 520 ${apexY}, 720 ${apexY} C 920 ${apexY}, 1160 ${ctrlY + 20}, 1560 ${edgeY}`,
     opacity,
     strokeWidth,
+    delay,
+    duration,
   };
 });
 
@@ -63,6 +67,11 @@ export function OfferV3({ locale = "es" }: { locale?: Locale }) {
               strokeWidth={wave.strokeWidth}
               opacity={wave.opacity}
               vectorEffect="non-scaling-stroke"
+              className="v3-longevity-wave"
+              style={{
+                animationDelay: wave.delay,
+                animationDuration: wave.duration,
+              }}
             />
           ))}
         </svg>
