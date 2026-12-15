@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { GaleneRingMark } from "@/components/GaleneRingMark";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts, webNoOutline } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
 
@@ -20,6 +20,7 @@ export default function SignInModal() {
   const { sendMagicLink, configured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +33,10 @@ export default function SignInModal() {
       if (res.ok) {
         setSent(true);
       } else {
-        setError(res.error ?? (isEn ? "Could not send link." : "No se pudo enviar el enlace."));
+        setError(
+          res.error ??
+            (isEn ? "Could not send link." : "No se pudo enviar el enlace.")
+        );
       }
     } finally {
       setSending(false);
@@ -46,7 +50,7 @@ export default function SignInModal() {
         style={styles.inner}
       >
         <View style={styles.centerBlock}>
-          <GaleneRingMark width={150} />
+          <GaleneRingMark width={160} />
           <Text style={styles.title}>
             {isEn ? "Welcome back to Galene." : "Bienvenida de vuelta a Galene."}
           </Text>
@@ -58,7 +62,7 @@ export default function SignInModal() {
         </View>
 
         {sent ? (
-          <View style={styles.sentCard}>
+          <View style={styles.sentWrap}>
             <Text style={styles.sentTitle}>
               {isEn ? "Check your inbox." : "Revisa tu correo."}
             </Text>
@@ -88,12 +92,15 @@ export default function SignInModal() {
             <TextInput
               value={email}
               onChangeText={setEmail}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
               placeholder={isEn ? "you@email.com" : "tu@correo.com"}
               placeholderTextColor={GaleneColors.brumaMuted}
-              style={styles.input}
+              selectionColor={GaleneColors.lunaSoft}
+              style={[styles.input, focused && styles.inputFocused, webNoOutline]}
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -126,105 +133,112 @@ export default function SignInModal() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   inner: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
     justifyContent: "center",
   },
   centerBlock: {
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 32,
   },
   title: {
-    marginTop: 22,
+    marginTop: 24,
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 25,
+    fontSize: 33,
+    lineHeight: 38,
     textAlign: "center",
   },
   subtitle: {
     marginTop: 10,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
     fontSize: 14,
     textAlign: "center",
-    lineHeight: 21,
-    maxWidth: 310,
+    lineHeight: 22,
+    maxWidth: 300,
   },
   form: {
-    gap: 12,
+    gap: 14,
   },
   input: {
-    backgroundColor: GaleneColors.surface,
+    backgroundColor: GaleneColors.nocheDeep,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: GaleneColors.borderStrong,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderColor: GaleneColors.hairlineStrong,
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
     fontSize: 15,
   },
+  inputFocused: {
+    borderColor: GaleneColors.lunaBorder,
+  },
   submitBtn: {
-    backgroundColor: GaleneColors.marfil,
+    borderWidth: 1.25,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.lunaWash,
     borderRadius: 999,
     paddingVertical: 15,
     alignItems: "center",
   },
   submitText: {
-    color: GaleneColors.nocheDeep,
-    fontSize: 15,
-    fontWeight: "600",
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
+    fontSize: 14,
+    letterSpacing: 0.3,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.72,
   },
   error: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.dangerText,
     fontSize: 13,
     textAlign: "center",
   },
   warn: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.lunaSoft,
     fontSize: 12,
     lineHeight: 18,
     textAlign: "center",
-    backgroundColor: GaleneColors.surface,
-    padding: 12,
-    borderRadius: 12,
   },
-  sentCard: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 22,
+  sentWrap: {
     alignItems: "center",
+    paddingVertical: 12,
   },
   sentTitle: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.marfil,
-    fontSize: 20,
-    fontWeight: "500",
+    fontSize: 28,
   },
   sentSub: {
-    marginTop: 8,
+    marginTop: 10,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 21,
     textAlign: "center",
   },
   outlineBtn: {
-    marginTop: 18,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
+    marginTop: 22,
+    paddingHorizontal: 26,
+    paddingVertical: 11,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: GaleneColors.luna,
   },
   outlineText: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontSize: 14,
+    fontSize: 13,
   },
 });

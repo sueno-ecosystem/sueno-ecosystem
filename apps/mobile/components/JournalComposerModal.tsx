@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts, webNoOutline } from "@/constants/theme";
 import { TRIGGER_TAG_LABELS, useLocale } from "@/lib/i18n";
 import type { JournalMood } from "@/lib/journal";
 
@@ -40,6 +40,7 @@ export function JournalComposerModal({
   const [text, setText] = useState("");
   const [mood, setMood] = useState<JournalMood>("awake");
   const [selectedTags, setSelectedTags] = useState<TriggerTagSlug[]>([]);
+  const [focused, setFocused] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const toggleTag = (slug: TriggerTagSlug) => {
@@ -78,21 +79,23 @@ export function JournalComposerModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.root}
       >
+        {/* Hairline editorial header */}
         <View style={styles.header}>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable onPress={onClose} hitSlop={12}>
             <Text style={styles.cancelText}>
-              {isEn ? "Cancel" : "Cancelar"}
+              {isEn ? "Close" : "Cerrar"}
             </Text>
           </Pressable>
-          <Text style={styles.headerTitle}>
-            {isEn ? "4am Journal" : "Diario de las 4am"}
+          <Text style={styles.headerBrand}>
+            {isEn ? "THE 4AM JOURNAL" : "DIARIO DE LAS 4AM"}
           </Text>
           <Pressable
             onPress={handleSave}
             disabled={!text.trim() || saving}
-            style={[
+            style={({ pressed }) => [
               styles.saveBtn,
               (!text.trim() || saving) && styles.saveBtnDisabled,
+              pressed && styles.pressed,
             ]}
           >
             <Text style={styles.saveText}>
@@ -111,38 +114,49 @@ export function JournalComposerModal({
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.privacyBanner}>
-            <Text style={styles.privacyText}>
-              {isEn
-                ? "Private on this device. Your words are never sent to our servers."
-                : "Privado en este dispositivo. Lo que escribes nunca sale de tu teléfono."}
-            </Text>
-          </View>
-
           <Text style={styles.prompt}>
             {isEn
               ? "What are you carrying tonight?"
               : "¿Qué estás cargando esta noche?"}
           </Text>
 
-          <TextInput
-            multiline
-            autoFocus
-            value={text}
-            onChangeText={setText}
-            placeholder={
-              isEn
-                ? "Let it out here, without judging it…"
-                : "Déjalo aquí, sin juzgarlo ni buscar soluciones ahora…"
-            }
-            placeholderTextColor={GaleneColors.brumaMuted}
-            style={styles.input}
-            textAlignVertical="top"
-          />
+          <Text style={styles.privacyCaption}>
+            {isEn
+              ? "Stays only on this device · never uploaded"
+              : "Se queda solo en este teléfono · nunca se sube"}
+          </Text>
+
+          <View
+            style={[
+              styles.paperWrap,
+              focused && styles.paperWrapFocused,
+            ]}
+          >
+            <TextInput
+              multiline
+              autoFocus
+              value={text}
+              onChangeText={setText}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={
+                isEn
+                  ? "Write it down without trying to solve it right now…"
+                  : "Déjalo aquí, sin juzgarlo ni buscar soluciones ahora…"
+              }
+              placeholderTextColor={GaleneColors.brumaMuted}
+              selectionColor={GaleneColors.lunaSoft}
+              style={[styles.input, webNoOutline]}
+              textAlignVertical="top"
+            />
+          </View>
+
+          <View style={styles.divider} />
 
           <Text style={styles.sectionLabel}>
-            {isEn ? "HOW YOU FEEL RIGHT NOW" : "CÓMO TE SIENTES AHORA"}
+            {isEn ? "HOW YOU FEEL" : "CÓMO TE SIENTES"}
           </Text>
           <View style={styles.chipRow}>
             {MOODS.map((m) => {
@@ -164,9 +178,7 @@ export function JournalComposerModal({
           </View>
 
           <Text style={styles.sectionLabel}>
-            {isEn
-              ? "OPTIONAL TRIGGERS (STAY LOCAL)"
-              : "DETONANTES OPCIONALES (SE QUEDAN AQUÍ)"}
+            {isEn ? "OPTIONAL TRIGGERS" : "DETONANTES OPCIONALES"}
           </Text>
           <View style={styles.chipRow}>
             {TRIGGER_TAGS.map((tag) => {
@@ -196,113 +208,125 @@ export function JournalComposerModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingTop: Platform.OS === "ios" ? 18 : 16,
-    paddingBottom: 14,
+    paddingBottom: 15,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.border,
+    borderBottomColor: GaleneColors.hairline,
   },
   cancelText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 15,
+    fontSize: 14,
   },
-  headerTitle: {
-    color: GaleneColors.marfil,
-    fontSize: 15,
-    fontWeight: "600",
-    letterSpacing: 0.4,
+  headerBrand: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 10,
+    letterSpacing: 2.4,
   },
   saveBtn: {
-    backgroundColor: GaleneColors.luna,
+    borderWidth: 1,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.lunaWash,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 999,
   },
   saveBtnDisabled: {
-    opacity: 0.4,
+    opacity: 0.35,
   },
   saveText: {
-    color: GaleneColors.nocheDeep,
-    fontSize: 13,
-    fontWeight: "600",
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
+    fontSize: 12,
+    letterSpacing: 0.4,
+  },
+  pressed: {
+    opacity: 0.72,
   },
   body: {
     flex: 1,
   },
   bodyContent: {
-    padding: 20,
-    paddingBottom: 48,
-  },
-  privacyBanner: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 20,
-  },
-  privacyText: {
-    color: GaleneColors.bruma,
-    fontSize: 12,
-    lineHeight: 18,
+    paddingHorizontal: 24,
+    paddingTop: 26,
+    paddingBottom: 56,
   },
   prompt: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.marfil,
-    fontSize: 22,
-    fontWeight: "400",
-    marginBottom: 12,
+    fontSize: 31,
+    lineHeight: 37,
+  },
+  privacyCaption: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.brumaMuted,
+    fontSize: 12,
+    marginTop: 6,
+    marginBottom: 22,
+  },
+  paperWrap: {
+    backgroundColor: GaleneColors.nocheDeep,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: GaleneColors.hairline,
+    padding: 18,
+    minHeight: 190,
+  },
+  paperWrapFocused: {
+    borderColor: GaleneColors.lunaBorder,
   },
   input: {
-    minHeight: 160,
+    minHeight: 154,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
     fontSize: 16,
-    lineHeight: 24,
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 16,
-    marginBottom: 24,
+    lineHeight: 26,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: GaleneColors.hairline,
+    marginVertical: 26,
   },
   sectionLabel: {
-    color: GaleneColors.lunaSoft,
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.8,
-    marginBottom: 10,
-    marginTop: 4,
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.brumaMuted,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    marginBottom: 12,
   },
   chipRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   chip: {
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.borderStrong,
-    backgroundColor: GaleneColors.surface,
+    borderColor: GaleneColors.hairlineStrong,
+    backgroundColor: "transparent",
   },
   chipActive: {
     borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaGlow,
+    backgroundColor: GaleneColors.lunaWash,
   },
   chipText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
     fontSize: 13,
   },
   chipTextActive: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontWeight: "500",
   },
 });

@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
 
@@ -70,14 +70,10 @@ export default function CommunityScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>
-          {isEn ? "Community" : "Comunidad"}
+        <Text style={styles.kicker}>
+          {isEn ? "DIARIO DE LAS 4AM" : "DIARIO DE LAS 4AM"}
         </Text>
-        <Text style={styles.subtitle}>
-          {isEn
-            ? "Stories, reflections, and podcast episodes"
-            : "Historias, reflexiones y episodios del podcast"}
-        </Text>
+        <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
       </View>
 
       <View style={styles.filterRow}>
@@ -108,6 +104,7 @@ export default function CommunityScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -124,7 +121,7 @@ export default function CommunityScreen() {
             <ActivityIndicator color={GaleneColors.lunaSoft} />
           </View>
         ) : visible.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={styles.emptyWrap}>
             <Text style={styles.emptyTitle}>
               {isEn
                 ? "New stories are on the way."
@@ -133,7 +130,7 @@ export default function CommunityScreen() {
             <Text style={styles.emptySub}>
               {isEn
                 ? "Pull down to refresh once episodes or articles are published."
-                : "Desliza hacia abajo para actualizar en cuanto se publiquen episodios o lecturas."}
+                : "Desliza hacia abajo para actualizar cuando se publiquen episodios o lecturas."}
             </Text>
           </View>
         ) : (
@@ -159,7 +156,7 @@ export default function CommunityScreen() {
                     params: { slug: post.slug },
                   })
                 }
-                style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.item, pressed && styles.pressed]}
               >
                 {coverUrl && (
                   <Image
@@ -168,26 +165,24 @@ export default function CommunityScreen() {
                     resizeMode="cover"
                   />
                 )}
-                <View style={styles.cardBody}>
-                  <Text style={styles.badge}>
-                    {post.type === "episode"
-                      ? post.episode_number
-                        ? isEn
-                          ? `PODCAST · EPISODE ${post.episode_number}`
-                          : `PODCAST · EPISODIO ${post.episode_number}`
-                        : "PODCAST"
-                      : isEn
-                        ? "ARTICLE"
-                        : "LECTURA"}
-                    {mins ? ` · ${mins} MIN` : ""}
+                <Text style={styles.badge}>
+                  {post.type === "episode"
+                    ? post.episode_number
+                      ? isEn
+                        ? `PODCAST · EPISODE ${post.episode_number}`
+                        : `PODCAST · EPISODIO ${post.episode_number}`
+                      : "PODCAST"
+                    : isEn
+                      ? "ARTICLE"
+                      : "LECTURA"}
+                  {mins ? ` · ${mins} MIN` : ""}
+                </Text>
+                <Text style={styles.cardTitle}>{title}</Text>
+                {excerpt ? (
+                  <Text style={styles.cardExcerpt} numberOfLines={2}>
+                    {excerpt}
                   </Text>
-                  <Text style={styles.cardTitle}>{title}</Text>
-                  {excerpt ? (
-                    <Text style={styles.cardExcerpt} numberOfLines={2}>
-                      {excerpt}
-                    </Text>
-                  ) : null}
-                </View>
+                ) : null}
               </Pressable>
             );
           })
@@ -200,117 +195,117 @@ export default function CommunityScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 14,
+  },
+  kicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2.2,
+    marginBottom: 4,
   },
   title: {
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 22,
-    fontWeight: "500",
-  },
-  subtitle: {
-    marginTop: 2,
-    color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 32,
+    lineHeight: 35,
   },
   filterRow: {
     flexDirection: "row",
     gap: 8,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingHorizontal: 24,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
   filterBtn: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.border,
-    backgroundColor: GaleneColors.surface,
+    borderColor: GaleneColors.hairline,
   },
   filterBtnActive: {
     borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaGlow,
+    backgroundColor: GaleneColors.lunaWash,
   },
   filterText: {
-    color: GaleneColors.bruma,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.brumaMuted,
     fontSize: 12,
   },
   filterTextActive: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontWeight: "500",
   },
   scroll: {
     flex: 1,
   },
   list: {
-    paddingHorizontal: 20,
-    paddingBottom: 36,
-    gap: 14,
+    paddingHorizontal: 24,
+    paddingBottom: 44,
   },
   center: {
-    paddingVertical: 48,
+    paddingVertical: 56,
     alignItems: "center",
   },
-  emptyCard: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 26,
+  emptyWrap: {
+    paddingVertical: 56,
     alignItems: "center",
-    marginTop: 16,
   },
   emptyTitle: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.marfil,
-    fontSize: 18,
+    fontSize: 25,
     textAlign: "center",
   },
   emptySub: {
     marginTop: 8,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
-    fontSize: 13,
+    fontSize: 13.5,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 21,
+    maxWidth: 290,
   },
-  card: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    overflow: "hidden",
+  item: {
+    paddingVertical: 22,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.72,
   },
   cover: {
     width: "100%",
-    height: 170,
-    backgroundColor: GaleneColors.noche,
-  },
-  cardBody: {
-    padding: 16,
+    height: 190,
+    borderRadius: 16,
+    marginBottom: 14,
+    backgroundColor: GaleneColors.nocheDeep,
   },
   badge: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaSoft,
     fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1.5,
+    letterSpacing: 1.8,
     marginBottom: 6,
   },
   cardTitle: {
+    fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.marfil,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "500",
+    fontSize: 24,
+    lineHeight: 29,
   },
   cardExcerpt: {
     marginTop: 6,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 21,
   },
 });

@@ -1,30 +1,37 @@
+import { Platform } from "react-native";
+
+/**
+ * Editorial Noche tokens matching Galene's web member area (member-area.css)
+ * tuned for zero glare at 4am.
+ */
 export const GaleneColors = {
-  nocheDeep: "#0E1224",
   noche: "#1F2340",
-  surface: "#171B33",
-  surfaceElevated: "#232849",
-  border: "rgba(201, 207, 214, 0.14)",
-  borderStrong: "rgba(201, 207, 214, 0.24)",
+  nocheDeep: "#181B33",
+  surface: "rgba(246, 241, 233, 0.04)",
+  surfaceSoft: "rgba(246, 241, 233, 0.065)",
+  surfaceElevated: "#262B4D",
+  hairline: "rgba(246, 241, 233, 0.11)",
+  hairlineStrong: "rgba(246, 241, 233, 0.22)",
   marfil: "#F6F1E9",
   bruma: "#C9CFD6",
-  brumaMuted: "#8F99AD",
+  brumaMuted: "rgba(201, 207, 214, 0.62)",
   luna: "#B8893E",
   lunaSoft: "#E9CD92",
-  lunaGlow: "rgba(184, 137, 62, 0.18)",
-  emeraldSoft: "rgba(110, 179, 146, 0.18)",
-  emeraldText: "#9ED4B8",
-  dangerSoft: "rgba(217, 119, 119, 0.16)",
-  dangerText: "#E5A0A0",
+  lunaWash: "rgba(184, 137, 62, 0.14)",
+  lunaBorder: "rgba(184, 137, 62, 0.48)",
+  dangerSoft: "rgba(217, 119, 119, 0.12)",
+  dangerText: "#E5A5A5",
 } as const;
 
-export const GaleneTheme = {
-  dark: true,
-  colors: {
-    primary: GaleneColors.luna,
-    background: GaleneColors.nocheDeep,
-    card: GaleneColors.surface,
-    text: GaleneColors.marfil,
-    border: GaleneColors.border,
-    notification: GaleneColors.luna,
-  },
+export const GaleneFonts = {
+  serif: "CormorantGaramond_400Regular",
+  serifMedium: "CormorantGaramond_500Medium",
+  serifItalic: "CormorantGaramond_400Regular_Italic",
+  sans: "Inter_400Regular",
+  sansMedium: "Inter_500Medium",
+  sansSemi: "Inter_600SemiBold",
 } as const;
+
+/** Removes default yellow/blue browser focus outline on React Native Web TextInputs */
+export const webNoOutline =
+  Platform.OS === "web" ? ({ outlineStyle: "none" } as Record<string, string>) : {};

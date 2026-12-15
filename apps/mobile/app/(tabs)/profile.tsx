@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
 import {
@@ -90,64 +90,69 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <View style={styles.header}>
+        <Text style={styles.kicker}>
+          {isEn ? "SETTINGS" : "AJUSTES"}
+        </Text>
+        <Text style={styles.title}>{isEn ? "Profile" : "Perfil"}</Text>
+      </View>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>{isEn ? "Profile" : "Perfil"}</Text>
-
-        {/* Account card — Hard Rule #6: no prices, purchase buttons, or website links */}
-        <View style={styles.card}>
-          <Text style={styles.kicker}>{isEn ? "ACCOUNT" : "CUENTA"}</Text>
+        {/* Account — Hard Rule #6: no prices, purchase buttons, or website links */}
+        <View style={styles.section}>
+          <Text style={styles.sectionKicker}>{isEn ? "ACCOUNT" : "CUENTA"}</Text>
           {user ? (
             <>
-              <Text style={styles.email}>{user.email}</Text>
+              <Text style={styles.sectionTitle}>{user.email}</Text>
               <Text style={styles.muted}>
-                {isEn
-                  ? "Signed in to Galene"
-                  : "Sesión iniciada en Galene"}
+                {isEn ? "Signed in to Galene" : "Sesión iniciada en Galene"}
               </Text>
               <Pressable
                 onPress={() => signOut()}
                 style={({ pressed }) => [
-                  styles.outlineBtn,
+                  styles.pillBtn,
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.outlineBtnText}>
+                <Text style={styles.pillBtnText}>
                   {isEn ? "Sign out" : "Cerrar sesión"}
                 </Text>
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.cardHeading}>
-                {isEn ? "Using local mode" : "Usando modo local"}
+              <Text style={styles.sectionTitle}>
+                {isEn ? "Local mode" : "Modo local"}
               </Text>
               <Text style={styles.muted}>
                 {isEn
-                  ? "Your 4am Journal works offline right away. Sign in anytime to access your account."
+                  ? "Your 4am Journal works offline right away. Sign in anytime."
                   : "Tu Diario de las 4am funciona sin cuenta desde ahora. Inicia sesión cuando quieras."}
               </Text>
               <Pressable
                 onPress={() => router.push("/sign-in")}
                 style={({ pressed }) => [
-                  styles.primaryBtn,
+                  styles.pillBtnGold,
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.primaryBtnText}>
-                  {isEn ? "Sign in" : "Entrar con correo"}
+                <Text style={styles.pillBtnText}>
+                  {isEn ? "Sign in with email" : "Entrar con correo"}
                 </Text>
               </Pressable>
             </>
           )}
         </View>
 
-        {/* Language selector */}
-        <View style={styles.card}>
-          <Text style={styles.kicker}>{isEn ? "LANGUAGE" : "IDIOMA"}</Text>
+        {/* Language */}
+        <View style={styles.section}>
+          <Text style={styles.sectionKicker}>
+            {isEn ? "LANGUAGE" : "IDIOMA"}
+          </Text>
           <View style={styles.langRow}>
             <Pressable
               onPress={() => setLocale("es")}
@@ -179,11 +184,11 @@ export default function ProfileScreen() {
         </View>
 
         {/* Journal Privacy */}
-        <View style={styles.card}>
-          <Text style={styles.kicker}>
+        <View style={styles.section}>
+          <Text style={styles.sectionKicker}>
             {isEn ? "JOURNAL PRIVACY" : "PRIVACIDAD DEL DIARIO"}
           </Text>
-          <Text style={styles.cardHeading}>
+          <Text style={styles.sectionTitle}>
             {isEn
               ? `${localCount} ${localCount === 1 ? "entry" : "entries"} on this phone`
               : `${localCount} ${localCount === 1 ? "entrada" : "entradas"} en este teléfono`}
@@ -205,7 +210,7 @@ export default function ProfileScreen() {
                 <Text style={styles.switchSub}>
                   {isEn
                     ? "Optional. Only trigger tags — never journal text."
-                    : "Opcional. Solo etiquetas de detonantes — nunca texto del diario."}
+                    : "Opcional. Solo etiquetas — nunca texto del diario."}
                 </Text>
               </View>
               <Switch
@@ -213,7 +218,7 @@ export default function ProfileScreen() {
                 disabled={savingConsent}
                 onValueChange={handleToggleConsent}
                 trackColor={{
-                  false: GaleneColors.surfaceElevated,
+                  false: GaleneColors.nocheDeep,
                   true: GaleneColors.luna,
                 }}
                 thumbColor={GaleneColors.marfil}
@@ -249,107 +254,115 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
+  },
+  kicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2.2,
+    marginBottom: 4,
+  },
+  title: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.marfil,
+    fontSize: 32,
+    lineHeight: 35,
   },
   scroll: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 40,
-    gap: 14,
+    paddingHorizontal: 24,
+    paddingBottom: 48,
   },
-  title: {
-    color: GaleneColors.marfil,
-    fontSize: 22,
-    fontWeight: "500",
-    marginBottom: 4,
+  section: {
+    paddingVertical: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
-  card: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 18,
-  },
-  kicker: {
+  sectionKicker: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaSoft,
     fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1.6,
+    letterSpacing: 2.2,
     marginBottom: 8,
   },
-  cardHeading: {
+  sectionTitle: {
+    fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.marfil,
-    fontSize: 17,
-    fontWeight: "500",
-  },
-  email: {
-    color: GaleneColors.marfil,
-    fontSize: 16,
-    fontWeight: "500",
+    fontSize: 24,
+    lineHeight: 29,
   },
   muted: {
     marginTop: 6,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 13.5,
+    lineHeight: 20,
   },
-  primaryBtn: {
-    marginTop: 16,
-    backgroundColor: GaleneColors.marfil,
-    paddingVertical: 12,
-    borderRadius: 999,
-    alignItems: "center",
-  },
-  primaryBtnText: {
-    color: GaleneColors.nocheDeep,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  outlineBtn: {
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: GaleneColors.borderStrong,
+  pillBtnGold: {
+    marginTop: 18,
+    alignSelf: "flex-start",
+    borderWidth: 1.25,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.nocheDeep,
     paddingVertical: 11,
+    paddingHorizontal: 22,
     borderRadius: 999,
-    alignItems: "center",
   },
-  outlineBtnText: {
+  pillBtn: {
+    marginTop: 18,
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: GaleneColors.hairlineStrong,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+  },
+  pillBtnText: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
     fontSize: 13,
-    fontWeight: "500",
   },
   langRow: {
     flexDirection: "row",
     gap: 10,
+    marginTop: 6,
   },
   langBtn: {
     flex: 1,
     paddingVertical: 11,
-    borderRadius: 14,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.border,
+    borderColor: GaleneColors.hairlineStrong,
     alignItems: "center",
   },
   langBtnActive: {
     borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaGlow,
+    backgroundColor: GaleneColors.lunaWash,
   },
   langText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 14,
+    fontSize: 13.5,
   },
   langTextActive: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontWeight: "600",
   },
   switchRow: {
-    marginTop: 16,
-    paddingTop: 14,
+    marginTop: 20,
+    paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: GaleneColors.border,
+    borderTopColor: GaleneColors.hairline,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -359,35 +372,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   switchTitle: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
     fontSize: 14,
-    fontWeight: "500",
   },
   switchSub: {
-    marginTop: 2,
+    marginTop: 3,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
     fontSize: 12,
     lineHeight: 17,
   },
   dangerBtn: {
-    marginTop: 16,
+    marginTop: 18,
+    alignSelf: "flex-start",
     backgroundColor: GaleneColors.dangerSoft,
-    paddingVertical: 11,
-    borderRadius: 14,
-    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 999,
   },
   dangerText: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.dangerText,
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 12.5,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.72,
   },
   footer: {
-    marginTop: 14,
+    marginTop: 28,
     textAlign: "center",
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 15,
   },
 });

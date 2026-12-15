@@ -11,7 +11,7 @@ import {
 import { BreathingModal } from "@/components/BreathingModal";
 import { GaleneRingMark } from "@/components/GaleneRingMark";
 import { JournalComposerModal } from "@/components/JournalComposerModal";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { TRIGGER_TAG_LABELS, useLocale } from "@/lib/i18n";
 import {
   addJournalEntry,
@@ -51,117 +51,130 @@ export default function FourAmScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Editorial top bar matching web MemberHeader */}
+      <View style={styles.topBar}>
+        <Text style={styles.wordmark}>GALENE</Text>
+        <Text style={styles.kickerPill}>
+          {isEn ? "THE 4AM JOURNAL" : "DIARIO DE LAS 4AM"}
+        </Text>
+      </View>
+
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandHeader}>
-          <Text style={styles.wordmark}>G A L E N E</Text>
-          <Text style={styles.subBrand}>
-            {isEn ? "THE 4AM JOURNAL" : "DIARIO DE LAS 4AM"}
-          </Text>
-        </View>
-
-        <View style={styles.heroCard}>
-          <GaleneRingMark width={164} />
+        {/* Open editorial hero (no heavy outer box) */}
+        <View style={styles.hero}>
+          <GaleneRingMark width={168} />
 
           <Text style={styles.headline}>
             {isEn ? "You are awake. That is okay." : "Estás despierta. Está bien."}
           </Text>
           <Text style={styles.subhead}>
             {isEn
-              ? "Waking up is not taking years off your life. Take a slow breath."
+              ? "Waking up is not taking years off your life. Return to calm, slowly."
               : "Despertarte no te está quitando años. Vuelve a la calma, despacio."}
           </Text>
 
-          <View style={styles.actions}>
-            <Pressable
-              onPress={() => setComposerOpen(true)}
-              style={({ pressed }) => [
-                styles.primaryAction,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.primaryActionTitle}>
-                {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
-              </Text>
-              <Text style={styles.primaryActionSub}>
-                {isEn
-                  ? "Stays private on your phone"
-                  : "Se queda privado en tu teléfono"}
-              </Text>
-            </Pressable>
+          {/* Primary editorial CTA pill */}
+          <Pressable
+            onPress={() => setComposerOpen(true)}
+            style={({ pressed }) => [
+              styles.primaryPill,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.primaryPillText}>
+              {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
+            </Text>
+          </Pressable>
+          <Text style={styles.privateNote}>
+            {isEn
+              ? "Private · stays only on your phone"
+              : "Privado · se queda solo en tu teléfono"}
+          </Text>
+        </View>
 
-            <Pressable
-              onPress={() => setBreathingOpen(true)}
-              style={({ pressed }) => [
-                styles.secondaryAction,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.secondaryActionTitle}>
+        <View style={styles.divider} />
+
+        {/* Quiet hairline companion rows */}
+        <View style={styles.actionList}>
+          <Pressable
+            onPress={() => setBreathingOpen(true)}
+            style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+          >
+            <View style={styles.actionCopy}>
+              <Text style={styles.actionKicker}>
+                {isEn ? "ONE MINUTE" : "UN MINUTO"}
+              </Text>
+              <Text style={styles.actionTitle}>
                 {isEn ? "Breathe for a minute" : "Respirar un minuto"}
               </Text>
-              <Text style={styles.secondaryActionSub}>
-                {isEn ? "4 · 4 · 6 calm cadence" : "Ritmo lento 4 · 4 · 6"}
+              <Text style={styles.actionSub}>
+                {isEn ? "Calm 4 · 4 · 6 cadence" : "Ritmo suave 4 · 4 · 6"}
               </Text>
-            </Pressable>
+            </View>
+            <Text style={styles.arrow}>→</Text>
+          </Pressable>
 
-            <Pressable
-              onPress={() => router.push("/(tabs)/community")}
-              style={({ pressed }) => [
-                styles.secondaryAction,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.secondaryActionTitle}>
+          <View style={styles.rowDivider} />
+
+          <Pressable
+            onPress={() => router.push("/(tabs)/community")}
+            style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+          >
+            <View style={styles.actionCopy}>
+              <Text style={styles.actionKicker}>
+                {isEn ? "COMPANY" : "COMPAÑÍA"}
+              </Text>
+              <Text style={styles.actionTitle}>
                 {isEn ? "Listen to something calm" : "Escuchar algo en calma"}
               </Text>
-              <Text style={styles.secondaryActionSub}>
-                {isEn ? "Episodes & community notes" : "Episodios y comunidad"}
+              <Text style={styles.actionSub}>
+                {isEn ? "Podcast episodes & quiet reads" : "Episodios y lecturas en calma"}
               </Text>
-            </Pressable>
-          </View>
+            </View>
+            <Text style={styles.arrow}>→</Text>
+          </Pressable>
         </View>
 
         {recentEntries.length > 0 && (
-          <View style={styles.recentSection}>
-            <View style={styles.recentHeader}>
-              <Text style={styles.sectionKicker}>
-                {isEn ? "RECENT NIGHTS (ON THIS DEVICE)" : "NOCHES RECIENTES (SOLO AQUÍ)"}
-              </Text>
-              <Pressable onPress={() => router.push("/(tabs)/journal")}>
-                <Text style={styles.seeAll}>
-                  {isEn ? "See all" : "Ver todo"}
+          <>
+            <View style={styles.divider} />
+            <View style={styles.recentSection}>
+              <View style={styles.recentHeader}>
+                <Text style={styles.sectionKicker}>
+                  {isEn ? "RECENT NIGHTS" : "NOCHES RECIENTES"}
                 </Text>
-              </Pressable>
-            </View>
-
-            {recentEntries.map((entry) => (
-              <View key={entry.id} style={styles.entryCard}>
-                <Text style={styles.entryDate}>
-                  {formatEntryTime(entry.createdAt, isEn)}
-                </Text>
-                <Text style={styles.entryText} numberOfLines={3}>
-                  {entry.text}
-                </Text>
-                {entry.tags.length > 0 && (
-                  <View style={styles.tagRow}>
-                    {entry.tags.slice(0, 3).map((slug) => (
-                      <View key={slug} style={styles.tagPill}>
-                        <Text style={styles.tagText}>
-                          {isEn
-                            ? TRIGGER_TAG_LABELS[slug].en
-                            : TRIGGER_TAG_LABELS[slug].es}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
+                <Pressable onPress={() => router.push("/(tabs)/journal")}>
+                  <Text style={styles.seeAll}>
+                    {isEn ? "See all →" : "Ver todo →"}
+                  </Text>
+                </Pressable>
               </View>
-            ))}
-          </View>
+
+              {recentEntries.map((entry) => (
+                <View key={entry.id} style={styles.entryItem}>
+                  <Text style={styles.entryDate}>
+                    {formatEntryTime(entry.createdAt, isEn)}
+                  </Text>
+                  <Text style={styles.entryText} numberOfLines={3}>
+                    {entry.text}
+                  </Text>
+                  {entry.tags.length > 0 && (
+                    <View style={styles.tagRow}>
+                      {entry.tags.slice(0, 3).map((slug) => (
+                        <Text key={slug} style={styles.tagInline}>
+                          · {isEn ? TRIGGER_TAG_LABELS[slug].en : TRIGGER_TAG_LABELS[slug].es}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              ))}
+            </View>
+          </>
         )}
 
         <Text style={styles.footerNote}>
@@ -191,159 +204,185 @@ export default function FourAmScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
+  },
+  wordmark: {
+    fontFamily: GaleneFonts.serifMedium,
+    color: GaleneColors.marfil,
+    fontSize: 18,
+    letterSpacing: 6,
+  },
+  kickerPill: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2,
   },
   scroll: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 42,
+    paddingHorizontal: 24,
+    paddingTop: 34,
+    paddingBottom: 48,
   },
-  brandHeader: {
+  hero: {
     alignItems: "center",
-    marginBottom: 20,
-  },
-  wordmark: {
-    color: GaleneColors.marfil,
-    fontSize: 13,
-    fontWeight: "500",
-    letterSpacing: 3.4,
-  },
-  subBrand: {
-    marginTop: 6,
-    color: GaleneColors.lunaSoft,
-    fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 2.2,
-  },
-  heroCard: {
-    backgroundColor: GaleneColors.noche,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    paddingVertical: 30,
-    paddingHorizontal: 22,
-    alignItems: "center",
+    paddingBottom: 8,
   },
   headline: {
-    marginTop: 22,
+    marginTop: 26,
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 27,
-    fontWeight: "400",
+    fontSize: 36,
+    lineHeight: 41,
     textAlign: "center",
-    lineHeight: 33,
+    letterSpacing: -0.4,
   },
   subhead: {
-    marginTop: 10,
+    marginTop: 12,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
     fontSize: 14,
+    lineHeight: 22,
     textAlign: "center",
-    lineHeight: 21,
     maxWidth: 300,
   },
-  actions: {
-    width: "100%",
-    gap: 10,
-    marginTop: 26,
-  },
-  primaryAction: {
-    backgroundColor: GaleneColors.marfil,
-    borderRadius: 18,
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-  },
-  primaryActionTitle: {
-    color: GaleneColors.nocheDeep,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  primaryActionSub: {
-    marginTop: 3,
-    color: "#4B5568",
-    fontSize: 12,
-  },
-  secondaryAction: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: GaleneColors.borderStrong,
+  primaryPill: {
+    marginTop: 28,
+    borderWidth: 1.25,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.nocheDeep,
     paddingVertical: 14,
-    paddingHorizontal: 18,
+    paddingHorizontal: 28,
+    borderRadius: 999,
   },
-  secondaryActionTitle: {
+  primaryPillText: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontSize: 15,
-    fontWeight: "500",
+    fontSize: 14,
+    letterSpacing: 0.3,
   },
-  secondaryActionSub: {
-    marginTop: 3,
+  privateNote: {
+    marginTop: 10,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 11.5,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: GaleneColors.hairline,
+    marginVertical: 28,
+  },
+  actionList: {
+    gap: 2,
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: GaleneColors.hairline,
+  },
+  actionCopy: {
+    flex: 1,
+    paddingRight: 16,
+  },
+  actionKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 10,
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  actionTitle: {
+    fontFamily: GaleneFonts.serifMedium,
+    color: GaleneColors.marfil,
+    fontSize: 23,
+    lineHeight: 28,
+  },
+  actionSub: {
+    marginTop: 3,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.brumaMuted,
+    fontSize: 13,
+  },
+  arrow: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.lunaSoft,
+    fontSize: 18,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.72,
   },
   recentSection: {
-    marginTop: 28,
-    gap: 10,
+    gap: 16,
   },
   recentHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 2,
   },
   sectionKicker: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaSoft,
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.6,
+    fontSize: 10,
+    letterSpacing: 2.2,
   },
   seeAll: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
     fontSize: 12,
   },
-  entryCard: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 16,
+  entryItem: {
+    borderLeftWidth: 1.5,
+    borderLeftColor: GaleneColors.lunaBorder,
+    paddingLeft: 14,
+    paddingVertical: 2,
   },
   entryDate: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.brumaMuted,
-    fontSize: 11,
-    letterSpacing: 0.5,
-    marginBottom: 6,
+    fontSize: 10.5,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    marginBottom: 5,
   },
   entryText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 14.5,
+    lineHeight: 22,
   },
   tagRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
-    marginTop: 10,
+    gap: 8,
+    marginTop: 8,
   },
-  tagPill: {
-    backgroundColor: GaleneColors.lunaGlow,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tagText: {
+  tagInline: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.lunaSoft,
-    fontSize: 11,
+    fontSize: 11.5,
   },
   footerNote: {
-    marginTop: 30,
+    marginTop: 36,
     textAlign: "center",
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.brumaMuted,
-    fontSize: 12,
-    letterSpacing: 0.4,
+    fontSize: 15,
   },
 });

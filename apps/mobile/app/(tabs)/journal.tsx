@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { JournalComposerModal } from "@/components/JournalComposerModal";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { TRIGGER_TAG_LABELS, useLocale } from "@/lib/i18n";
 import {
   addJournalEntry,
@@ -84,13 +84,11 @@ export default function JournalScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.title}>
-            {isEn ? "My 4am Journal" : "Mi Diario de las 4am"}
+          <Text style={styles.kicker}>
+            {isEn ? "PRIVATE · ON THIS PHONE" : "PRIVADO · EN ESTE TELÉFONO"}
           </Text>
-          <Text style={styles.subtitle}>
-            {isEn
-              ? "Stored only on this device · Never uploaded"
-              : "Solo en este dispositivo · Nunca sale de aquí"}
+          <Text style={styles.title}>
+            {isEn ? "4am Journal" : "Diario de las 4am"}
           </Text>
         </View>
         <Pressable
@@ -103,7 +101,6 @@ export default function JournalScreen() {
         </Pressable>
       </View>
 
-      {/* Tag filter bar */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -147,7 +144,7 @@ export default function JournalScreen() {
         showsVerticalScrollIndicator={false}
       >
         {filtered.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={styles.emptyWrap}>
             <Text style={styles.emptyTitle}>
               {entries.length === 0
                 ? isEn
@@ -159,7 +156,7 @@ export default function JournalScreen() {
             </Text>
             <Text style={styles.emptySub}>
               {isEn
-                ? "Everything you write here stays encrypted on your phone and never reaches our servers."
+                ? "Everything you write here stays on your phone and never reaches our servers."
                 : "Todo lo que escribas aquí se queda en tu teléfono y nunca llega a nuestros servidores."}
             </Text>
             {entries.length === 0 && (
@@ -175,18 +172,16 @@ export default function JournalScreen() {
           </View>
         ) : (
           filtered.map((entry) => (
-            <View key={entry.id} style={styles.card}>
+            <View key={entry.id} style={styles.entryRow}>
               <View style={styles.cardMeta}>
                 <Text style={styles.cardDate}>
                   {formatDate(entry.createdAt, isEn)}
                 </Text>
-                <View style={styles.moodPill}>
-                  <Text style={styles.moodText}>
-                    {isEn
-                      ? MOOD_LABELS[entry.mood].en
-                      : MOOD_LABELS[entry.mood].es}
-                  </Text>
-                </View>
+                <Text style={styles.moodLabel}>
+                  {isEn
+                    ? MOOD_LABELS[entry.mood].en
+                    : MOOD_LABELS[entry.mood].es}
+                </Text>
               </View>
 
               <Text style={styles.cardText}>{entry.text}</Text>
@@ -194,13 +189,9 @@ export default function JournalScreen() {
               {entry.tags.length > 0 && (
                 <View style={styles.tagRow}>
                   {entry.tags.map((slug) => (
-                    <View key={slug} style={styles.tagPill}>
-                      <Text style={styles.tagText}>
-                        {isEn
-                          ? TRIGGER_TAG_LABELS[slug].en
-                          : TRIGGER_TAG_LABELS[slug].es}
-                      </Text>
-                    </View>
+                    <Text key={slug} style={styles.tagText}>
+                      · {isEn ? TRIGGER_TAG_LABELS[slug].en : TRIGGER_TAG_LABELS[slug].es}
+                    </Text>
                   ))}
                 </View>
               )}
@@ -233,117 +224,123 @@ export default function JournalScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   topBar: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 12,
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
+  },
+  kicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2,
+    marginBottom: 4,
   },
   title: {
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 22,
-    fontWeight: "500",
-  },
-  subtitle: {
-    marginTop: 2,
-    color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 32,
+    lineHeight: 35,
   },
   newBtn: {
-    backgroundColor: GaleneColors.marfil,
+    borderWidth: 1,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.lunaWash,
     paddingHorizontal: 15,
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRadius: 999,
   },
   newBtnText: {
-    color: GaleneColors.nocheDeep,
-    fontSize: 13,
-    fontWeight: "600",
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
+    fontSize: 12,
+    letterSpacing: 0.3,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.72,
   },
   filterScroll: {
-    maxHeight: 46,
-    marginBottom: 8,
+    maxHeight: 54,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
   filterContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     gap: 8,
     alignItems: "center",
   },
   filterChip: {
     paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.border,
-    backgroundColor: GaleneColors.surface,
+    borderColor: GaleneColors.hairline,
   },
   filterChipActive: {
     borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaGlow,
+    backgroundColor: GaleneColors.lunaWash,
   },
   filterText: {
-    color: GaleneColors.bruma,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.brumaMuted,
     fontSize: 12,
   },
   filterTextActive: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontWeight: "500",
   },
   list: {
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 36,
-    gap: 12,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 44,
   },
-  emptyCard: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 28,
+  emptyWrap: {
+    paddingVertical: 56,
     alignItems: "center",
-    marginTop: 20,
   },
   emptyTitle: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.marfil,
-    fontSize: 19,
+    fontSize: 26,
     textAlign: "center",
   },
   emptySub: {
     marginTop: 10,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 21,
     textAlign: "center",
+    maxWidth: 290,
   },
   emptyBtn: {
-    marginTop: 20,
-    backgroundColor: GaleneColors.luna,
-    paddingHorizontal: 20,
-    paddingVertical: 11,
+    marginTop: 24,
+    borderWidth: 1.25,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.nocheDeep,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     borderRadius: 999,
   },
   emptyBtnText: {
-    color: GaleneColors.nocheDeep,
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
     fontSize: 13,
-    fontWeight: "600",
   },
-  card: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 16,
+  entryRow: {
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
   cardMeta: {
     flexDirection: "row",
@@ -352,48 +349,41 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cardDate: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.brumaMuted,
-    fontSize: 11,
+    fontSize: 10.5,
     textTransform: "uppercase",
-    letterSpacing: 0.7,
+    letterSpacing: 1.2,
   },
-  moodPill: {
-    backgroundColor: GaleneColors.surfaceElevated,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  moodText: {
-    color: GaleneColors.bruma,
-    fontSize: 11,
+  moodLabel: {
+    fontFamily: GaleneFonts.serifItalic,
+    color: GaleneColors.lunaSoft,
+    fontSize: 15,
   },
   cardText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 15.5,
+    lineHeight: 24,
   },
   tagRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 10,
     marginTop: 12,
   },
-  tagPill: {
-    backgroundColor: GaleneColors.lunaGlow,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
   tagText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.lunaSoft,
-    fontSize: 11,
+    fontSize: 12,
   },
   deleteRow: {
     marginTop: 12,
     alignSelf: "flex-end",
   },
   deleteText: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 11.5,
   },
 });

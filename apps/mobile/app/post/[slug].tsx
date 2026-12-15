@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
 
@@ -63,7 +63,7 @@ function renderBlocks(raw: Json | null): React.ReactNode {
           {b.items.map((item, i) =>
             typeof item === "string" ? (
               <Text key={i} style={styles.listItem}>
-                • {item}
+                · {item}
               </Text>
             ) : null
           )}
@@ -166,6 +166,8 @@ export default function PostDetailScreen() {
         <Text style={styles.title}>{title}</Text>
         {excerpt ? <Text style={styles.excerpt}>{excerpt}</Text> : null}
 
+        <View style={styles.divider} />
+
         <View style={styles.body}>{renderBlocks(blocks)}</View>
 
         <Text style={styles.disclaimer}>
@@ -181,110 +183,120 @@ export default function PostDetailScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   center: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
   },
   notFound: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.bruma,
-    fontSize: 15,
+    fontSize: 20,
   },
   scroll: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 8,
-    paddingBottom: 48,
+    paddingBottom: 56,
   },
   cover: {
     width: "100%",
-    height: 210,
-    borderRadius: 20,
-    marginBottom: 18,
-    backgroundColor: GaleneColors.noche,
+    height: 220,
+    borderRadius: 18,
+    marginBottom: 20,
+    backgroundColor: GaleneColors.nocheDeep,
   },
   kicker: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaSoft,
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.6,
+    fontSize: 10,
+    letterSpacing: 2,
   },
   title: {
     marginTop: 8,
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 26,
-    lineHeight: 33,
-    fontWeight: "500",
+    fontSize: 34,
+    lineHeight: 39,
   },
   excerpt: {
-    marginTop: 10,
+    marginTop: 12,
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.bruma,
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 19,
+    lineHeight: 26,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: GaleneColors.hairline,
+    marginVertical: 24,
   },
   body: {
-    marginTop: 22,
-    gap: 14,
+    gap: 16,
   },
   paragraph: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
-    fontSize: 16,
-    lineHeight: 25,
+    fontSize: 15.5,
+    lineHeight: 26,
   },
   heading: {
-    marginTop: 8,
+    marginTop: 10,
+    fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.marfil,
-    fontSize: 20,
-    lineHeight: 27,
-    fontWeight: "600",
+    fontSize: 25,
+    lineHeight: 31,
   },
   quoteBox: {
-    borderLeftWidth: 2,
+    borderLeftWidth: 1.5,
     borderLeftColor: GaleneColors.luna,
-    paddingLeft: 14,
+    paddingLeft: 16,
     paddingVertical: 4,
   },
   quoteText: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.lunaSoft,
-    fontSize: 16,
-    lineHeight: 24,
-    fontStyle: "italic",
+    fontSize: 21,
+    lineHeight: 28,
   },
   listBox: {
-    gap: 6,
+    gap: 8,
   },
   listItem: {
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.marfil,
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 24,
   },
   imageWrap: {
     marginVertical: 6,
   },
   inlineImage: {
     width: "100%",
-    height: 200,
+    height: 210,
     borderRadius: 16,
-    backgroundColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.nocheDeep,
   },
   caption: {
     marginTop: 6,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.brumaMuted,
     fontSize: 12,
   },
   disclaimer: {
-    marginTop: 32,
-    paddingTop: 16,
+    marginTop: 36,
+    paddingTop: 18,
     borderTopWidth: 1,
-    borderTopColor: GaleneColors.border,
+    borderTopColor: GaleneColors.hairline,
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 14,
     textAlign: "center",
   },
 });

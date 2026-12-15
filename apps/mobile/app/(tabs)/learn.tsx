@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 import { getSupabase } from "@/lib/supabase";
 
@@ -71,17 +71,16 @@ export default function LearnScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>{isEn ? "Learn" : "Aprende"}</Text>
-        <Text style={styles.subtitle}>
-          {isEn
-            ? "Calm, evidence-based sleep guides"
-            : "Guías tranquilas sobre el sueño y las etapas de la vida"}
+        <Text style={styles.kicker}>
+          {isEn ? "LIBRARY" : "BIBLIOTECA"}
         </Text>
+        <Text style={styles.title}>{isEn ? "Learn" : "Aprende"}</Text>
       </View>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -93,15 +92,12 @@ export default function LearnScreen() {
           />
         }
       >
-        {/* Hard Rule #8: Medications & health content is strictly educational */}
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeKicker}>
-            {isEn ? "EDUCATIONAL CONTENT" : "CONTENIDO EDUCATIVO"}
-          </Text>
+        {/* Hard Rule #8: educational notice */}
+        <View style={styles.noticeRow}>
           <Text style={styles.noticeText}>
             {isEn
-              ? "Galene accompanies, never diagnoses. Speak with your doctor before changing any medication."
-              : "Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar cualquier medicamento."}
+              ? "Educational content. Galene accompanies, never diagnoses. Speak with your doctor before changing any medication."
+              : "Contenido educativo. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar cualquier medicamento."}
           </Text>
         </View>
 
@@ -117,15 +113,15 @@ export default function LearnScreen() {
                   {isEn ? "GUIDED SERIES" : "SERIES PUBLICADAS"}
                 </Text>
                 {series.map((s) => (
-                  <View key={s.id} style={styles.card}>
-                    <Text style={styles.cardKicker}>
+                  <View key={s.id} style={styles.row}>
+                    <Text style={styles.rowKicker}>
                       {s.pillar.toUpperCase()}
                     </Text>
-                    <Text style={styles.cardTitle}>
+                    <Text style={styles.rowTitle}>
                       {isEn ? s.title : s.title_es?.trim() || s.title}
                     </Text>
                     {(isEn ? s.description : s.description_es || s.description) ? (
-                      <Text style={styles.cardBody}>
+                      <Text style={styles.rowBody}>
                         {isEn ? s.description : s.description_es || s.description}
                       </Text>
                     ) : null}
@@ -138,28 +134,21 @@ export default function LearnScreen() {
               <Text style={styles.sectionKicker}>
                 {isEn ? "SIX PILLARS OF REST" : "PILARES DEL DESCANSO"}
               </Text>
-              {pillars.length === 0 ? (
-                <View style={styles.card}>
-                  <Text style={styles.cardBody}>
-                    {isEn
-                      ? "Guides will appear here as soon as your environment is connected to Supabase."
-                      : "Las guías aparecerán aquí en cuanto conectes tu entorno a Supabase."}
+              {pillars.map((p, idx) => (
+                <View key={p.slug} style={styles.row}>
+                  <Text style={styles.rowKicker}>
+                    {String(idx + 1).padStart(2, "0")}
                   </Text>
-                </View>
-              ) : (
-                pillars.map((p) => (
-                  <View key={p.slug} style={styles.card}>
-                    <Text style={styles.cardTitle}>
-                      {isEn ? p.title : p.title_es?.trim() || p.title}
+                  <Text style={styles.rowTitle}>
+                    {isEn ? p.title : p.title_es?.trim() || p.title}
+                  </Text>
+                  {(isEn ? p.description : p.description_es || p.description) ? (
+                    <Text style={styles.rowBody}>
+                      {isEn ? p.description : p.description_es || p.description}
                     </Text>
-                    {(isEn ? p.description : p.description_es || p.description) ? (
-                      <Text style={styles.cardBody}>
-                        {isEn ? p.description : p.description_es || p.description}
-                      </Text>
-                    ) : null}
-                  </View>
-                ))
-              )}
+                  ) : null}
+                </View>
+              ))}
             </View>
           </>
         )}
@@ -171,85 +160,86 @@ export default function LearnScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.noche,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
+  },
+  kicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2.2,
+    marginBottom: 4,
   },
   title: {
+    fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
-    fontSize: 22,
-    fontWeight: "500",
-  },
-  subtitle: {
-    marginTop: 2,
-    color: GaleneColors.brumaMuted,
-    fontSize: 12,
+    fontSize: 32,
+    lineHeight: 35,
   },
   scroll: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 36,
-    gap: 16,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 48,
   },
-  noticeCard: {
-    backgroundColor: GaleneColors.noche,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 16,
-  },
-  noticeKicker: {
-    color: GaleneColors.lunaSoft,
-    fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1.6,
-    marginBottom: 6,
+  noticeRow: {
+    borderLeftWidth: 1.5,
+    borderLeftColor: GaleneColors.lunaBorder,
+    paddingLeft: 14,
+    paddingVertical: 4,
+    marginBottom: 28,
   },
   noticeText: {
+    fontFamily: GaleneFonts.serifItalic,
     color: GaleneColors.bruma,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 15.5,
+    lineHeight: 22,
   },
   center: {
-    paddingVertical: 40,
+    paddingVertical: 48,
     alignItems: "center",
   },
   section: {
-    gap: 10,
+    marginBottom: 28,
   },
   sectionKicker: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaSoft,
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.6,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    marginBottom: 8,
   },
-  card: {
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    padding: 16,
+  row: {
+    paddingVertical: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.hairline,
   },
-  cardKicker: {
+  rowKicker: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.brumaMuted,
     fontSize: 10,
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     marginBottom: 4,
   },
-  cardTitle: {
+  rowTitle: {
+    fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.marfil,
-    fontSize: 17,
-    fontWeight: "500",
+    fontSize: 23,
+    lineHeight: 28,
   },
-  cardBody: {
+  rowBody: {
     marginTop: 6,
+    fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 21,
   },
 });

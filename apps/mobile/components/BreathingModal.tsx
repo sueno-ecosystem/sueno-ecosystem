@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { GaleneColors } from "@/constants/theme";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 
 type Phase = "inhale" | "hold" | "exhale";
@@ -75,7 +75,7 @@ export function BreathingModal({
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
-        <View style={styles.card}>
+        <View style={styles.inner}>
           <Text style={styles.kicker}>
             {isEn ? "ONE MINUTE OF CALM" : "UN MINUTO EN CALMA"}
           </Text>
@@ -91,7 +91,7 @@ export function BreathingModal({
           </Text>
           <Text style={styles.subText}>
             {isEn
-              ? `${current.seconds} seconds · ${cycles} ${cycles === 1 ? "cycle" : "cycles"} completed`
+              ? `${current.seconds} seconds · ${cycles} ${cycles === 1 ? "cycle" : "cycles"}`
               : `${current.seconds} segundos · ${cycles} ${cycles === 1 ? "ciclo" : "ciclos"}`}
           </Text>
 
@@ -112,41 +112,35 @@ export function BreathingModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(9, 12, 24, 0.92)",
+    backgroundColor: "rgba(24, 27, 51, 0.96)",
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: 28,
   },
-  card: {
+  inner: {
     width: "100%",
-    maxWidth: 360,
-    backgroundColor: GaleneColors.surface,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: GaleneColors.border,
-    paddingVertical: 36,
-    paddingHorizontal: 24,
+    maxWidth: 340,
     alignItems: "center",
   },
   kicker: {
-    fontSize: 11,
-    letterSpacing: 2.2,
+    fontFamily: GaleneFonts.sansMedium,
+    fontSize: 10,
+    letterSpacing: 2.6,
     color: GaleneColors.lunaSoft,
-    fontWeight: "600",
   },
   orbWrap: {
-    height: 190,
+    height: 210,
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: 16,
+    marginVertical: 20,
   },
   orbOuter: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: "rgba(184, 137, 62, 0.16)",
-    borderWidth: 1.5,
-    borderColor: "rgba(233, 205, 146, 0.55)",
+    width: 146,
+    height: 146,
+    borderRadius: 73,
+    backgroundColor: "rgba(184, 137, 62, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(233, 205, 146, 0.52)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -154,33 +148,34 @@ const styles = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 41,
-    backgroundColor: "rgba(233, 205, 146, 0.24)",
+    backgroundColor: "rgba(233, 205, 146, 0.22)",
   },
   phaseText: {
-    fontSize: 26,
+    fontFamily: GaleneFonts.serifItalic,
+    fontSize: 34,
     color: GaleneColors.marfil,
-    fontWeight: "400",
     textAlign: "center",
   },
   subText: {
     marginTop: 8,
+    fontFamily: GaleneFonts.sans,
     fontSize: 13,
     color: GaleneColors.brumaMuted,
   },
   closeBtn: {
-    marginTop: 28,
-    paddingVertical: 13,
+    marginTop: 34,
+    paddingVertical: 12,
     paddingHorizontal: 26,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: GaleneColors.luna,
   },
   closeText: {
+    fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 13,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.72,
   },
 });
