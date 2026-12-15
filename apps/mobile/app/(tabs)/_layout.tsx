@@ -71,6 +71,19 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="store"
+        options={{
+          title: isEn ? "Store" : "Tienda",
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{ ios: "bag", android: "shopping_bag", web: "shopping_bag" }}
+              tintColor={color}
+              size={20}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: isEn ? "Profile" : "Perfil",

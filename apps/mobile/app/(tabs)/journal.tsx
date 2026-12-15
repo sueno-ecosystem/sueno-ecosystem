@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { JournalComposerModal } from "@/components/JournalComposerModal";
+import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { TRIGGER_TAG_LABELS, useLocale } from "@/lib/i18n";
 import {
@@ -92,6 +93,7 @@ export default function JournalScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <MemberTopBar dark />
       <View style={styles.topBar}>
         <View>
           <Text style={styles.kicker}>

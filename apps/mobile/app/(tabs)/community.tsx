@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -11,6 +11,8 @@ import {
   Text,
   View,
 } from "react-native";
+import { FilterDropdown } from "@/components/FilterDropdown";
+import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
@@ -24,6 +26,7 @@ interface PostItem {
   excerpt: string | null;
   excerpt_es: string | null;
   cover_key: string | null;
+  pillar: string | null;
   episode_number: number | null;
   duration_seconds: number | null;
 }
@@ -36,24 +39,13 @@ interface PillarRow {
   description_es: string | null;
 }
 
-interface SeriesRow {
-  id: string;
-  title: string;
-  title_es: string | null;
-  description: string | null;
-  description_es: string | null;
-  pillar: string;
-}
-
-type CommunityTab = "all" | "episode" | "article" | "guides";
-
 export default function CommunityScreen() {
   const { isEn } = useLocale();
   const router = useRouter();
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [pillars, setPillars] = useState<PillarRow[]>([]);
-  const [series, setSeries] = useState<SeriesRow[]>([]);
-  const [filter, setFilter] = useState<CommunityTab>("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [pillarFilter, setPillarFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -65,31 +57,23 @@ export default function CommunityScreen() {
       return;
     }
     try {
-      const [{ data: postRows }, { data: pillarRows }, { data: seriesRows }] =
-        await Promise.all([
-          supabase
-            .from("posts")
-            .select(
-              "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
-            )
-            .eq("status", "published")
-            .order("pinned_this_week", { ascending: false })
-            .order("published_at", { ascending: false, nullsFirst: false })
-            .limit(30),
-          supabase
-            .from("pillars")
-            .select("slug, title, title_es, description, description_es")
-            .order("sort", { ascending: true }),
-          supabase
-            .from("series")
-            .select("id, title, title_es, description, description_es, pillar")
-            .eq("status", "published")
-            .order("position", { ascending: true })
-            .limit(30),
-        ]);
+      const [{ data: postRows }, { data: pillarRows }] = await Promise.all([
+        supabase
+          .from("posts")
+          .select(
+            "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, pillar, episode_number, duration_seconds"
+          )
+          .eq("status", "published")
+          .order("pinned_this_week", { ascending: false })
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(30),
+        supabase
+          .from("pillars")
+          .select("slug, title, title_es, description, description_es")
+          .order("sort", { ascending: true }),
+      ]);
       setPosts(postRows ?? []);
       setPillars(pillarRows ?? []);
-      setSeries(seriesRows ?? []);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -100,54 +84,32 @@ export default function CommunityScreen() {
     load();
   }, [load]);
 
-  const visiblePosts =
-    filter === "all"
-      ? posts
-      : filter === "guides"
-        ? []
-        : posts.filter((p) => p.type === filter);
+  const filtered = useMemo(() => {
+    return posts.filter((p) => {
+      if (typeFilter !== "all" && p.type !== typeFilter) return false;
+      if (pillarFilter !== "all" && p.pillar !== pillarFilter) return false;
+      return true;
+    });
+  }, [posts, typeFilter, pillarFilter]);
+
+  const pillarOptions = useMemo(
+    () => [
+      { value: "all", label: isEn ? "All topics" : "Todos" },
+      ...pillars.map((p) => ({
+        value: p.slug,
+        label: isEn ? p.title || p.title_es || p.title : p.title_es || p.title,
+      })),
+    ],
+    [pillars, isEn]
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.kicker}>DIARIO DE LAS 4AM</Text>
-        <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterScroll}
-        contentContainerStyle={styles.filterRow}
-      >
-        {(
-          [
-            { key: "all", es: "Todo", en: "All" },
-            { key: "episode", es: "Podcast", en: "Podcast" },
-            { key: "article", es: "Lecturas", en: "Articles" },
-            { key: "guides", es: "Guías", en: "Guides" },
-          ] as const
-        ).map((tab) => {
-          const active = filter === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setFilter(tab.key)}
-              style={[styles.filterBtn, active && styles.filterBtnActive]}
-            >
-              <Text
-                style={[styles.filterText, active && styles.filterTextActive]}
-              >
-                {isEn ? tab.en : tab.es}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <MemberTopBar />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -160,129 +122,134 @@ export default function CommunityScreen() {
           />
         }
       >
+        <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
+        <Text style={styles.lead}>
+          {isEn
+            ? "Stories, essays, and podcast episodes for calm nights."
+            : "Escritos, guías y episodios del podcast para volver a la calma."}
+        </Text>
+
+        {/* Exact match to web ComunidadFeedClient FilterDropdown row */}
+        <View style={styles.ddRow}>
+          <FilterDropdown
+            title={isEn ? "Type" : "Tipo"}
+            value={typeFilter}
+            onChange={setTypeFilter}
+            options={[
+              { value: "all", label: isEn ? "All" : "Todo" },
+              { value: "episode", label: "Podcast" },
+              { value: "article", label: isEn ? "Articles" : "Escritos" },
+              { value: "video", label: "Videos" },
+            ]}
+          />
+          <FilterDropdown
+            title={isEn ? "Topic" : "Tema"}
+            value={pillarFilter}
+            onChange={setPillarFilter}
+            options={pillarOptions}
+          />
+        </View>
+
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={GaleneColors.lunaDark} />
           </View>
-        ) : filter === "guides" ? (
-          <View style={styles.guidesWrap}>
-            {/* Hard Rule #8: educational notice */}
-            <View style={styles.noticeCard}>
-              <Text style={styles.noticeText}>
-                {isEn
-                  ? "Educational content. Galene accompanies, never diagnoses. Speak with your doctor before changing any medication."
-                  : "Contenido educativo. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar cualquier medicamento."}
-              </Text>
-            </View>
-
-            {series.length > 0 && (
-              <View style={styles.guideSection}>
-                <Text style={styles.sectionKicker}>
-                  {isEn ? "GUIDED SERIES" : "SERIES PUBLICADAS"}
-                </Text>
-                {series.map((s) => (
-                  <View key={s.id} style={styles.item}>
-                    <Text style={styles.badge}>{s.pillar.toUpperCase()}</Text>
-                    <Text style={styles.cardTitle}>
-                      {isEn ? s.title : s.title_es?.trim() || s.title}
-                    </Text>
-                    {(isEn ? s.description : s.description_es || s.description) ? (
-                      <Text style={styles.cardExcerpt}>
-                        {isEn ? s.description : s.description_es || s.description}
-                      </Text>
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <View style={styles.guideSection}>
-              <Text style={styles.sectionKicker}>
-                {isEn ? "SIX PILLARS OF REST" : "PILARES DEL DESCANSO"}
-              </Text>
-              {pillars.map((p, idx) => (
-                <View key={p.slug} style={styles.item}>
-                  <Text style={styles.badge}>
-                    {String(idx + 1).padStart(2, "0")}
-                  </Text>
-                  <Text style={styles.cardTitle}>
-                    {isEn ? p.title : p.title_es?.trim() || p.title}
-                  </Text>
-                  {(isEn ? p.description : p.description_es || p.description) ? (
-                    <Text style={styles.cardExcerpt}>
-                      {isEn ? p.description : p.description_es || p.description}
-                    </Text>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : visiblePosts.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyTitle}>
+        ) : filtered.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
               {isEn
-                ? "New stories are on the way."
-                : "Nuevas historias están en camino."}
-            </Text>
-            <Text style={styles.emptySub}>
-              {isEn
-                ? "Pull down to refresh once episodes or articles are published."
-                : "Desliza hacia abajo para actualizar cuando se publiquen episodios o lecturas."}
+                ? "No stories match this filter yet."
+                : "Todavía no hay publicaciones con este filtro."}
             </Text>
           </View>
         ) : (
-          visiblePosts.map((post) => {
-            const title = isEn
-              ? post.title
-              : post.title_es?.trim() || post.title;
-            const excerpt = isEn
-              ? post.excerpt
-              : post.excerpt_es?.trim() || post.excerpt;
-            const coverUrl = mediaPublicUrl(post.cover_key);
-            const mins =
-              post.duration_seconds && post.duration_seconds > 0
-                ? Math.max(1, Math.round(post.duration_seconds / 60))
-                : null;
+          <View style={styles.cards}>
+            {filtered.map((post) => {
+              const title = isEn
+                ? post.title
+                : post.title_es?.trim() || post.title;
+              const excerpt = isEn
+                ? post.excerpt
+                : post.excerpt_es?.trim() || post.excerpt;
+              const coverUrl = mediaPublicUrl(post.cover_key);
+              const mins =
+                post.duration_seconds && post.duration_seconds > 0
+                  ? Math.max(1, Math.round(post.duration_seconds / 60))
+                  : null;
+              const isEpisode = post.type === "episode";
 
-            return (
-              <Pressable
-                key={post.id}
-                onPress={() =>
-                  router.push({
-                    pathname: "/post/[slug]",
-                    params: { slug: post.slug },
-                  })
-                }
-                style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-              >
-                {coverUrl && (
-                  <Image
-                    source={{ uri: coverUrl }}
-                    style={styles.cover}
-                    resizeMode="cover"
-                  />
-                )}
-                <Text style={styles.badge}>
-                  {post.type === "episode"
-                    ? post.episode_number
-                      ? isEn
-                        ? `PODCAST · EPISODE ${post.episode_number}`
-                        : `PODCAST · EPISODIO ${post.episode_number}`
-                      : "PODCAST"
-                    : isEn
-                      ? "ARTICLE"
-                      : "LECTURA"}
-                  {mins ? ` · ${mins} MIN` : ""}
-                </Text>
-                <Text style={styles.cardTitle}>{title}</Text>
-                {excerpt ? (
-                  <Text style={styles.cardExcerpt} numberOfLines={2}>
-                    {excerpt}
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })
+              return (
+                <Pressable
+                  key={post.id}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/post/[slug]",
+                      params: { slug: post.slug },
+                    })
+                  }
+                  style={({ pressed }) => [
+                    isEpisode ? styles.cardNight : styles.cardDay,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {!isEpisode && (
+                    <View style={styles.thumb}>
+                      {coverUrl ? (
+                        <Image
+                          source={{ uri: coverUrl }}
+                          style={styles.cover}
+                          resizeMode="cover"
+                        />
+                      ) : null}
+                      <Text style={styles.thumbLabel}>
+                        {isEn ? "WRITTEN BY GALENE" : "ESCRITO POR GALENE"}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.cardBody}>
+                    <Text
+                      style={isEpisode ? styles.badgeNight : styles.badgeDay}
+                    >
+                      {isEpisode
+                        ? post.episode_number
+                          ? isEn
+                            ? `PODCAST · EPISODE ${post.episode_number}`
+                            : `PODCAST · EPISODIO ${post.episode_number}`
+                          : "PODCAST"
+                        : post.pillar
+                          ? post.pillar.toUpperCase()
+                          : isEn
+                            ? "ESSAY"
+                            : "ESCRITO"}
+                      {mins ? ` · ${mins} MIN` : ""}
+                    </Text>
+
+                    <Text
+                      style={
+                        isEpisode ? styles.cardTitleNight : styles.cardTitleDay
+                      }
+                    >
+                      {title}
+                    </Text>
+
+                    {excerpt ? (
+                      <Text
+                        style={
+                          isEpisode
+                            ? styles.cardExcerptNight
+                            : styles.cardExcerptDay
+                        }
+                        numberOfLines={2}
+                      >
+                        {excerpt}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -294,145 +261,130 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GaleneColors.marfil,
   },
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 14,
+  scroll: {
+    flex: 1,
   },
-  kicker: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaDark,
-    fontSize: 9.5,
-    letterSpacing: 2.2,
-    marginBottom: 4,
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 26,
+    paddingBottom: 48,
   },
   title: {
     fontFamily: GaleneFonts.serif,
     color: GaleneColors.ink,
-    fontSize: 34,
-    lineHeight: 37,
+    fontSize: 40,
+    lineHeight: 42,
   },
-  filterScroll: {
-    maxHeight: 48,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
-  },
-  filterRow: {
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 24,
-    paddingBottom: 12,
-    alignItems: "center",
-  },
-  filterBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: GaleneColors.marfilLine,
-    backgroundColor: GaleneColors.marfilCard,
-  },
-  filterBtnActive: {
-    borderColor: GaleneColors.noche,
-    backgroundColor: GaleneColors.noche,
-  },
-  filterText: {
+  lead: {
+    marginTop: 10,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.marea,
-    fontSize: 12,
+    fontSize: 14.5,
+    lineHeight: 22,
   },
-  filterTextActive: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
-  },
-  scroll: {
-    flex: 1,
-  },
-  list: {
-    paddingHorizontal: 24,
-    paddingBottom: 44,
+  ddRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 20,
+    marginBottom: 22,
   },
   center: {
     paddingVertical: 56,
     alignItems: "center",
   },
-  guidesWrap: {
-    paddingTop: 20,
-  },
-  noticeCard: {
-    backgroundColor: GaleneColors.noche,
-    borderRadius: 20,
-    padding: 18,
-    marginBottom: 26,
-  },
-  noticeText: {
-    fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.marfil,
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  guideSection: {
-    marginBottom: 24,
-  },
-  sectionKicker: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaDark,
-    fontSize: 10,
-    letterSpacing: 2.2,
-    marginBottom: 4,
-  },
-  emptyWrap: {
-    paddingVertical: 56,
+  emptyCard: {
+    backgroundColor: GaleneColors.marfilCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: GaleneColors.marfilLine,
+    padding: 28,
     alignItems: "center",
   },
-  emptyTitle: {
-    fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.ink,
-    fontSize: 25,
-    textAlign: "center",
-  },
-  emptySub: {
-    marginTop: 8,
+  emptyText: {
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.marea,
-    fontSize: 13.5,
-    textAlign: "center",
-    lineHeight: 21,
-    maxWidth: 290,
+    fontSize: 14,
   },
-  item: {
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
+  cards: {
+    gap: 16,
+  },
+  cardDay: {
+    backgroundColor: GaleneColors.marfilCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: GaleneColors.marfilLine,
+    overflow: "hidden",
+  },
+  cardNight: {
+    backgroundColor: GaleneColors.noche,
+    borderRadius: 24,
+    overflow: "hidden",
   },
   pressed: {
-    opacity: 0.72,
+    opacity: 0.78,
+  },
+  thumb: {
+    height: 180,
+    backgroundColor: GaleneColors.noche,
+    position: "relative",
   },
   cover: {
+    position: "absolute",
+    inset: 0,
     width: "100%",
-    height: 190,
-    borderRadius: 16,
-    marginBottom: 14,
-    backgroundColor: GaleneColors.marfilSoft,
+    height: "100%",
   },
-  badge: {
+  thumbLabel: {
+    position: "absolute",
+    left: 16,
+    top: 14,
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.bruma,
+    fontSize: 9.5,
+    letterSpacing: 2,
+  },
+  cardBody: {
+    padding: 20,
+  },
+  badgeDay: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 1.8,
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  cardTitle: {
+  badgeNight: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 10,
+    letterSpacing: 1.8,
+    marginBottom: 8,
+  },
+  cardTitleDay: {
     fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.ink,
-    fontSize: 24,
-    lineHeight: 29,
+    fontSize: 25,
+    lineHeight: 30,
   },
-  cardExcerpt: {
-    marginTop: 6,
+  cardTitleNight: {
+    fontFamily: GaleneFonts.serifMedium,
+    color: GaleneColors.marfil,
+    fontSize: 25,
+    lineHeight: 30,
+  },
+  cardExcerptDay: {
+    marginTop: 8,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.marea,
-    fontSize: 13.5,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  cardExcerptNight: {
+    marginTop: 8,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.bruma,
+    fontSize: 14,
     lineHeight: 21,
   },
 });

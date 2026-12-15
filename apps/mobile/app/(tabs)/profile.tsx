@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
@@ -90,6 +91,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <MemberTopBar />
       <View style={styles.header}>
         <Text style={styles.kicker}>
           {isEn ? "SETTINGS" : "AJUSTES"}
