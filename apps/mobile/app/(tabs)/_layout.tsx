@@ -38,8 +38,6 @@ function FloatingPillTabBar({
 }: TabBarProps & { isEn: boolean }) {
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, 12);
-  const activeRouteName = state.routes[state.index]?.name;
-  const isNightTab = activeRouteName === "journal";
 
   return (
     <View
@@ -49,7 +47,7 @@ function FloatingPillTabBar({
       <View
         style={[
           styles.dockPill,
-          isNightTab ? styles.dockPillNight : styles.dockPillLight,
+          styles.dockPillLight,
           webBlurStyle,
         ]}
       >
@@ -60,13 +58,7 @@ function FloatingPillTabBar({
           const route = state.routes[routeIndex];
           const focused = state.index === routeIndex;
 
-          const color = focused
-            ? isNightTab
-              ? GaleneColors.lunaSoft
-              : GaleneColors.ink
-            : isNightTab
-              ? GaleneColors.brumaMuted
-              : "#7A8699";
+          const color = focused ? GaleneColors.ink : "#7A8699";
 
           const onPress = () => {
             const event = emitter.emit({
@@ -99,10 +91,7 @@ function FloatingPillTabBar({
               onLongPress={onLongPress}
               style={[
                 styles.tabItem,
-                focused &&
-                  (isNightTab
-                    ? styles.tabItemActiveNight
-                    : styles.tabItemActiveLight),
+                focused && styles.tabItemActiveLight,
               ]}
             >
               <Icon

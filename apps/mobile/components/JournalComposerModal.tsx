@@ -173,8 +173,8 @@ export function JournalComposerModal({
                   ? "Write it down without trying to solve it right now…"
                   : "Déjalo aquí, sin juzgarlo ni buscar soluciones ahora…"
               }
-              placeholderTextColor={GaleneColors.brumaMuted}
-              selectionColor={GaleneColors.lunaSoft}
+              placeholderTextColor={GaleneColors.marea}
+              selectionColor={GaleneColors.luna}
               style={[styles.input, webNoOutline]}
               textAlignVertical="top"
             />
@@ -303,7 +303,7 @@ export function JournalComposerModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.marfil,
   },
   header: {
     flexDirection: "row",
@@ -313,25 +313,24 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === "ios" ? 18 : 16,
     paddingBottom: 15,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   cancelText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 14,
   },
   headerBrand: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 2.4,
   },
   saveBtn: {
-    borderWidth: 1,
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaWash,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
+    borderWidth: 0,
+    backgroundColor: GaleneColors.noche,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
     borderRadius: 999,
   },
   saveBtnDisabled: {
@@ -356,33 +355,33 @@ const styles = StyleSheet.create({
   },
   prompt: {
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 31,
     lineHeight: 37,
   },
   privacyCaption: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 12,
     marginTop: 6,
     marginBottom: 22,
   },
   paperWrap: {
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.marfilCard,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: GaleneColors.hairline,
+    borderColor: GaleneColors.marfilLine,
     padding: 18,
     minHeight: 200,
     marginBottom: 24,
   },
   paperWrapFocused: {
-    borderColor: GaleneColors.lunaBorder,
+    borderColor: GaleneColors.luna,
   },
   input: {
     minHeight: 164,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 16,
     lineHeight: 26,
   },
@@ -390,8 +389,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: GaleneColors.hairline,
-    backgroundColor: GaleneColors.nocheDeep,
+    borderColor: GaleneColors.marfilLine,
+    backgroundColor: GaleneColors.marfilCard,
     overflow: "hidden",
   },
   dropdownTrigger: {
@@ -407,23 +406,23 @@ const styles = StyleSheet.create({
   },
   dropdownLabel: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 9.5,
     letterSpacing: 2,
     marginBottom: 3,
   },
   dropdownValue: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 14.5,
   },
   chevron: {
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 14,
   },
   dropdownMenu: {
     borderTopWidth: 1,
-    borderTopColor: GaleneColors.hairline,
+    borderTopColor: GaleneColors.marfilLine,
     paddingVertical: 6,
   },
   groupBlock: {
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 10,
     letterSpacing: 1.8,
     textTransform: "uppercase",
@@ -447,19 +446,19 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   dropdownOptionActive: {
-    backgroundColor: GaleneColors.lunaWash,
+    backgroundColor: GaleneColors.marfilSoft,
   },
   dropdownOptionText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 14,
   },
   dropdownOptionTextActive: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
   },
   check: {
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 14,
   },
 });

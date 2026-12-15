@@ -93,7 +93,7 @@ export default function JournalScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <MemberTopBar dark />
+      <MemberTopBar />
       <View style={styles.topBar}>
         <View>
           <Text style={styles.kicker}>
@@ -271,7 +271,7 @@ export default function JournalScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.marfil,
   },
   topBar: {
     flexDirection: "row",
@@ -281,27 +281,26 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 9.5,
     letterSpacing: 2,
     marginBottom: 4,
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
-    fontSize: 32,
-    lineHeight: 35,
+    color: GaleneColors.ink,
+    fontSize: 34,
+    lineHeight: 37,
   },
   newBtn: {
-    borderWidth: 1,
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaWash,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
+    borderWidth: 0,
+    backgroundColor: GaleneColors.noche,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: 999,
   },
   newBtnText: {
@@ -317,39 +316,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   filterTrigger: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.marfilCard,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: GaleneColors.hairline,
+    borderColor: GaleneColors.marfilLine,
     paddingHorizontal: 16,
     paddingVertical: 11,
   },
   filterTriggerLabel: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13,
   },
   filterTriggerValue: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
   },
   chevron: {
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13,
   },
   filterMenu: {
     marginTop: 8,
     maxHeight: 240,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.marfilCard,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: GaleneColors.hairline,
+    borderColor: GaleneColors.marfilLine,
   },
   filterOption: {
     flexDirection: "row",
@@ -359,19 +358,19 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   filterOptionActive: {
-    backgroundColor: GaleneColors.lunaWash,
+    backgroundColor: GaleneColors.marfilSoft,
   },
   filterOptionText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 13.5,
   },
   filterOptionTextActive: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
   },
   check: {
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 13,
   },
   list: {
@@ -388,14 +387,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 26,
     textAlign: "center",
   },
   emptySub: {
     marginTop: 10,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13.5,
     lineHeight: 21,
     textAlign: "center",
@@ -403,9 +402,8 @@ const styles = StyleSheet.create({
   },
   emptyBtn: {
     marginTop: 24,
-    borderWidth: 1.25,
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.nocheDeep,
+    borderWidth: 0,
+    backgroundColor: GaleneColors.noche,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 999,
@@ -418,7 +416,7 @@ const styles = StyleSheet.create({
   entryRow: {
     paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   cardMeta: {
     flexDirection: "row",
@@ -428,19 +426,19 @@ const styles = StyleSheet.create({
   },
   cardDate: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 10.5,
     textTransform: "uppercase",
     letterSpacing: 1.2,
   },
   moodLabel: {
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 15,
   },
   cardText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 15.5,
     lineHeight: 24,
   },
@@ -452,7 +450,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 12,
   },
   deleteRow: {
@@ -461,7 +459,7 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 11.5,
   },
 });
