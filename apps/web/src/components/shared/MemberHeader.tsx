@@ -51,7 +51,7 @@ export function MemberHeader({
           <LocaleToggle locale={locale} variant="day" />
           <Link
             href={localizePath("/join?next=/inicio", locale)}
-            className="inline-flex h-9 items-center rounded-full border border-[#B8893E] bg-[#161A31] px-4 text-xs font-medium text-[#F6F1E9] no-underline transition hover:bg-[#23284A]"
+            className="ma-nav-cta"
           >
             {isEn ? "Sign in" : "Entrar"}
           </Link>
