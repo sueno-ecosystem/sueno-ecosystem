@@ -51,53 +51,59 @@ export default function FourAmScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Editorial top bar matching web MemberHeader */}
-      <View style={styles.topBar}>
-        <Text style={styles.wordmark}>GALENE</Text>
-        <Text style={styles.kickerPill}>
-          {isEn ? "THE 4AM JOURNAL" : "DIARIO DE LAS 4AM"}
-        </Text>
-      </View>
-
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Open editorial hero (no heavy outer box) */}
-        <View style={styles.hero}>
-          <GaleneRingMark width={168} />
-
-          <Text style={styles.headline}>
-            {isEn ? "You are awake. That is okay." : "Estás despierta. Está bien."}
-          </Text>
-          <Text style={styles.subhead}>
-            {isEn
-              ? "Waking up is not taking years off your life. Return to calm, slowly."
-              : "Despertarte no te está quitando años. Vuelve a la calma, despacio."}
-          </Text>
-
-          {/* Primary Marfil CTA pill on Noche (signature Galene contrast) */}
-          <Pressable
-            onPress={() => setComposerOpen(true)}
-            style={({ pressed }) => [
-              styles.primaryPill,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.primaryPillText}>
-              {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
+        {/* Top Night Half — Noche #1F2340 */}
+        <View style={styles.nightBand}>
+          <View style={styles.topBar}>
+            <Text style={styles.wordmark}>GALENE</Text>
+            <Text style={styles.kickerPill}>
+              {isEn ? "THE 4AM JOURNAL" : "DIARIO DE LAS 4AM"}
             </Text>
-          </Pressable>
-          <Text style={styles.privateNote}>
-            {isEn
-              ? "Private · stays only on your phone"
-              : "Privado · se queda solo en tu teléfono"}
-          </Text>
+          </View>
+
+          <View style={styles.hero}>
+            <GaleneRingMark width={164} />
+
+            <Text style={styles.headline}>
+              {isEn
+                ? "You are awake. That is okay."
+                : "Estás despierta. Está bien."}
+            </Text>
+            <Text style={styles.subhead}>
+              {isEn
+                ? "Waking up is not taking years off your life. Return to calm, slowly."
+                : "Despertarte no te está quitando años. Vuelve a la calma, despacio."}
+            </Text>
+
+            <Pressable
+              onPress={() => setComposerOpen(true)}
+              style={({ pressed }) => [
+                styles.primaryPill,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.primaryPillText}>
+                {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
+              </Text>
+            </Pressable>
+            <Text style={styles.privateNote}>
+              {isEn
+                ? "Private · stays only on your phone"
+                : "Privado · se queda solo en tu teléfono"}
+            </Text>
+          </View>
         </View>
 
-        {/* Warm Marfil companion card — brings Galene's signature Noche + Marfil dialogue */}
-        <View style={styles.marfilCard}>
+        {/* Bottom Dawn Sheet — Full-bleed warm Marfil #F6F1E9 */}
+        <View style={styles.dawnSheet}>
+          <Text style={styles.sheetKicker}>
+            {isEn ? "FOR WHEN YOU WAKE UP" : "PARA CUANDO TE DESPIERTAS"}
+          </Text>
+
           <Pressable
             onPress={() => setBreathingOpen(true)}
             style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
@@ -130,19 +136,18 @@ export default function FourAmScreen() {
                 {isEn ? "Listen to something calm" : "Escuchar algo en calma"}
               </Text>
               <Text style={styles.actionSub}>
-                {isEn ? "Podcast episodes & quiet reads" : "Episodios y lecturas en calma"}
+                {isEn
+                  ? "Podcast episodes & quiet reads"
+                  : "Episodios y lecturas en calma"}
               </Text>
             </View>
             <Text style={styles.arrow}>→</Text>
           </Pressable>
-        </View>
 
-        {recentEntries.length > 0 && (
-          <>
-            <View style={styles.divider} />
+          {recentEntries.length > 0 && (
             <View style={styles.recentSection}>
               <View style={styles.recentHeader}>
-                <Text style={styles.sectionKicker}>
+                <Text style={styles.sheetKicker}>
                   {isEn ? "RECENT NIGHTS" : "NOCHES RECIENTES"}
                 </Text>
                 <Pressable onPress={() => router.push("/(tabs)/journal")}>
@@ -164,7 +169,10 @@ export default function FourAmScreen() {
                     <View style={styles.tagRow}>
                       {entry.tags.slice(0, 3).map((slug) => (
                         <Text key={slug} style={styles.tagInline}>
-                          · {isEn ? TRIGGER_TAG_LABELS[slug].en : TRIGGER_TAG_LABELS[slug].es}
+                          ·{" "}
+                          {isEn
+                            ? TRIGGER_TAG_LABELS[slug].en
+                            : TRIGGER_TAG_LABELS[slug].es}
                         </Text>
                       ))}
                     </View>
@@ -172,14 +180,14 @@ export default function FourAmScreen() {
                 </View>
               ))}
             </View>
-          </>
-        )}
+          )}
 
-        <Text style={styles.footerNote}>
-          {isEn
-            ? "Galene accompanies, never diagnoses."
-            : "Galene acompaña, no diagnostica."}
-        </Text>
+          <Text style={styles.footerNote}>
+            {isEn
+              ? "Galene accompanies, never diagnoses."
+              : "Galene acompaña, no diagnostica."}
+          </Text>
+        </View>
       </ScrollView>
 
       <JournalComposerModal
@@ -204,6 +212,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GaleneColors.noche,
   },
+  scroll: {
+    flex: 1,
+    backgroundColor: GaleneColors.marfil,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    backgroundColor: GaleneColors.noche,
+  },
+  nightBand: {
+    backgroundColor: GaleneColors.noche,
+    paddingBottom: 38,
+  },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -226,20 +246,13 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     letterSpacing: 2,
   },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 24,
-    paddingTop: 34,
-    paddingBottom: 48,
-  },
   hero: {
     alignItems: "center",
-    paddingBottom: 8,
+    paddingHorizontal: 24,
+    paddingTop: 32,
   },
   headline: {
-    marginTop: 26,
+    marginTop: 24,
     fontFamily: GaleneFonts.serif,
     color: GaleneColors.marfil,
     fontSize: 36,
@@ -248,7 +261,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   subhead: {
-    marginTop: 12,
+    marginTop: 10,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
     fontSize: 14,
@@ -257,17 +270,19 @@ const styles = StyleSheet.create({
     maxWidth: 300,
   },
   primaryPill: {
-    marginTop: 28,
-    backgroundColor: GaleneColors.marfil,
+    marginTop: 26,
+    borderWidth: 1.25,
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.nocheDeep,
     paddingVertical: 14,
     paddingHorizontal: 30,
     borderRadius: 999,
   },
   primaryPillText: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.noche,
+    color: GaleneColors.marfil,
     fontSize: 14,
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
   },
   privateNote: {
     marginTop: 10,
@@ -275,17 +290,21 @@ const styles = StyleSheet.create({
     color: GaleneColors.brumaMuted,
     fontSize: 11.5,
   },
-  divider: {
-    height: 1,
-    backgroundColor: GaleneColors.hairline,
-    marginVertical: 28,
-  },
-  marfilCard: {
-    marginTop: 28,
+  dawnSheet: {
+    flex: 1,
     backgroundColor: GaleneColors.marfil,
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 8,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 44,
+  },
+  sheetKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaDark,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    marginBottom: 8,
   },
   actionRow: {
     flexDirection: "row",
@@ -303,16 +322,16 @@ const styles = StyleSheet.create({
   },
   actionKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaDark,
+    color: GaleneColors.marea,
     fontSize: 10,
-    letterSpacing: 2,
+    letterSpacing: 1.8,
     marginBottom: 4,
   },
   actionTitle: {
     fontFamily: GaleneFonts.serifMedium,
     color: GaleneColors.ink,
-    fontSize: 23,
-    lineHeight: 28,
+    fontSize: 24,
+    lineHeight: 29,
   },
   actionSub: {
     marginTop: 3,
@@ -329,6 +348,10 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   recentSection: {
+    marginTop: 24,
+    paddingTop: 24,
+    borderTopWidth: 1,
+    borderTopColor: GaleneColors.marfilLine,
     gap: 16,
   },
   recentHeader: {
@@ -336,26 +359,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  sectionKicker: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
-    fontSize: 10,
-    letterSpacing: 2.2,
-  },
   seeAll: {
-    fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.ink,
     fontSize: 12,
   },
   entryItem: {
     borderLeftWidth: 1.5,
-    borderLeftColor: GaleneColors.lunaBorder,
+    borderLeftColor: GaleneColors.luna,
     paddingLeft: 14,
     paddingVertical: 2,
   },
   entryDate: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 10.5,
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -363,7 +380,7 @@ const styles = StyleSheet.create({
   },
   entryText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 14.5,
     lineHeight: 22,
   },
@@ -375,14 +392,14 @@ const styles = StyleSheet.create({
   },
   tagInline: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 11.5,
   },
   footerNote: {
-    marginTop: 36,
+    marginTop: 32,
     textAlign: "center",
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 15,
   },
 });
