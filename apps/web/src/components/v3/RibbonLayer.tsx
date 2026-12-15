@@ -318,36 +318,38 @@ export function RibbonLayer({
   return (
     <div ref={rootRef} className="rroot">
       {/* Full-page static translucent Luna ribbon arches */}
-      <svg
-        aria-hidden="true"
-        className="v3-ribbon-svg"
-        viewBox={`0 0 ${rib.w} ${rib.h}`}
-        width={rib.w}
-        height={rib.h}
-      >
-        <defs>
-          <linearGradient id="ribFill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#B8893E" stopOpacity="0.06" />
-            <stop offset="0.45" stopColor="#B8893E" stopOpacity="0.24" />
-            <stop offset="0.7" stopColor="#B8893E" stopOpacity="0.14" />
-            <stop offset="1" stopColor="#B8893E" stopOpacity="0.05" />
-          </linearGradient>
-          <linearGradient id="ribEdge" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#B8893E" stopOpacity="0.15" />
-            <stop offset="0.5" stopColor="#B8893E" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#B8893E" stopOpacity="0.15" />
-          </linearGradient>
-        </defs>
-        <path d={rib.band} fill="url(#ribFill)" />
-        <path d={rib.top} fill="none" stroke="url(#ribEdge)" strokeWidth="1.4" />
-        <path
-          d={rib.bottom}
-          fill="none"
-          stroke="url(#ribEdge)"
-          strokeOpacity="0.5"
-          strokeWidth="1"
-        />
-      </svg>
+      {rib.band ? (
+        <svg
+          aria-hidden="true"
+          className="v3-ribbon-svg"
+          viewBox={`0 0 ${rib.w} ${rib.h}`}
+          width={rib.w}
+          height={rib.h}
+        >
+          <defs>
+            <linearGradient id="ribFill" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#B8893E" stopOpacity="0.06" />
+              <stop offset="0.45" stopColor="#B8893E" stopOpacity="0.24" />
+              <stop offset="0.7" stopColor="#B8893E" stopOpacity="0.14" />
+              <stop offset="1" stopColor="#B8893E" stopOpacity="0.05" />
+            </linearGradient>
+            <linearGradient id="ribEdge" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#B8893E" stopOpacity="0.15" />
+              <stop offset="0.5" stopColor="#B8893E" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#B8893E" stopOpacity="0.15" />
+            </linearGradient>
+          </defs>
+          <path d={rib.band} fill="url(#ribFill)" />
+          <path d={rib.top} fill="none" stroke="url(#ribEdge)" strokeWidth="1.4" />
+          <path
+            d={rib.bottom}
+            fill="none"
+            stroke="url(#ribEdge)"
+            strokeOpacity="0.5"
+            strokeWidth="1"
+          />
+        </svg>
+      ) : null}
 
       {/* Section 2 dedicated small SVG layer for textPath + inner-edge glint */}
       <svg
@@ -356,7 +358,10 @@ export function RibbonLayer({
         viewBox={`0 0 ${rib.w} ${rib.arcH}`}
         width={rib.w}
         height={rib.arcH}
-        style={{ top: `${rib.arcTop}px` }}
+        style={{
+          top: `${rib.arcTop}px`,
+          visibility: rib.arcTop > 0 ? "visible" : "hidden",
+        }}
       >
         <defs>
           <radialGradient id="edgeHeadG">

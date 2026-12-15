@@ -284,8 +284,8 @@
   height: auto;
   display: block;
   clip-path: inset(0 calc((1 - var(--r)) * 100%) 0 0);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  filter: drop-shadow(0 -6px 16px rgba(233, 205, 146, 0.42))
+    drop-shadow(0 -16px 34px rgba(184, 137, 62, 0.24));
 }
 
 .hb-headRing {
@@ -314,56 +314,11 @@
 }
 
 .hb-joint {
-  position: absolute;
-  z-index: 4;
-  top: 78.6%;
-  width: 24%;
-  height: 112px;
-  transform: translate(-50%, -46%);
-  pointer-events: none;
-  opacity: calc(var(--rl) * var(--rl));
-}
-
-.hb-joint i {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: radial-gradient(
-    ellipse at 50% 52%,
-    rgba(246, 236, 214, 0.7) 0%,
-    rgba(226, 194, 134, 0.46) 28%,
-    rgba(184, 137, 62, 0.22) 52%,
-    rgba(31, 35, 64, 0) 78%
-  );
-  filter: blur(32px);
-}
-
-.hb-joint i::before {
-  content: "";
-  position: absolute;
-  inset: -18px -14%;
-  border-radius: 999px;
-  background: radial-gradient(
-    ellipse at 44% 58%,
-    rgba(246, 241, 233, 0.42) 0%,
-    rgba(201, 207, 214, 0.24) 36%,
-    rgba(31, 35, 64, 0) 74%
-  );
-  filter: blur(20px);
+  display: none;
 }
 
 .hb-pool {
-  position: absolute;
-  z-index: 2;
-  top: 78.5%;
-  width: 14%;
-  height: 28px;
-  margin-top: -14px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: radial-gradient(closest-side, rgba(233, 205, 146, 0.2), transparent);
-  filter: blur(14px);
-  opacity: var(--rl);
+  display: none;
 }
 
 .hb-sea {
@@ -1619,8 +1574,8 @@ header.hb-top {
   height: auto;
   position: relative;
   z-index: 3;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  filter: drop-shadow(0 -6px 16px rgba(233, 205, 146, 0.42))
+    drop-shadow(0 -16px 34px rgba(184, 137, 62, 0.24));
 }
 
 .ft-ring-ln {
