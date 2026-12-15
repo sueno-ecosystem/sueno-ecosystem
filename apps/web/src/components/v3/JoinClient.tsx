@@ -151,7 +151,9 @@ export function JoinClient({
 
   return (
     <div className="pg">
-      <PageHeaderV3 locale={locale} theme="day" />
+      <div className="pg-join-head">
+        <PageHeaderV3 locale={locale} theme="day" />
+      </div>
       <div className="pg-join-split">
         <section className="pg-join-left">
           <div className="pg-join-body">

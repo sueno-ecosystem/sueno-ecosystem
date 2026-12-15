@@ -65,7 +65,7 @@ export default async function JoinPage({
         isProduction={isProduction}
         locale={locale}
       />
-      <FooterV3 locale={locale} />
+      <FooterV3 withDusk locale={locale} />
     </>
   );
 }
