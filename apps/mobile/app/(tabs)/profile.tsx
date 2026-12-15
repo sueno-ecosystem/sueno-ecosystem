@@ -118,7 +118,7 @@ export default function ProfileScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.pillBtnText}>
+                <Text style={styles.pillBtnOutlineText}>
                   {isEn ? "Sign out" : "Cerrar sesión"}
                 </Text>
               </Pressable>
@@ -254,27 +254,27 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.marfil,
   },
   header: {
     paddingHorizontal: 24,
     paddingTop: 18,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 9.5,
     letterSpacing: 2.2,
     marginBottom: 4,
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
-    fontSize: 32,
-    lineHeight: 35,
+    color: GaleneColors.ink,
+    fontSize: 34,
+    lineHeight: 37,
   },
   scroll: {
     flex: 1,
@@ -286,43 +286,41 @@ const styles = StyleSheet.create({
   section: {
     paddingVertical: 24,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   sectionKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 2.2,
     marginBottom: 8,
   },
   sectionTitle: {
     fontFamily: GaleneFonts.serifMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 24,
     lineHeight: 29,
   },
   muted: {
     marginTop: 6,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13.5,
     lineHeight: 20,
   },
   pillBtnGold: {
     marginTop: 18,
     alignSelf: "flex-start",
-    borderWidth: 1.25,
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.nocheDeep,
-    paddingVertical: 11,
-    paddingHorizontal: 22,
+    backgroundColor: GaleneColors.noche,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
     borderRadius: 999,
   },
   pillBtn: {
     marginTop: 18,
     alignSelf: "flex-start",
     borderWidth: 1,
-    borderColor: GaleneColors.hairlineStrong,
+    borderColor: GaleneColors.noche,
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 999,
@@ -330,6 +328,11 @@ const styles = StyleSheet.create({
   pillBtnText: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
+    fontSize: 13,
+  },
+  pillBtnOutlineText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.ink,
     fontSize: 13,
   },
   langRow: {
@@ -342,16 +345,17 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.hairlineStrong,
+    borderColor: GaleneColors.marfilLine,
+    backgroundColor: GaleneColors.marfilCard,
     alignItems: "center",
   },
   langBtnActive: {
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaWash,
+    borderColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.noche,
   },
   langText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 13.5,
   },
   langTextActive: {
@@ -362,7 +366,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: GaleneColors.hairline,
+    borderTopColor: GaleneColors.marfilLine,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -373,13 +377,13 @@ const styles = StyleSheet.create({
   },
   switchTitle: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 14,
   },
   switchSub: {
     marginTop: 3,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -403,7 +407,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
     textAlign: "center",
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 15,
   },
 });

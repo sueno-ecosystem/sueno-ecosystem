@@ -195,7 +195,7 @@ export default function CommunityScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.marfil,
   },
   header: {
     paddingHorizontal: 24,
@@ -204,16 +204,16 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 9.5,
     letterSpacing: 2.2,
     marginBottom: 4,
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
-    fontSize: 32,
-    lineHeight: 35,
+    color: GaleneColors.ink,
+    fontSize: 34,
+    lineHeight: 37,
   },
   filterRow: {
     flexDirection: "row",
@@ -221,22 +221,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   filterBtn: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: GaleneColors.hairline,
+    borderColor: GaleneColors.marfilLine,
+    backgroundColor: GaleneColors.marfilCard,
   },
   filterBtnActive: {
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.lunaWash,
+    borderColor: GaleneColors.noche,
+    backgroundColor: GaleneColors.noche,
   },
   filterText: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 12,
   },
   filterTextActive: {
@@ -260,14 +261,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontFamily: GaleneFonts.serifItalic,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 25,
     textAlign: "center",
   },
   emptySub: {
     marginTop: 8,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13.5,
     textAlign: "center",
     lineHeight: 21,
@@ -276,7 +277,7 @@ const styles = StyleSheet.create({
   item: {
     paddingVertical: 22,
     borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.hairline,
+    borderBottomColor: GaleneColors.marfilLine,
   },
   pressed: {
     opacity: 0.72,
@@ -286,25 +287,25 @@ const styles = StyleSheet.create({
     height: 190,
     borderRadius: 16,
     marginBottom: 14,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.marfilSoft,
   },
   badge: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 1.8,
     marginBottom: 6,
   },
   cardTitle: {
     fontFamily: GaleneFonts.serifMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 24,
     lineHeight: 29,
   },
   cardExcerpt: {
     marginTop: 6,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 13.5,
     lineHeight: 21,
   },

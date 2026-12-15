@@ -77,7 +77,7 @@ export default function FourAmScreen() {
               : "Despertarte no te está quitando años. Vuelve a la calma, despacio."}
           </Text>
 
-          {/* Primary editorial CTA pill */}
+          {/* Primary Marfil CTA pill on Noche (signature Galene contrast) */}
           <Pressable
             onPress={() => setComposerOpen(true)}
             style={({ pressed }) => [
@@ -96,10 +96,8 @@ export default function FourAmScreen() {
           </Text>
         </View>
 
-        <View style={styles.divider} />
-
-        {/* Quiet hairline companion rows */}
-        <View style={styles.actionList}>
+        {/* Warm Marfil companion card — brings Galene's signature Noche + Marfil dialogue */}
+        <View style={styles.marfilCard}>
           <Pressable
             onPress={() => setBreathingOpen(true)}
             style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
@@ -260,18 +258,16 @@ const styles = StyleSheet.create({
   },
   primaryPill: {
     marginTop: 28,
-    borderWidth: 1.25,
-    borderColor: GaleneColors.luna,
-    backgroundColor: GaleneColors.nocheDeep,
+    backgroundColor: GaleneColors.marfil,
     paddingVertical: 14,
-    paddingHorizontal: 28,
+    paddingHorizontal: 30,
     borderRadius: 999,
   },
   primaryPillText: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.noche,
     fontSize: 14,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   privateNote: {
     marginTop: 10,
@@ -284,18 +280,22 @@ const styles = StyleSheet.create({
     backgroundColor: GaleneColors.hairline,
     marginVertical: 28,
   },
-  actionList: {
-    gap: 2,
+  marfilCard: {
+    marginTop: 28,
+    backgroundColor: GaleneColors.marfil,
+    borderRadius: 24,
+    paddingHorizontal: 22,
+    paddingVertical: 8,
   },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
   rowDivider: {
     height: 1,
-    backgroundColor: GaleneColors.hairline,
+    backgroundColor: GaleneColors.marfilLine,
   },
   actionCopy: {
     flex: 1,
@@ -303,26 +303,26 @@ const styles = StyleSheet.create({
   },
   actionKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 2,
     marginBottom: 4,
   },
   actionTitle: {
     fontFamily: GaleneFonts.serifMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.ink,
     fontSize: 23,
     lineHeight: 28,
   },
   actionSub: {
     marginTop: 3,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
     fontSize: 13,
   },
   arrow: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 18,
   },
   pressed: {

@@ -86,6 +86,9 @@ export default function RootLayout() {
               options={{
                 title: "",
                 headerBackTitle: "",
+                headerStyle: { backgroundColor: GaleneColors.marfil },
+                headerTintColor: GaleneColors.ink,
+                contentStyle: { backgroundColor: GaleneColors.marfil },
               }}
             />
           </Stack>
