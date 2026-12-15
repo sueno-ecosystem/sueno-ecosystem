@@ -284,8 +284,8 @@
   height: auto;
   display: block;
   clip-path: inset(0 calc((1 - var(--r)) * 100%) 0 0);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
 }
 
 .hb-headRing {
@@ -316,10 +316,10 @@
 .hb-joint {
   position: absolute;
   z-index: 4;
-  top: 79.2%;
-  width: 17%;
-  height: 64px;
-  transform: translate(-50%, -50%);
+  top: 78.6%;
+  width: 24%;
+  height: 112px;
+  transform: translate(-50%, -46%);
   pointer-events: none;
   opacity: calc(var(--rl) * var(--rl));
 }
@@ -329,13 +329,27 @@
   inset: 0;
   border-radius: 999px;
   background: radial-gradient(
-    ellipse at 50% 45%,
-    rgba(233, 205, 146, 0.22) 0%,
-    rgba(184, 137, 62, 0.14) 32%,
-    rgba(31, 35, 64, 0.65) 62%,
-    rgba(31, 35, 64, 0) 85%
+    ellipse at 50% 52%,
+    rgba(246, 236, 214, 0.7) 0%,
+    rgba(226, 194, 134, 0.46) 28%,
+    rgba(184, 137, 62, 0.22) 52%,
+    rgba(31, 35, 64, 0) 78%
   );
-  filter: blur(26px);
+  filter: blur(32px);
+}
+
+.hb-joint i::before {
+  content: "";
+  position: absolute;
+  inset: -18px -14%;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 44% 58%,
+    rgba(246, 241, 233, 0.42) 0%,
+    rgba(201, 207, 214, 0.24) 36%,
+    rgba(31, 35, 64, 0) 74%
+  );
+  filter: blur(20px);
 }
 
 .hb-pool {
@@ -1605,8 +1619,8 @@ header.hb-top {
   height: auto;
   position: relative;
   z-index: 3;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0, 0, 0, 0.45) 84%, transparent 100%);
 }
 
 .ft-ring-ln {
