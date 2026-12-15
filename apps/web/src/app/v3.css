@@ -1547,21 +1547,17 @@ header.hb-top {
 }
 
 .v3-longevity-wave {
-  transform-box: fill-box;
-  transform-origin: center;
   will-change: transform;
-  animation-name: v3LongevityDrift;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
+  animation: v3LongevityDrift 9.5s ease-in-out infinite;
 }
 
 @keyframes v3LongevityDrift {
   0%,
   100% {
-    transform: translate3d(-14px, -7px, 0) scaleY(0.96);
+    transform: translate3d(-16px, -8px, 0);
   }
   50% {
-    transform: translate3d(14px, 9px, 0) scaleY(1.06);
+    transform: translate3d(16px, 8px, 0);
   }
 }
 
