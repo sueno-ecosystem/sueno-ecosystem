@@ -1,11 +1,36 @@
 import { Tabs } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import {
+  BookOpenText,
+  House,
+  MoonStar,
+  ShoppingBag,
+  UserRound,
+} from "lucide-react-native";
 import React from "react";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 
+function TabIconWrap({
+  focused,
+  children,
+}: {
+  focused: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.iconWrap}>
+      {children}
+      {focused ? <View style={styles.activeDot} /> : null}
+    </View>
+  );
+}
+
 export default function TabLayout() {
   const { isEn } = useLocale();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -16,18 +41,20 @@ export default function TabLayout() {
           backgroundColor: GaleneColors.marfilCard,
           borderTopColor: GaleneColors.marfilLine,
           borderTopWidth: 1,
-          height: 82,
-          paddingTop: 10,
-          paddingBottom: 24,
+          height: 60 + bottomPad,
+          paddingTop: 8,
+          paddingBottom: bottomPad,
         },
         tabBarActiveTintColor: GaleneColors.ink,
-        tabBarInactiveTintColor: GaleneColors.marea,
+        tabBarInactiveTintColor: "#7E8B9B",
         tabBarLabelStyle: {
           fontFamily: GaleneFonts.sansMedium,
-          fontSize: 10,
-          letterSpacing: 0.9,
-          textTransform: "uppercase",
-          marginTop: 3,
+          fontSize: 10.5,
+          letterSpacing: 0.15,
+          marginTop: 4,
+        },
+        tabBarItemStyle: {
+          paddingHorizontal: 0,
         },
       }}
     >
@@ -35,12 +62,10 @@ export default function TabLayout() {
         name="index"
         options={{
           title: isEn ? "Home" : "Inicio",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "house", android: "home", web: "home" }}
-              tintColor={color}
-              size={20}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <House size={20} color={color} strokeWidth={focused ? 1.85 : 1.45} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -48,12 +73,10 @@ export default function TabLayout() {
         name="journal"
         options={{
           title: isEn ? "Journal" : "Diario",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "book.closed", android: "menu_book", web: "menu_book" }}
-              tintColor={color}
-              size={20}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <MoonStar size={20} color={color} strokeWidth={focused ? 1.85 : 1.45} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -61,12 +84,10 @@ export default function TabLayout() {
         name="community"
         options={{
           title: isEn ? "Community" : "Comunidad",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }}
-              tintColor={color}
-              size={20}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <BookOpenText size={20} color={color} strokeWidth={focused ? 1.85 : 1.45} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -74,12 +95,10 @@ export default function TabLayout() {
         name="store"
         options={{
           title: isEn ? "Store" : "Tienda",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "bag", android: "shopping_bag", web: "shopping_bag" }}
-              tintColor={color}
-              size={20}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <ShoppingBag size={20} color={color} strokeWidth={focused ? 1.85 : 1.45} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -87,12 +106,10 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: isEn ? "Profile" : "Perfil",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "person.circle", android: "person", web: "person" }}
-              tintColor={color}
-              size={20}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <UserRound size={20} color={color} strokeWidth={focused ? 1.85 : 1.45} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -101,3 +118,19 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  iconWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  activeDot: {
+    position: "absolute",
+    top: -6,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: GaleneColors.luna,
+  },
+});
