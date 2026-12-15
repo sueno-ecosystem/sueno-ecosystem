@@ -946,9 +946,13 @@ header.hb-top {
   }
   .v3-gen-grid {
     grid-template-columns: 1fr;
+    justify-items: center;
     gap: 16px;
   }
   .v3-gen-card {
+    width: 100%;
+    max-width: 360px;
+    margin-inline: auto;
     height: auto;
     aspect-ratio: 4 / 5;
     max-height: 440px;
