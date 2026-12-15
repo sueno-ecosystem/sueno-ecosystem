@@ -330,9 +330,9 @@
   border-radius: 999px;
   background: radial-gradient(
     ellipse at 50% 58%,
-    rgba(233, 205, 146, 0.62) 0%,
-    rgba(184, 137, 62, 0.34) 48%,
-    rgba(184, 137, 62, 0) 82%
+    rgba(31, 35, 64, 0.94) 0%,
+    rgba(31, 35, 64, 0.62) 48%,
+    rgba(31, 35, 64, 0) 82%
   );
   filter: blur(8px);
 }
@@ -1629,9 +1629,9 @@ header.hb-top {
   pointer-events: none;
   background: radial-gradient(
     ellipse at 50% 58%,
-    rgba(233, 205, 146, 0.62) 0%,
-    rgba(184, 137, 62, 0.34) 48%,
-    rgba(184, 137, 62, 0) 82%
+    rgba(31, 35, 64, 0.94) 0%,
+    rgba(31, 35, 64, 0.62) 48%,
+    rgba(31, 35, 64, 0) 82%
   );
   filter: blur(7px);
 }
