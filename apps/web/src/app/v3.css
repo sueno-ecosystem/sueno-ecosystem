@@ -838,9 +838,15 @@ header.hb-top {
    4 · GENERATIONS
    ========================================================================== */
 .v3-generations {
+  padding: clamp(96px, 12vw, 180px) 0 clamp(88px, 11vw, 160px);
+  overflow: hidden;
+}
+
+.v3-gen-head,
+.v3-gen-foot {
   max-width: 1320px;
   margin: 0 auto;
-  padding: clamp(96px, 12vw, 180px) 32px clamp(88px, 11vw, 160px);
+  padding: 0 32px;
 }
 
 .v3-gen-title {
@@ -855,36 +861,108 @@ header.hb-top {
   text-wrap: pretty;
 }
 
-.v3-gen-grid {
+.v3-gen-marquee {
   margin-top: clamp(44px, 6vw, 72px);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+}
+
+.v3-gen-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: v3GenSpin 44s linear infinite;
+}
+
+.v3-gen-marquee:hover .v3-gen-track,
+.v3-gen-marquee:focus-within .v3-gen-track {
+  animation-play-state: paused;
+}
+
+.v3-gen-group {
+  display: flex;
   gap: 20px;
+  padding-right: 20px;
+  flex-shrink: 0;
+}
+
+@keyframes v3GenSpin {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .v3-gen-card {
   position: relative;
-  height: 560px;
+  flex: 0 0 auto;
+  width: 340px;
+  height: 440px;
   border-radius: 24px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px;
+}
+
+.v3-gen-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(31, 35, 64, 0.04) 20%,
+    rgba(31, 35, 64, 0.72) 100%
+  );
+  pointer-events: none;
 }
 
 .v3-gen-pill {
   position: absolute;
+  z-index: 2;
   top: 18px;
   left: 18px;
-  background: rgba(246, 241, 233, 0.9);
+  background: rgba(246, 241, 233, 0.92);
   color: #1F2340;
 }
 
-.v3-gen-note {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 18px;
-  font-size: 13px;
+.v3-gen-quote-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.v3-gen-quote {
+  margin: 0;
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 1.22;
   color: #F6F1E9;
-  opacity: 0.9;
+}
+
+.v3-gen-context {
+  margin: 12px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(201, 207, 214, 0.86);
 }
 
 .v3-lineage-wrap {
@@ -942,26 +1020,63 @@ header.hb-top {
 
 @media (max-width: 767px) {
   .v3-generations {
-    padding: 72px 20px;
+    padding: 72px 0;
   }
-  .v3-gen-grid {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 16px;
+  .v3-gen-head,
+  .v3-gen-foot {
+    padding: 0 20px;
+  }
+  .v3-gen-marquee {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 5%,
+      #000 95%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 5%,
+      #000 95%,
+      transparent 100%
+    );
+  }
+  .v3-gen-track {
+    animation-duration: 36s;
+  }
+  .v3-gen-group {
+    gap: 14px;
+    padding-right: 14px;
   }
   .v3-gen-card {
-    width: 100%;
-    max-width: 360px;
-    margin-inline: auto;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    max-height: 440px;
+    width: 268px;
+    height: 356px;
+    padding: 20px;
+  }
+  .v3-gen-quote {
+    font-size: 21px;
   }
   .v3-lineage-solid {
     right: 96px;
   }
   .v3-lineage-dashed {
     width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v3-gen-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding: 0 20px;
+  }
+  .v3-gen-track {
+    animation: none;
+  }
+  .v3-gen-group[aria-hidden="true"] {
+    display: none;
   }
 }
 
