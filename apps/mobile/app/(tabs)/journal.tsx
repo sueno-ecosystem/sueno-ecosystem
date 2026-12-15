@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 44,
+    paddingBottom: 116,
   },
   emptyWrap: {
     paddingVertical: 56,

@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 26,
-    paddingBottom: 48,
+    paddingBottom: 116,
   },
   title: {
     fontFamily: GaleneFonts.serif,

@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 28,
-    paddingBottom: 44,
+    paddingBottom: 116,
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,

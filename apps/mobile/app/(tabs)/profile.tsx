@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 24,
-    paddingBottom: 48,
+    paddingBottom: 116,
   },
   section: {
     paddingVertical: 24,
