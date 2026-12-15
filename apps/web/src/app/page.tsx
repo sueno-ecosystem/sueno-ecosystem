@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
 import { LandingTracker } from "@/components/LandingTracker";
@@ -8,6 +9,7 @@ import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
 import { OfferV3 } from "@/components/v3/OfferV3";
 import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
+import { localizePath } from "@/lib/i18n";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "./v3.css";
@@ -89,19 +91,97 @@ async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
   }
 }
 
+interface LatestPodcastDrop {
+  slug: string;
+  title: string;
+  titleEs: string | null;
+  excerpt: string | null;
+  excerptEs: string | null;
+  coverUrl: string | null;
+  episodeNumber: number | null;
+  durationMinutes: number | null;
+}
+
+async function getLatestPodcastDrop(): Promise<LatestPodcastDrop | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("posts")
+      .select(
+        "slug, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
+      )
+      .eq("type", "episode")
+      .eq("status", "published")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "") ?? "";
+    const durationMinutes =
+      typeof data.duration_seconds === "number" && data.duration_seconds > 0
+        ? Math.max(1, Math.round(data.duration_seconds / 60))
+        : null;
+
+    return {
+      slug: data.slug,
+      title: data.title,
+      titleEs: data.title_es,
+      excerpt: data.excerpt,
+      excerptEs: data.excerpt_es,
+      coverUrl: data.cover_key && mediaBase ? `${mediaBase}/${data.cover_key}` : null,
+      episodeNumber: data.episode_number,
+      durationMinutes,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ hook?: string | string[] }>;
 }) {
   await connection();
-  const [params, locale, testimonials] = await Promise.all([
+  const [params, locale, testimonials, latestEpisode] = await Promise.all([
     searchParams,
     getRequestLocale(),
     getPublishedTestimonials(),
+    getLatestPodcastDrop(),
   ]);
   const { hookId, hookText } = resolveHeroHook(params.hook);
   const isEn = locale === "en";
+
+  const podcastHref = latestEpisode
+    ? localizePath(`/comunidad/${latestEpisode.slug}`, locale)
+    : localizePath("/comunidad", locale);
+  const podcastPill = latestEpisode?.episodeNumber
+    ? isEn
+      ? `Podcast · Episode ${latestEpisode.episodeNumber}`
+      : `Podcast · Episodio ${latestEpisode.episodeNumber}`
+    : isEn
+      ? "Latest episode"
+      : "Último episodio";
+  const podcastMeta = latestEpisode?.durationMinutes
+    ? `${latestEpisode.durationMinutes} min`
+    : isEn
+      ? "Galene Podcast"
+      : "Podcast de Galene";
+  const podcastTitle = latestEpisode
+    ? isEn
+      ? latestEpisode.title
+      : latestEpisode.titleEs?.trim() || latestEpisode.title
+    : isEn
+      ? "“I tried it for 21 nights. Here is what changed and what did not.”"
+      : "“Lo probé durante 21 noches. Te cuento qué cambió y qué no.”";
+  const podcastExcerpt = latestEpisode
+    ? isEn
+      ? latestEpisode.excerpt
+      : latestEpisode.excerptEs?.trim() || latestEpisode.excerpt
+    : null;
 
   return (
     <main className="flex-1 min-w-0 v3-page">
@@ -137,40 +217,33 @@ export default async function Home({
           </p>
         </section>
 
-        {/* 3 · FOUNDER CARD */}
+        {/* 3 · LATEST PODCAST DROP */}
         <section data-section="founder" className="v3-founder-sec">
-          <div
-            role="img"
-            aria-label={
-              isEn
-                ? "Photo of the founder by the window at dawn, placeholder"
-                : "Foto de la fundadora junto a la ventana al amanecer, placeholder"
-            }
-            className="v3-founder-card"
-          >
+          <Link href={podcastHref} className="v3-founder-card">
+            {latestEpisode?.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={latestEpisode.coverUrl}
+                alt={podcastTitle}
+                className="v3-founder-photo"
+              />
+            )}
             <div className="v3-card-top">
-              <span className="v3-pill v3-card-pill">
-                {isEn ? "Who walks with you" : "Quién te acompaña"}
-              </span>
-              <span className="v3-card-note">
-                {isEn
-                  ? "[Photo: by the window, 4am, soft light]"
-                  : "[Foto: ella junto a la ventana, 4am, luz baja]"}
-              </span>
+              <span className="v3-pill v3-card-pill">{podcastPill}</span>
+              <span className="v3-card-note">{podcastMeta}</span>
             </div>
             <div className="v3-founder-copy">
-              <p className="v3-founder-quote">
-                {isEn
-                  ? "“I tried it for 21 nights. Here is what changed and what did not.”"
-                  : "“Lo probé durante 21 noches. Te cuento qué cambió y qué no.”"}
-              </p>
+              <p className="v3-founder-quote">{podcastTitle}</p>
+              {podcastExcerpt && (
+                <p className="v3-founder-excerpt">{podcastExcerpt}</p>
+              )}
               <p className="v3-founder-attr">
                 {isEn
-                  ? "[Name], founder · Listen on the podcast →"
-                  : "[Nombre], fundadora · Escúchala en el podcast →"}
+                  ? "Listen to the latest episode →"
+                  : "Escuchar el último episodio →"}
               </p>
             </div>
-          </div>
+          </Link>
         </section>
 
         {/* 4 · GENERATIONS */}
