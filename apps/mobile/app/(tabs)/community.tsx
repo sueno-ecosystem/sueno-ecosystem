@@ -1,0 +1,316 @@
+import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { GaleneColors } from "@/constants/theme";
+import { useLocale } from "@/lib/i18n";
+import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
+
+interface PostItem {
+  id: string;
+  slug: string;
+  type: string;
+  title: string;
+  title_es: string | null;
+  excerpt: string | null;
+  excerpt_es: string | null;
+  cover_key: string | null;
+  episode_number: number | null;
+  duration_seconds: number | null;
+}
+
+export default function CommunityScreen() {
+  const { isEn } = useLocale();
+  const router = useRouter();
+  const [posts, setPosts] = useState<PostItem[]>([]);
+  const [filter, setFilter] = useState<"all" | "article" | "episode">("all");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    try {
+      const { data } = await supabase
+        .from("posts")
+        .select(
+          "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
+        )
+        .eq("status", "published")
+        .order("pinned_this_week", { ascending: false })
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .limit(30);
+      setPosts(data ?? []);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const visible =
+    filter === "all" ? posts : posts.filter((p) => p.type === filter);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {isEn ? "Community" : "Comunidad"}
+        </Text>
+        <Text style={styles.subtitle}>
+          {isEn
+            ? "Stories, reflections, and podcast episodes"
+            : "Historias, reflexiones y episodios del podcast"}
+        </Text>
+      </View>
+
+      <View style={styles.filterRow}>
+        {(
+          [
+            { key: "all", es: "Todo", en: "All" },
+            { key: "episode", es: "Podcast", en: "Podcast" },
+            { key: "article", es: "Lecturas", en: "Articles" },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setFilter(tab.key)}
+              style={[styles.filterBtn, active && styles.filterBtnActive]}
+            >
+              <Text
+                style={[styles.filterText, active && styles.filterTextActive]}
+              >
+                {isEn ? tab.en : tab.es}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
+            tintColor={GaleneColors.lunaSoft}
+          />
+        }
+      >
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={GaleneColors.lunaSoft} />
+          </View>
+        ) : visible.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>
+              {isEn
+                ? "New stories are on the way."
+                : "Nuevas historias están en camino."}
+            </Text>
+            <Text style={styles.emptySub}>
+              {isEn
+                ? "Pull down to refresh once episodes or articles are published."
+                : "Desliza hacia abajo para actualizar en cuanto se publiquen episodios o lecturas."}
+            </Text>
+          </View>
+        ) : (
+          visible.map((post) => {
+            const title = isEn
+              ? post.title
+              : post.title_es?.trim() || post.title;
+            const excerpt = isEn
+              ? post.excerpt
+              : post.excerpt_es?.trim() || post.excerpt;
+            const coverUrl = mediaPublicUrl(post.cover_key);
+            const mins =
+              post.duration_seconds && post.duration_seconds > 0
+                ? Math.max(1, Math.round(post.duration_seconds / 60))
+                : null;
+
+            return (
+              <Pressable
+                key={post.id}
+                onPress={() =>
+                  router.push({
+                    pathname: "/post/[slug]",
+                    params: { slug: post.slug },
+                  })
+                }
+                style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              >
+                {coverUrl && (
+                  <Image
+                    source={{ uri: coverUrl }}
+                    style={styles.cover}
+                    resizeMode="cover"
+                  />
+                )}
+                <View style={styles.cardBody}>
+                  <Text style={styles.badge}>
+                    {post.type === "episode"
+                      ? post.episode_number
+                        ? isEn
+                          ? `PODCAST · EPISODE ${post.episode_number}`
+                          : `PODCAST · EPISODIO ${post.episode_number}`
+                        : "PODCAST"
+                      : isEn
+                        ? "ARTICLE"
+                        : "LECTURA"}
+                    {mins ? ` · ${mins} MIN` : ""}
+                  </Text>
+                  <Text style={styles.cardTitle}>{title}</Text>
+                  {excerpt ? (
+                    <Text style={styles.cardExcerpt} numberOfLines={2}>
+                      {excerpt}
+                    </Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: GaleneColors.nocheDeep,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 10,
+  },
+  title: {
+    color: GaleneColors.marfil,
+    fontSize: 22,
+    fontWeight: "500",
+  },
+  subtitle: {
+    marginTop: 2,
+    color: GaleneColors.brumaMuted,
+    fontSize: 12,
+  },
+  filterRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  filterBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: GaleneColors.border,
+    backgroundColor: GaleneColors.surface,
+  },
+  filterBtnActive: {
+    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.lunaGlow,
+  },
+  filterText: {
+    color: GaleneColors.bruma,
+    fontSize: 12,
+  },
+  filterTextActive: {
+    color: GaleneColors.marfil,
+    fontWeight: "500",
+  },
+  scroll: {
+    flex: 1,
+  },
+  list: {
+    paddingHorizontal: 20,
+    paddingBottom: 36,
+    gap: 14,
+  },
+  center: {
+    paddingVertical: 48,
+    alignItems: "center",
+  },
+  emptyCard: {
+    backgroundColor: GaleneColors.surface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: GaleneColors.border,
+    padding: 26,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  emptyTitle: {
+    color: GaleneColors.marfil,
+    fontSize: 18,
+    textAlign: "center",
+  },
+  emptySub: {
+    marginTop: 8,
+    color: GaleneColors.brumaMuted,
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  card: {
+    backgroundColor: GaleneColors.surface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: GaleneColors.border,
+    overflow: "hidden",
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  cover: {
+    width: "100%",
+    height: 170,
+    backgroundColor: GaleneColors.noche,
+  },
+  cardBody: {
+    padding: 16,
+  },
+  badge: {
+    color: GaleneColors.lunaSoft,
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 1.5,
+    marginBottom: 6,
+  },
+  cardTitle: {
+    color: GaleneColors.marfil,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "500",
+  },
+  cardExcerpt: {
+    marginTop: 6,
+    color: GaleneColors.bruma,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+});
