@@ -28,11 +28,32 @@ interface PostItem {
   duration_seconds: number | null;
 }
 
+interface PillarRow {
+  slug: string;
+  title: string;
+  title_es: string | null;
+  description: string | null;
+  description_es: string | null;
+}
+
+interface SeriesRow {
+  id: string;
+  title: string;
+  title_es: string | null;
+  description: string | null;
+  description_es: string | null;
+  pillar: string;
+}
+
+type CommunityTab = "all" | "episode" | "article" | "guides";
+
 export default function CommunityScreen() {
   const { isEn } = useLocale();
   const router = useRouter();
   const [posts, setPosts] = useState<PostItem[]>([]);
-  const [filter, setFilter] = useState<"all" | "article" | "episode">("all");
+  const [pillars, setPillars] = useState<PillarRow[]>([]);
+  const [series, setSeries] = useState<SeriesRow[]>([]);
+  const [filter, setFilter] = useState<CommunityTab>("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -44,16 +65,31 @@ export default function CommunityScreen() {
       return;
     }
     try {
-      const { data } = await supabase
-        .from("posts")
-        .select(
-          "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
-        )
-        .eq("status", "published")
-        .order("pinned_this_week", { ascending: false })
-        .order("published_at", { ascending: false, nullsFirst: false })
-        .limit(30);
-      setPosts(data ?? []);
+      const [{ data: postRows }, { data: pillarRows }, { data: seriesRows }] =
+        await Promise.all([
+          supabase
+            .from("posts")
+            .select(
+              "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
+            )
+            .eq("status", "published")
+            .order("pinned_this_week", { ascending: false })
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(30),
+          supabase
+            .from("pillars")
+            .select("slug, title, title_es, description, description_es")
+            .order("sort", { ascending: true }),
+          supabase
+            .from("series")
+            .select("id, title, title_es, description, description_es, pillar")
+            .eq("status", "published")
+            .order("position", { ascending: true })
+            .limit(30),
+        ]);
+      setPosts(postRows ?? []);
+      setPillars(pillarRows ?? []);
+      setSeries(seriesRows ?? []);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -64,24 +100,32 @@ export default function CommunityScreen() {
     load();
   }, [load]);
 
-  const visible =
-    filter === "all" ? posts : posts.filter((p) => p.type === filter);
+  const visiblePosts =
+    filter === "all"
+      ? posts
+      : filter === "guides"
+        ? []
+        : posts.filter((p) => p.type === filter);
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.kicker}>
-          {isEn ? "DIARIO DE LAS 4AM" : "DIARIO DE LAS 4AM"}
-        </Text>
+        <Text style={styles.kicker}>DIARIO DE LAS 4AM</Text>
         <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
       </View>
 
-      <View style={styles.filterRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterScroll}
+        contentContainerStyle={styles.filterRow}
+      >
         {(
           [
             { key: "all", es: "Todo", en: "All" },
             { key: "episode", es: "Podcast", en: "Podcast" },
             { key: "article", es: "Lecturas", en: "Articles" },
+            { key: "guides", es: "Guías", en: "Guides" },
           ] as const
         ).map((tab) => {
           const active = filter === tab.key;
@@ -99,7 +143,7 @@ export default function CommunityScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <ScrollView
         style={styles.scroll}
@@ -112,15 +156,68 @@ export default function CommunityScreen() {
               setRefreshing(true);
               load();
             }}
-            tintColor={GaleneColors.lunaSoft}
+            tintColor={GaleneColors.lunaDark}
           />
         }
       >
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={GaleneColors.lunaSoft} />
+            <ActivityIndicator color={GaleneColors.lunaDark} />
           </View>
-        ) : visible.length === 0 ? (
+        ) : filter === "guides" ? (
+          <View style={styles.guidesWrap}>
+            {/* Hard Rule #8: educational notice */}
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeText}>
+                {isEn
+                  ? "Educational content. Galene accompanies, never diagnoses. Speak with your doctor before changing any medication."
+                  : "Contenido educativo. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar cualquier medicamento."}
+              </Text>
+            </View>
+
+            {series.length > 0 && (
+              <View style={styles.guideSection}>
+                <Text style={styles.sectionKicker}>
+                  {isEn ? "GUIDED SERIES" : "SERIES PUBLICADAS"}
+                </Text>
+                {series.map((s) => (
+                  <View key={s.id} style={styles.item}>
+                    <Text style={styles.badge}>{s.pillar.toUpperCase()}</Text>
+                    <Text style={styles.cardTitle}>
+                      {isEn ? s.title : s.title_es?.trim() || s.title}
+                    </Text>
+                    {(isEn ? s.description : s.description_es || s.description) ? (
+                      <Text style={styles.cardExcerpt}>
+                        {isEn ? s.description : s.description_es || s.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            )}
+
+            <View style={styles.guideSection}>
+              <Text style={styles.sectionKicker}>
+                {isEn ? "SIX PILLARS OF REST" : "PILARES DEL DESCANSO"}
+              </Text>
+              {pillars.map((p, idx) => (
+                <View key={p.slug} style={styles.item}>
+                  <Text style={styles.badge}>
+                    {String(idx + 1).padStart(2, "0")}
+                  </Text>
+                  <Text style={styles.cardTitle}>
+                    {isEn ? p.title : p.title_es?.trim() || p.title}
+                  </Text>
+                  {(isEn ? p.description : p.description_es || p.description) ? (
+                    <Text style={styles.cardExcerpt}>
+                      {isEn ? p.description : p.description_es || p.description}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : visiblePosts.length === 0 ? (
           <View style={styles.emptyWrap}>
             <Text style={styles.emptyTitle}>
               {isEn
@@ -134,7 +231,7 @@ export default function CommunityScreen() {
             </Text>
           </View>
         ) : (
-          visible.map((post) => {
+          visiblePosts.map((post) => {
             const title = isEn
               ? post.title
               : post.title_es?.trim() || post.title;
@@ -215,13 +312,17 @@ const styles = StyleSheet.create({
     fontSize: 34,
     lineHeight: 37,
   },
+  filterScroll: {
+    maxHeight: 48,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.marfilLine,
+  },
   filterRow: {
     flexDirection: "row",
     gap: 8,
     paddingHorizontal: 24,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
+    paddingBottom: 12,
+    alignItems: "center",
   },
   filterBtn: {
     paddingHorizontal: 14,
@@ -255,6 +356,31 @@ const styles = StyleSheet.create({
     paddingVertical: 56,
     alignItems: "center",
   },
+  guidesWrap: {
+    paddingTop: 20,
+  },
+  noticeCard: {
+    backgroundColor: GaleneColors.noche,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 26,
+  },
+  noticeText: {
+    fontFamily: GaleneFonts.serifItalic,
+    color: GaleneColors.marfil,
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  guideSection: {
+    marginBottom: 24,
+  },
+  sectionKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaDark,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    marginBottom: 4,
+  },
   emptyWrap: {
     paddingVertical: 56,
     alignItems: "center",
@@ -275,7 +401,7 @@ const styles = StyleSheet.create({
     maxWidth: 290,
   },
   item: {
-    paddingVertical: 22,
+    paddingVertical: 20,
     borderBottomWidth: 1,
     borderBottomColor: GaleneColors.marfilLine,
   },

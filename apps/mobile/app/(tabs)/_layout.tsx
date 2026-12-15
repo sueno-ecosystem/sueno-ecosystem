@@ -71,19 +71,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="learn"
-        options={{
-          title: isEn ? "Learn" : "Aprende",
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: "sparkles", android: "auto_stories", web: "auto_stories" }}
-              tintColor={color}
-              size={20}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="profile"
         options={{
           title: isEn ? "Profile" : "Perfil",
@@ -96,6 +83,7 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="learn" options={{ href: null }} />
       <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );
