@@ -11,17 +11,17 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: GaleneColors.noche },
+        sceneStyle: { backgroundColor: GaleneColors.marfil },
         tabBarStyle: {
-          backgroundColor: GaleneColors.nocheDeep,
-          borderTopColor: GaleneColors.hairline,
+          backgroundColor: GaleneColors.marfilCard,
+          borderTopColor: GaleneColors.marfilLine,
           borderTopWidth: 1,
           height: 82,
           paddingTop: 10,
           paddingBottom: 24,
         },
-        tabBarActiveTintColor: GaleneColors.lunaSoft,
-        tabBarInactiveTintColor: GaleneColors.brumaMuted,
+        tabBarActiveTintColor: GaleneColors.ink,
+        tabBarInactiveTintColor: GaleneColors.marea,
         tabBarLabelStyle: {
           fontFamily: GaleneFonts.sansMedium,
           fontSize: 10,
@@ -34,10 +34,10 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "4am",
+          title: isEn ? "Home" : "Inicio",
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{ ios: "moon.stars", android: "nights_stay", web: "nights_stay" }}
+              name={{ ios: "house", android: "home", web: "home" }}
               tintColor={color}
               size={20}
             />
