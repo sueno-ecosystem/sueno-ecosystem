@@ -62,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
         matchPrefixes: [
           "/posts",
           "/newsletter",
+          "/testimonials",
           "/videos",
           "/podcast",
           "/comments",
@@ -145,6 +146,7 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/analytics", group: "Inicio", label: "Analítica", href: "/analytics" },
   { prefix: "/posts", group: "Contenido", label: "Publicaciones", href: "/posts" },
   { prefix: "/newsletter", group: "Contenido", label: "Newsletter", href: "/newsletter" },
+  { prefix: "/testimonials", group: "Contenido", label: "Testimonios", href: "/testimonials" },
   { prefix: "/videos", group: "Contenido", label: "Biblioteca", href: "/videos" },
   { prefix: "/podcast", group: "Contenido", label: "Podcast", href: "/podcast" },
   { prefix: "/comments", group: "Contenido", label: "Comentarios", href: "/comments" },

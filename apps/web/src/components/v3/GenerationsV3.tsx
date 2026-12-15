@@ -3,62 +3,98 @@
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 
-interface TestimonyCard {
+export interface PublicTestimonial {
+  id: string;
   name: string;
   quoteEs: string;
   quoteEn: string;
   contextEs: string;
   contextEn: string;
-  bg: string;
+  tone: string;
+  imageUrl?: string | null;
 }
 
-const TESTIMONIES: readonly TestimonyCard[] = [
+const TONE_BACKGROUNDS: Record<string, string> = {
+  noche: "radial-gradient(ellipse at 40% 28%, #5A6B7E, #1F2340 78%)",
+  bruma: "radial-gradient(ellipse at 50% 25%, #8796A8, #3D4A63 58%, #1F2340 100%)",
+  alba: "radial-gradient(ellipse at 60% 25%, #A5B0BD, #4D5C73 56%, #1F2340 100%)",
+  piedra: "radial-gradient(ellipse at 35% 30%, #6E7E91, #2D3552 65%, #1F2340 100%)",
+  pizarra: "radial-gradient(ellipse at 55% 28%, #7E8B9E, #333C5C 62%, #1F2340 100%)",
+};
+
+const DEFAULT_TESTIMONIES: readonly PublicTestimonial[] = [
   {
+    id: "default-aura",
     name: "Aura",
-    quoteEs: "“Dejé de pelear con el reloj a las 4am. Volver a la calma cambió mis mañanas.”",
-    quoteEn: "“I stopped fighting the clock at 4am. Coming back to calm changed my mornings.”",
+    quoteEs: "Dejé de pelear con el reloj a las 4am. Volver a la calma cambió mis mañanas.",
+    quoteEn: "I stopped fighting the clock at 4am. Coming back to calm changed my mornings.",
     contextEs: "Bogotá · 54 años",
     contextEn: "Bogotá · 54",
-    bg: "radial-gradient(ellipse at 40% 28%, #5A6B7E, #1F2340 78%)",
+    tone: "noche",
   },
   {
+    id: "default-claudia",
     name: "Claudia Clemencia",
-    quoteEs: "“Por primera vez sentí que alguien entendía el insomnio sin asustarme.”",
-    quoteEn: "“For the first time I felt someone understood sleepless nights without scaring me.”",
+    quoteEs: "Por primera vez sentí que alguien entendía el insomnio sin asustarme.",
+    quoteEn: "For the first time I felt someone understood sleepless nights without scaring me.",
     contextEs: "Medellín · 48 años",
     contextEn: "Medellín · 48",
-    bg: "radial-gradient(ellipse at 50% 25%, #8796A8, #3D4A63 58%, #1F2340 100%)",
+    tone: "bruma",
   },
   {
+    id: "default-natalia",
     name: "Natalia",
-    quoteEs: "“Escribir lo que cargo en la madrugada me devuelve el silencio en minutos.”",
-    quoteEn: "“Writing down what I carry in the quiet hours brings silence back within minutes.”",
+    quoteEs: "Escribir lo que cargo en la madrugada me devuelve el silencio en minutos.",
+    quoteEn: "Writing down what I carry in the quiet hours brings silence back within minutes.",
     contextEs: "Miami · 37 años",
     contextEn: "Miami · 37",
-    bg: "radial-gradient(ellipse at 60% 25%, #A5B0BD, #4D5C73 56%, #1F2340 100%)",
+    tone: "alba",
   },
   {
+    id: "default-mariana",
     name: "Mariana",
-    quoteEs: "“El antifaz de seda y el podcast ya son mi señal de que el día terminó.”",
-    quoteEn: "“The silk mask and the podcast are now my quiet cue that the day is done.”",
+    quoteEs: "El antifaz de seda y el podcast ya son mi señal de que el día terminó.",
+    quoteEn: "The silk mask and the podcast are now my quiet cue that the day is done.",
     contextEs: "Cali · 42 años",
     contextEn: "Cali · 42",
-    bg: "radial-gradient(ellipse at 35% 30%, #6E7E91, #2D3552 65%, #1F2340 100%)",
+    tone: "piedra",
   },
   {
+    id: "default-elena",
     name: "Elena",
-    quoteEs: "“Aquí no hay promesas milagrosas, solo compañía real para noches difíciles.”",
-    quoteEn: "“No miracle promises here, just steady company through difficult nights.”",
+    quoteEs: "Aquí no hay promesas milagrosas, solo compañía real para noches difíciles.",
+    quoteEn: "No miracle promises here, just steady company through difficult nights.",
     contextEs: "New York · 51 años",
     contextEn: "New York · 51",
-    bg: "radial-gradient(ellipse at 55% 28%, #7E8B9E, #333C5C 62%, #1F2340 100%)",
+    tone: "pizarra",
   },
 ];
 
-export function GenerationsV3({ locale = "es" }: { locale?: Locale }) {
+function formatQuote(text: string): string {
+  const clean = text.trim();
+  if (!clean) return "";
+  if (
+    (clean.startsWith("“") && clean.endsWith("”")) ||
+    (clean.startsWith('"') && clean.endsWith('"'))
+  ) {
+    return clean;
+  }
+  return `“${clean}”`;
+}
+
+export function GenerationsV3({
+  locale = "es",
+  testimonials,
+}: {
+  locale?: Locale;
+  testimonials?: PublicTestimonial[];
+}) {
   const isEn = locale === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const [on, setOn] = useState(false);
+
+  const list =
+    testimonials && testimonials.length > 0 ? testimonials : DEFAULT_TESTIMONIES;
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -84,20 +120,35 @@ export function GenerationsV3({ locale = "es" }: { locale?: Locale }) {
   }, []);
 
   const renderSet = (duplicate: boolean) =>
-    TESTIMONIES.map((t) => (
-      <article
-        key={`${duplicate ? "dup-" : ""}${t.name}`}
-        aria-hidden={duplicate || undefined}
-        className="v3-gen-card"
-        style={{ background: t.bg }}
-      >
-        <span className="v3-pill v3-gen-pill">{t.name}</span>
-        <div className="v3-gen-quote-wrap">
-          <p className="v3-gen-quote">{isEn ? t.quoteEn : t.quoteEs}</p>
-          <p className="v3-gen-context">{isEn ? t.contextEn : t.contextEs}</p>
-        </div>
-      </article>
-    ));
+    list.map((t) => {
+      const quote = isEn ? t.quoteEn.trim() || t.quoteEs : t.quoteEs;
+      const context = isEn ? t.contextEn.trim() || t.contextEs : t.contextEs;
+      const bg = TONE_BACKGROUNDS[t.tone] ?? TONE_BACKGROUNDS.noche;
+
+      return (
+        <article
+          key={`${duplicate ? "dup-" : ""}${t.id}`}
+          aria-hidden={duplicate || undefined}
+          className="v3-gen-card"
+          style={{ background: bg }}
+        >
+          {t.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={t.imageUrl}
+              alt={duplicate ? "" : t.name}
+              className="v3-gen-photo"
+              loading="lazy"
+            />
+          )}
+          <span className="v3-pill v3-gen-pill">{t.name}</span>
+          <div className="v3-gen-quote-wrap">
+            <p className="v3-gen-quote">{formatQuote(quote)}</p>
+            {context && <p className="v3-gen-context">{context}</p>}
+          </div>
+        </article>
+      );
+    });
 
   return (
     <section

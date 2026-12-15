@@ -166,7 +166,7 @@ export type Database = {
       bundles: {
         Row: {
           care_instructions: string | null
-          characteristics: Json
+          characteristics: NonNullable<Json>
           claims_reviewed: boolean
           created_at: string
           description: string | null
@@ -193,7 +193,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           care_instructions?: string | null
-          characteristics?: Json
+          characteristics?: NonNullable<Json>
           claims_reviewed?: boolean
           created_at?: string
           description?: string | null
@@ -219,7 +219,7 @@ export type Database = {
         }
         Update: {
           care_instructions?: string | null
-          characteristics?: Json
+          characteristics?: NonNullable<Json>
           claims_reviewed?: boolean
           created_at?: string
           description?: string | null
@@ -416,7 +416,29 @@ export type Database = {
           type?: string
           variant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       outbound_clicks: {
         Row: {
@@ -1502,7 +1524,7 @@ export type Database = {
         Row: {
           access_months: number | null
           care_instructions: string | null
-          characteristics: Json
+          characteristics: NonNullable<Json>
           created_at: string
           description: string | null
           id: string
@@ -1528,7 +1550,7 @@ export type Database = {
         Insert: {
           access_months?: number | null
           care_instructions?: string | null
-          characteristics?: Json
+          characteristics?: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
@@ -1553,7 +1575,7 @@ export type Database = {
         Update: {
           access_months?: number | null
           care_instructions?: string | null
-          characteristics?: Json
+          characteristics?: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
@@ -1707,6 +1729,55 @@ export type Database = {
             referencedColumns: ["slug"]
           },
         ]
+      }
+      testimonials: {
+        Row: {
+          context_en: string
+          context_es: string
+          created_at: string
+          id: string
+          image_key: string | null
+          name: string
+          position: number
+          quote_en: string
+          quote_es: string
+          status: string
+          tone: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          context_en?: string
+          context_es?: string
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          name: string
+          position?: number
+          quote_en?: string
+          quote_es: string
+          status?: string
+          tone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          context_en?: string
+          context_es?: string
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          name?: string
+          position?: number
+          quote_en?: string
+          quote_es?: string
+          status?: string
+          tone?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       trigger_tags: {
         Row: {

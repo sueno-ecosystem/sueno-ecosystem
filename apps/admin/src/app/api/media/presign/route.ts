@@ -19,6 +19,7 @@ const PresignBodySchema = z
       "podcast_cover",
       "bundle",
       "partner",
+      "testimonial_photo",
     ]),
     entityId: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
     contentType: z.string().min(1).max(100),

@@ -2,13 +2,14 @@ import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
 import { LandingTracker } from "@/components/LandingTracker";
 import { FooterV3 } from "@/components/v3/FooterV3";
-import { GenerationsV3 } from "@/components/v3/GenerationsV3";
+import { GenerationsV3, type PublicTestimonial } from "@/components/v3/GenerationsV3";
 import { HeroV3 } from "@/components/v3/HeroV3";
 import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
 import { OfferV3 } from "@/components/v3/OfferV3";
 import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
 import { getRequestLocale } from "@/lib/i18n-server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "./v3.css";
 
 const V3_FAQS_ES = [
@@ -59,15 +60,45 @@ const V3_FAQS_EN = [
 
 export const instant = false;
 
+async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("testimonials")
+      .select("id, name, quote_es, quote_en, context_es, context_en, tone, image_key")
+      .eq("status", "published")
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(30);
+
+    if (error || !data) return [];
+    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "") ?? "";
+    return data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      quoteEs: row.quote_es,
+      quoteEn: row.quote_en ?? "",
+      contextEs: row.context_es ?? "",
+      contextEn: row.context_en ?? "",
+      tone: row.tone,
+      imageUrl: row.image_key && mediaBase ? `${mediaBase}/${row.image_key}` : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ hook?: string | string[] }>;
 }) {
   await connection();
-  const [params, locale] = await Promise.all([
+  const [params, locale, testimonials] = await Promise.all([
     searchParams,
     getRequestLocale(),
+    getPublishedTestimonials(),
   ]);
   const { hookId, hookText } = resolveHeroHook(params.hook);
   const isEn = locale === "en";
@@ -143,7 +174,7 @@ export default async function Home({
         </section>
 
         {/* 4 · GENERATIONS */}
-        <GenerationsV3 locale={locale} />
+        <GenerationsV3 locale={locale} testimonials={testimonials} />
 
         {/* 5 · 30,000 NIGHTS TIMELINE */}
         <NightsTimelineV3 locale={locale} />
