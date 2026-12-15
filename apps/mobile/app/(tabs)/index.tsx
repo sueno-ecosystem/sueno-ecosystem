@@ -202,8 +202,12 @@ export default function InicioScreen() {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.btnNightText}>
-                {isEn ? "Open 4am Journal" : "Escribir en el diario"}
+              <Text
+                style={styles.btnNightText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {isEn ? "4am Journal" : "Escribir en el diario"}
               </Text>
             </Pressable>
 
@@ -214,7 +218,11 @@ export default function InicioScreen() {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.btnSubtleText}>
+              <Text
+                style={styles.btnSubtleText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
                 {isEn ? "Breathe 1 min" : "Respirar 1 min"}
               </Text>
             </Pressable>
@@ -462,34 +470,40 @@ const styles = StyleSheet.create({
   },
   heroActions: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "center",
     gap: 10,
     marginTop: 20,
   },
   btnNight: {
+    flex: 1.25,
     borderWidth: 1.25,
     borderColor: GaleneColors.luna,
     backgroundColor: GaleneColors.nocheDeep,
     paddingVertical: 11,
-    paddingHorizontal: 20,
+    paddingHorizontal: 12,
     borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
   btnNightText: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontSize: 13,
+    fontSize: 12.5,
   },
   btnSubtle: {
+    flex: 1,
     borderWidth: 1,
     borderColor: GaleneColors.hairlineStrong,
     paddingVertical: 11,
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
   btnSubtleText: {
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.bruma,
-    fontSize: 13,
+    fontSize: 12.5,
   },
   sectionTitle: {
     marginTop: 36,
