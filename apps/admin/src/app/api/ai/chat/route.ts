@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   callGeminiChatJson,
-  checkAiRateLimit,
   fetchFounderStyleExamples,
   GALENE_BRAND_SYSTEM_PROMPT,
   GeminiError,
@@ -11,6 +10,22 @@ import {
   sanitizeGaleneTone,
 } from "@/lib/ai/gemini";
 import {
+  AiSecurityError,
+  allowlistGaleneUrl,
+  assertAiPostRequest,
+  assertSafeAiOutput,
+  containsUnsafeMedicalDirective,
+  detectPromptInjection,
+  enforceAiQuota,
+  fenceUntrustedData,
+  readBoundedJson,
+  sanitizeUserPromptText,
+  signAssistantTurn,
+  verifyAssistantTurn,
+  withAiConcurrencySlot,
+} from "@/lib/ai/security";
+import {
+  AI_WORKFLOWS,
   AiWorkflowIdSchema,
   NewsletterDraftSchema,
   PostDraftSchema,
@@ -32,12 +47,18 @@ const ChatRequestSchema = z
           .object({
             role: z.enum(["user", "model"]),
             text: z.string().trim().min(1).max(2500),
+            sig: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
           })
           .strict()
       )
       .min(1)
-      .max(20),
-    currentPath: z.string().trim().max(200).optional(),
+      .max(16),
+    currentPath: z
+      .string()
+      .trim()
+      .max(200)
+      .regex(/^\/[a-zA-Z0-9/_?=&-]*$/)
+      .optional(),
   })
   .strict();
 
@@ -118,7 +139,11 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
         b.type === "list"
           ? { type: "list" as const, items: b.items.map(sanitizeGaleneTone).filter(Boolean) }
           : b.type === "button"
-            ? { ...b, label: sanitizeGaleneTone(b.label) }
+            ? {
+                ...b,
+                label: sanitizeGaleneTone(b.label),
+                url: allowlistGaleneUrl(b.url, "/comunidad"),
+              }
             : b.type === "divider"
               ? b
               : { type: b.type, text: sanitizeGaleneTone(b.text) }
@@ -252,73 +277,131 @@ Responde preguntas, haz lluvia de ideas, corrige textos al tono Galene o tradúc
 }
 
 export async function POST(req: Request) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase no está configurado." },
-      { status: 503, headers: NO_STORE }
-    );
-  }
-  if (!isGeminiConfigured()) {
-    return NextResponse.json(
-      { error: "Falta configurar GEMINI_API_KEY en el servidor del panel." },
-      { status: 503, headers: NO_STORE }
-    );
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
-  }
-
-  const { data: canEdit } = await supabase.rpc("can_edit");
-  if (!canEdit) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
-  }
-
-  if (!checkAiRateLimit(user.id)) {
-    return NextResponse.json(
-      { error: "Demasiadas solicitudes de IA en un minuto. Espera un momento." },
-      { status: 429, headers: NO_STORE }
-    );
-  }
-
-  const raw = await req.text();
-  if (raw.length > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Payload too large" }, { status: 413, headers: NO_STORE });
-  }
-
-  let json: unknown;
   try {
-    json = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400, headers: NO_STORE });
-  }
+    assertAiPostRequest(req, MAX_BODY_BYTES);
 
-  const parsed = ChatRequestSchema.safeParse(json);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Mensaje inválido para el asistente." },
-      { status: 400, headers: NO_STORE }
-    );
-  }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { error: "Supabase no está configurado." },
+        { status: 503, headers: NO_STORE }
+      );
+    }
+    if (!isGeminiConfigured()) {
+      return NextResponse.json(
+        { error: "Falta configurar GEMINI_API_KEY en el servidor del panel." },
+        { status: 503, headers: NO_STORE }
+      );
+    }
 
-  const { workflow, messages, currentPath } = parsed.data;
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
+    }
 
-  const [styleExamples, pillarsRes] = await Promise.all([
-    fetchFounderStyleExamples(supabase),
-    workflow === "post"
-      ? supabase.from("pillars").select("slug, title_es, title").order("sort", { ascending: true })
-      : Promise.resolve({ data: null }),
-  ]);
+    const { data: canEdit } = await supabase.rpc("can_edit");
+    if (!canEdit) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
+    }
 
-  const pillarList = (pillarsRes.data ?? [])
-    .map((p) => `- ${p.slug} (${p.title_es || p.title})`)
-    .join("\n");
+    const json = await readBoundedJson(req, MAX_BODY_BYTES);
 
-  const systemPrompt = `${GALENE_BRAND_SYSTEM_PROMPT}${styleExamples}
+    const parsed = ChatRequestSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Mensaje inválido para el asistente." },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const { workflow, messages, currentPath } = parsed.data;
+    if (messages[messages.length - 1]?.role !== "user") {
+      return NextResponse.json(
+        { error: "El último mensaje debe ser de la editora." },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const workflowDef = AI_WORKFLOWS.find((w) => w.id === workflow);
+    const fencedHistory: Array<{ role: "user" | "model"; text: string }> = [];
+
+    for (let idx = 0; idx < messages.length; idx++) {
+      const m = messages[idx]!;
+      if (m.role === "model") {
+        const isSigned = verifyAssistantTurn(user.id, workflow, m.text, m.sig);
+        const isStaticWelcome =
+          idx === 0 &&
+          !m.sig &&
+          Boolean(workflowDef && m.text.trim() === workflowDef.welcomeMarkdown.trim());
+        if (!isSigned && !isStaticWelcome) {
+          console.error(
+            JSON.stringify({
+              event: "ai_history_tamper_detected",
+              endpoint: "chat",
+              workflow,
+            })
+          );
+          return NextResponse.json(
+            { error: "Historial de conversación inválido o alterado. Inicia un nuevo chat." },
+            { status: 400, headers: NO_STORE }
+          );
+        }
+        fencedHistory.push({ role: "model", text: sanitizeUserPromptText(m.text, 2500) });
+      } else {
+        const cleanUserText = sanitizeUserPromptText(m.text, 2200);
+        if (!cleanUserText) {
+          return NextResponse.json(
+            { error: "El mensaje no puede estar vacío." },
+            { status: 400, headers: NO_STORE }
+          );
+        }
+        const injection = detectPromptInjection(cleanUserText);
+        if (injection.flagged) {
+          console.error(
+            JSON.stringify({
+              event: "ai_prompt_injection_blocked",
+              endpoint: "chat",
+              reason: injection.reason,
+            })
+          );
+          return NextResponse.json(
+            {
+              error:
+                "Tu mensaje contiene instrucciones no permitidas para el asistente. Reformúlalo con datos editoriales.",
+            },
+            { status: 400, headers: NO_STORE }
+          );
+        }
+        fencedHistory.push({
+          role: "user",
+          text: fenceUntrustedData("admin_message", cleanUserText, 2200).fenced,
+        });
+      }
+    }
+
+    const safeCurrentPath = currentPath ? sanitizeUserPromptText(currentPath, 120) : "";
+
+    return await withAiConcurrencySlot(user.id, async () => {
+      const quota = await enforceAiQuota(supabase, "chat", {
+        perMinute: 12,
+        dailyPerUser: 120,
+        dailyGlobal: 300,
+      });
+
+      const [styleExamples, pillarsRes] = await Promise.all([
+        fetchFounderStyleExamples(supabase),
+        workflow === "post"
+          ? supabase.from("pillars").select("slug, title_es, title").order("sort", { ascending: true })
+          : Promise.resolve({ data: null }),
+      ]);
+
+      const pillarList = (pillarsRes.data ?? [])
+        .map((p) => `- ${p.slug} (${p.title_es || p.title})`)
+        .join("\n");
+
+      const systemPrompt = `${GALENE_BRAND_SYSTEM_PROMPT}${styleExamples}
 
 ${buildWorkflowInstructions(workflow, pillarList)}
 
@@ -331,35 +414,61 @@ Formato de respuesta OBLIGATORIO (JSON válido, sin texto fuera del JSON):
   "ready_to_create": false,
   "draft": null
 }
-${currentPath ? `\nLa editora está viendo ahora la ruta: ${currentPath}` : ""}
+${safeCurrentPath ? `\nLa editora está viendo ahora la ruta: ${safeCurrentPath}` : ""}
 REGLA DE PUBLICACIÓN: Todo lo que se cree desde este chat se guarda SIEMPRE exclusivamente como **borrador (draft)** para que ella lo visualice en pantalla antes de publicar. Nunca digas que algo ya se publicó ni que salió en vivo.
 Si la usuaria pide "generar ya" o ya dio los datos mínimos, marca ready_to_create = true y entrega el objeto draft completo listo para visualizar y guardar como borrador.`;
 
-  try {
-    const result = await callGeminiChatJson({
-      systemPrompt,
-      history: messages,
-      schema: getChatResponseSchema(workflow),
-    });
+      const result = await callGeminiChatJson({
+        systemPrompt,
+        history: fencedHistory,
+        schema: getChatResponseSchema(workflow),
+      });
 
-    const sanitizedDraft = result.ready_to_create
-      ? sanitizeDraft(workflow, result.draft)
-      : null;
+      const sanitizedDraft = result.ready_to_create
+        ? sanitizeDraft(workflow, result.draft)
+        : null;
+      const replyMarkdown = sanitizeGaleneTone(result.reply_markdown);
 
-    return NextResponse.json(
-      {
-        data: {
-          reply_markdown: sanitizeGaleneTone(result.reply_markdown),
-          step_label: sanitizeGaleneTone(result.step_label),
-          progress_percent: Math.round(result.progress_percent),
-          quick_replies: result.quick_replies.map(sanitizeGaleneTone).filter(Boolean),
-          ready_to_create: Boolean(result.ready_to_create && sanitizedDraft),
-          draft: sanitizedDraft,
+      const responseData = {
+        reply_markdown: replyMarkdown,
+        step_label: sanitizeGaleneTone(result.step_label),
+        progress_percent: Math.round(result.progress_percent),
+        quick_replies: result.quick_replies.map(sanitizeGaleneTone).filter(Boolean),
+        ready_to_create: Boolean(result.ready_to_create && sanitizedDraft),
+        draft: sanitizedDraft,
+      };
+
+      assertSafeAiOutput(responseData);
+      if (containsUnsafeMedicalDirective(responseData)) {
+        return NextResponse.json(
+          {
+            error:
+              "La respuesta generada incluía indicaciones de medicación no permitidas y fue bloqueada.",
+          },
+          { status: 422, headers: NO_STORE }
+        );
+      }
+
+      const sig = signAssistantTurn(user.id, workflow, replyMarkdown);
+
+      return NextResponse.json(
+        {
+          data: {
+            ...responseData,
+            sig: sig ?? undefined,
+            remaining_daily: quota.remainingDaily,
+          },
         },
-      },
-      { headers: NO_STORE }
-    );
+        { headers: NO_STORE }
+      );
+    });
   } catch (err) {
+    if (err instanceof AiSecurityError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: err.status, headers: { ...NO_STORE, ...(err.headers ?? {}) } }
+      );
+    }
     if (err instanceof GeminiError) {
       return NextResponse.json({ error: err.message }, { status: err.status, headers: NO_STORE });
     }

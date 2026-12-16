@@ -17,6 +17,15 @@ import { emailBlocksToPlainText, type EmailBlock } from "@/lib/email-blocks";
 import { slugify } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
 import {
+  AiSecurityError,
+  allowlistGaleneUrl,
+  assertAiPostRequest,
+  assertSafeAiOutput,
+  containsUnsafeMedicalDirective,
+  enforceAiQuota,
+  readBoundedJson,
+} from "@/lib/ai/security";
+import {
   NewsletterDraftSchema,
   PostDraftSchema,
   ProductDraftSchema,
@@ -41,58 +50,55 @@ function uniqueSlug(rawTitle: string): string {
   return `${base.slice(0, 80)}-${suffix}`;
 }
 
-function safeHttpsUrl(raw: string, fallback: string): string {
-  try {
-    const u = new URL(raw);
-    if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
-  } catch {
-    // fallback below
-  }
-  return fallback;
-}
-
 export async function POST(req: Request) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase no está configurado." },
-      { status: 503, headers: NO_STORE }
-    );
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
-  }
-
-  const { data: canEdit } = await supabase.rpc("can_edit");
-  if (!canEdit) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
-  }
-
-  const raw = await req.text();
-  if (raw.length > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Payload too large" }, { status: 413, headers: NO_STORE });
-  }
-
-  let json: unknown;
   try {
-    json = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400, headers: NO_STORE });
-  }
+    assertAiPostRequest(req, MAX_BODY_BYTES);
 
-  const parsed = ApplyRequestSchema.safeParse(json);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "El borrador no cumple con el formato requerido." },
-      { status: 400, headers: NO_STORE }
-    );
-  }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { error: "Supabase no está configurado." },
+        { status: 503, headers: NO_STORE }
+      );
+    }
 
-  const payload = parsed.data;
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
+    }
+
+    const { data: canEdit } = await supabase.rpc("can_edit");
+    if (!canEdit) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: NO_STORE });
+    }
+
+    const json = await readBoundedJson(req, MAX_BODY_BYTES);
+
+    const parsed = ApplyRequestSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "El borrador no cumple con el formato requerido." },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    assertSafeAiOutput(parsed.data.draft);
+    if (containsUnsafeMedicalDirective(parsed.data.draft)) {
+      return NextResponse.json(
+        { error: "El borrador contiene indicaciones médicas no permitidas." },
+        { status: 422, headers: NO_STORE }
+      );
+    }
+
+    await enforceAiQuota(supabase, "apply", {
+      perMinute: 20,
+      dailyPerUser: 150,
+      dailyGlobal: 400,
+    });
+
+    const payload = parsed.data;
 
   // 1. PRODUCT DRAFT
   if (payload.workflow === "product") {
@@ -235,9 +241,19 @@ export async function POST(req: Request) {
 
     if (error || !created) {
       return NextResponse.json(
-        { error: error?.message ?? "No se pudo crear el borrador de la publicación." },
+        { error: "No se pudo crear el borrador de la publicación." },
         { status: 500, headers: NO_STORE }
       );
+    }
+
+    if (isServiceRoleConfigured()) {
+      await logAdminAudit({
+        actor: user.id,
+        tableName: "posts",
+        rowId: created.id,
+        action: "ai_draft_created",
+        newData: { title_es: created.title_es || d.title_es, pillar: resolvedPillar } as unknown as Json,
+      });
     }
 
     return NextResponse.json(
@@ -265,7 +281,7 @@ export async function POST(req: Request) {
     const fallbackUrl = `${getSiteUrl()}/comunidad`;
     const safeBlocks: EmailBlock[] = payload.draft.blocks.map((b) =>
       b.type === "button"
-        ? { ...b, url: safeHttpsUrl(b.url, fallbackUrl) }
+        ? { ...b, url: allowlistGaleneUrl(b.url, fallbackUrl) }
         : b
     );
     const plainBody = emailBlocksToPlainText(safeBlocks);
@@ -305,6 +321,14 @@ export async function POST(req: Request) {
         { status: 500, headers: NO_STORE }
       );
     }
+
+    await logAdminAudit({
+      actor: user.id,
+      tableName: "app_settings",
+      rowId: "email_templates",
+      action: "ai_draft_created",
+      newData: { subject: payload.draft.subject } as unknown as Json,
+    });
 
     return NextResponse.json(
       {
@@ -346,9 +370,19 @@ export async function POST(req: Request) {
 
     if (error || !created) {
       return NextResponse.json(
-        { error: error?.message ?? "No se pudo guardar el testimonio." },
+        { error: "No se pudo guardar el testimonio." },
         { status: 500, headers: NO_STORE }
       );
+    }
+
+    if (isServiceRoleConfigured()) {
+      await logAdminAudit({
+        actor: user.id,
+        tableName: "testimonials",
+        rowId: created.id,
+        action: "ai_draft_created",
+        newData: { name: created.name, tone: d.tone } as unknown as Json,
+      });
     }
 
     return NextResponse.json(
@@ -397,6 +431,16 @@ export async function POST(req: Request) {
     );
   }
 
+  if (isServiceRoleConfigured()) {
+    await logAdminAudit({
+      actor: user.id,
+      tableName: "site_content",
+      rowId: "site.seo",
+      action: "ai_draft_created",
+      newData: { home_title_es: es.home_title, home_title_en: en.home_title } as unknown as Json,
+    });
+  }
+
   return NextResponse.json(
     {
       ok: true,
@@ -406,4 +450,16 @@ export async function POST(req: Request) {
     },
     { status: 201, headers: NO_STORE }
   );
+  } catch (err) {
+    if (err instanceof AiSecurityError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: err.status, headers: { ...NO_STORE, ...(err.headers ?? {}) } }
+      );
+    }
+    return NextResponse.json(
+      { error: "No se pudo aplicar el borrador." },
+      { status: 500, headers: NO_STORE }
+    );
+  }
 }

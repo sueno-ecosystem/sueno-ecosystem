@@ -33,6 +33,28 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage_log: {
+        Row: {
+          created_at: string
+          endpoint: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          endpoint: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           is_public: boolean
@@ -1982,6 +2004,15 @@ export type Database = {
           order_id: string
           user_id: string
         }[]
+      }
+      consume_ai_quota: {
+        Args: {
+          p_daily_limit?: number
+          p_endpoint: string
+          p_global_daily_limit?: number
+          p_per_minute_limit?: number
+        }
+        Returns: Json
       }
       decrement_store_product_stock: {
         Args: { p_product_id: string; p_quantity?: number }

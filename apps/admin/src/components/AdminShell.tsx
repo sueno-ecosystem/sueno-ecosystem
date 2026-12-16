@@ -39,7 +39,7 @@ import type { AdminRole } from "@/lib/auth";
 import { breadcrumbsForPath, visibleNavGroups, type NavItem } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/client";
 import { CommandPalette } from "@/components/CommandPalette";
-import { AdminAiSideChat } from "@/components/ai/AdminAiSideChat";
+import { AI_CHAT_STORAGE_KEY, AdminAiSideChat } from "@/components/ai/AdminAiSideChat";
 import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -156,6 +156,11 @@ export function AdminShell({
   }, [drawerOpen]);
 
   async function signOut() {
+    try {
+      sessionStorage.removeItem(AI_CHAT_STORAGE_KEY);
+    } catch {
+      // Ignore storage failures during logout
+    }
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");

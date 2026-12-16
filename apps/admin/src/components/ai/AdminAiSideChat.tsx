@@ -32,12 +32,13 @@ import {
 import { FormattedChatMessage } from "@/components/ai/FormattedChatMessage";
 import { AiDraftVisualPreview } from "@/components/ai/AiDraftVisualPreview";
 
-const STORAGE_KEY = "galene_admin_ai_chat_v1";
+export const AI_CHAT_STORAGE_KEY = "galene_admin_ai_chat_v1";
 
 interface ChatMessage {
   id: string;
   role: "user" | "model";
   text: string;
+  sig?: string;
   stepLabel?: string;
   progressPercent?: number;
   quickReplies?: string[];
@@ -201,13 +202,14 @@ export function AdminAiSideChat({
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [previewMsgId, setPreviewMsgId] = useState<string | null>(null);
+  const [remainingDaily, setRemainingDaily] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate conversation from sessionStorage once on mount
   useEffect(() => {
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const raw = sessionStorage.getItem(AI_CHAT_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as StoredChatState;
         if (parsed && Array.isArray(parsed.messages)) {
@@ -229,7 +231,7 @@ export function AdminAiSideChat({
     if (!hydrated) return;
     try {
       const state: StoredChatState = { workflow, messages };
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      sessionStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
@@ -279,6 +281,7 @@ export function AdminAiSideChat({
     setMessages([]);
     setInput("");
     setPreviewMsgId(null);
+    setRemainingDaily(null);
     setErrorMsg(null);
   }
 
@@ -300,9 +303,10 @@ export function AdminAiSideChat({
     setErrorMsg(null);
 
     try {
-      const apiMessages = nextMessages.slice(-20).map((m) => ({
+      const apiMessages = nextMessages.slice(-16).map((m) => ({
         role: m.role,
         text: m.text,
+        ...(m.sig ? { sig: m.sig } : {}),
       }));
       const res = await fetch("/api/ai/chat", {
         method: "POST",
@@ -321,6 +325,8 @@ export function AdminAiSideChat({
           quick_replies: string[];
           ready_to_create: boolean;
           draft: AnyWorkflowDraft | null;
+          sig?: string;
+          remaining_daily?: number;
         };
         error?: string;
       };
@@ -329,10 +335,15 @@ export function AdminAiSideChat({
         return;
       }
 
+      if (typeof json.data.remaining_daily === "number") {
+        setRemainingDaily(json.data.remaining_daily);
+      }
+
       const reply: ChatMessage = {
         id: crypto.randomUUID(),
         role: "model",
         text: json.data.reply_markdown,
+        sig: json.data.sig,
         stepLabel: json.data.step_label,
         progressPercent: json.data.progress_percent,
         quickReplies: json.data.quick_replies,
@@ -592,10 +603,17 @@ export function AdminAiSideChat({
                 <Send className="h-4 w-4" />
               </button>
             </form>
-            <p className="text-[10px] text-fg-muted">
-              Todo lo generado se guarda solo como borrador y pasa por vista previa antes de
-              publicarse.
-            </p>
+            <div className="flex items-center justify-between gap-2 text-[10px] text-fg-muted">
+              <p>
+                Todo lo generado se guarda solo como borrador y pasa por vista previa antes de
+                publicarse.
+              </p>
+              {remainingDaily !== null && remainingDaily <= 15 && (
+                <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                  {remainingDaily} rest. hoy
+                </span>
+              )}
+            </div>
           </div>
         </>
       )}

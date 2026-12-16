@@ -523,3 +523,29 @@ Both `apps/web` and `apps/admin` enforce:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - HSTS is **not** enabled yet until TLS/subdomains are finalized.
+
+---
+
+## 10. AI Security & LLM Guardrails
+
+All admin AI routes (`apps/admin/src/app/api/ai/*`) and `apps/admin/src/lib/ai/*` follow OWASP Top 10 for LLM Applications and fail-closed budget enforcement:
+
+1. **Auth, Role & CSRF Enforcement:**
+   - Every `/api/ai/*` route verifies `supabase.auth.getUser()` and `can_edit()` (`owner` or `editor`).
+   - `assertAiPostRequest()` enforces `Content-Type: application/json`, strict UTF-8 payload byte limits (`readBoundedJson`), `Sec-Fetch-Site !== "cross-site"`, and `Origin`/`Referer` allowlisting against `NEXT_PUBLIC_ADMIN_URL` and the request origin.
+   - `Cache-Control: private, no-store` on all responses.
+2. **Persistent Atomic Quotas, Concurrency Lock & Kill Switch:**
+   - `public.consume_ai_quota(...)` (`SECURITY DEFINER`, `set search_path = ''`, advisory transaction lock `pg_advisory_xact_lock`) tracks requests in `public.ai_usage_log` (RLS enabled, `owner`-only SELECT) to enforce per-minute, per-user daily, and global daily ceilings across all serverless instances, failing closed if the RPC errors.
+   - Instant emergency shutoff via either env `AI_KILL_SWITCH=true` or `public.app_settings` key `ai_enabled = false`.
+   - `withAiConcurrencySlot()` caps simultaneous in-flight Gemini calls per user per isolate.
+3. **Anti-Injection, Input Fencing & Conversation Integrity:**
+   - `sanitizeUserPromptText()` applies NFKC normalization and strips zero-width/bidi override control characters.
+   - `detectPromptInjection()` blocks explicit instruction overrides, delimiter spoofing, and prompt/secret exfiltration attempts on admin prompts.
+   - `fenceUntrustedData()` isolates admin prompts and untrusted reader comments (`comment-reply`) in per-call random-nonce `<untrusted_*>` XML tags; founder style examples are fenced in `<founder_style_examples_readonly>`.
+   - `signAssistantTurn()` / `verifyAssistantTurn()` sign every server model reply in `/api/ai/chat` with HMAC-SHA256 (`timingSafeEqual`) so attackers cannot inject fake prior assistant turns.
+4. **Output Guardrails, Brand/Medical Boundaries & Audit Trail:**
+   - Gemini calls explicitly configure `safetySettings` at `BLOCK_MEDIUM_AND_ABOVE`.
+   - `assertSafeAiOutput()` blocks responses containing leaked keys/JWTs or active XSS vectors (`<script>`, `javascript:`, `on*=`).
+   - `allowlistGaleneUrl()` restricts newsletter CTA links to relative `/` paths or `galenesleep.com`.
+   - `containsUnsafeMedicalDirective()` enforces Rule #8 (educational only — no medication dosages or taper schedules).
+   - AI workflows **never publish directly**: `/api/ai/apply` always creates `draft` records and logs `ai_draft_created` to `audit_log`. Admin logout clears `sessionStorage`.
