@@ -24,7 +24,7 @@ function renderInline(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={keyIdx++}
-          className="rounded bg-black/10 px-1 py-0.5 font-mono text-[11px] dark:bg-white/10"
+          className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[11px] text-[#E9CD92]"
         >
           {token.slice(1, -1)}
         </code>
@@ -83,7 +83,7 @@ export function FormattedChatMessage({ content }: { content: string }) {
       elements.push(
         <blockquote
           key={keyIdx++}
-          className="border-l-2 border-[#B8893E] pl-2.5 italic opacity-90"
+          className="border-l-2 border-[#E9CD92]/70 pl-2.5 italic opacity-90"
         >
           {renderInline(quoteLines.join(" "))}
         </blockquote>

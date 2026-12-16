@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Bot,
   CheckCircle2,
+  ChevronUp,
   Eye,
   FileText,
   Globe,
@@ -112,12 +113,12 @@ function DraftPreviewCard({
   onPreview: () => void;
 }) {
   return (
-    <div className="mt-2.5 space-y-2.5 rounded-xl border border-[#D8C5A0] bg-[#FBF8F3] p-3 text-[#1F2340]">
+    <div className="mt-2.5 space-y-2.5 rounded-xl border border-[#E9CD92]/35 bg-[#14182D] p-3 text-[#F6F1E9]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A6528]">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E9CD92]">
           Borrador listo (plantilla Galene)
         </span>
-        <span className="rounded bg-[#EFE7D9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B5430]">
+        <span className="rounded bg-[#262C4D] px-1.5 py-0.5 text-[10px] font-medium text-[#C9CFD6]">
           Solo borrador
         </span>
       </div>
@@ -133,15 +134,17 @@ function DraftPreviewCard({
                 <img
                   src={firstThumb}
                   alt={pd.images[0]?.alt || pd.name}
-                  className="h-11 w-11 shrink-0 rounded-lg border border-[#E6E0D6] object-cover"
+                  className="h-11 w-11 shrink-0 rounded-lg border border-[#E9CD92]/25 object-cover"
                 />
               )}
               <div className="min-w-0 flex-1">
-                <p className="font-serif text-base font-medium leading-snug">{pd.name}</p>
-                <p className="line-clamp-2 text-[#5A6B7E]">{pd.description}</p>
+                <p className="font-serif text-base font-medium leading-snug text-[#F6F1E9]">
+                  {pd.name}
+                </p>
+                <p className="line-clamp-2 text-[#C9CFD6]">{pd.description}</p>
               </div>
             </div>
-            <p className="text-[11px] text-[#6B5430]">
+            <p className="text-[11px] text-[#E9CD92]/90">
               {pd.images.length > 0 ? `${pd.images.length} foto${pd.images.length > 1 ? "s" : ""} · ` : ""}
               {pd.options.length > 0 ? `${pd.options.length} opc. variantes · ` : ""}
               {pd.characteristics.length} características · SEO listo
@@ -152,11 +155,11 @@ function DraftPreviewCard({
 
       {workflow === "post" && (
         <div className="space-y-1 text-xs">
-          <p className="font-serif text-base font-medium leading-snug">
+          <p className="font-serif text-base font-medium leading-snug text-[#F6F1E9]">
             {(draft as PostDraft).title_es}
           </p>
-          <p className="line-clamp-2 text-[#5A6B7E]">{(draft as PostDraft).excerpt_es}</p>
-          <p className="text-[11px] text-[#6B5430]">
+          <p className="line-clamp-2 text-[#C9CFD6]">{(draft as PostDraft).excerpt_es}</p>
+          <p className="text-[11px] text-[#E9CD92]/90">
             ES + EN ({(draft as PostDraft).body_es.length} bloques) · Pilar:{" "}
             {(draft as PostDraft).pillar}
           </p>
@@ -165,10 +168,10 @@ function DraftPreviewCard({
 
       {workflow === "newsletter" && (
         <div className="space-y-1 text-xs">
-          <p className="font-medium text-[#1F2340]">
+          <p className="font-medium text-[#F6F1E9]">
             Asunto: {(draft as NewsletterDraft).subject}
           </p>
-          <p className="text-[11px] text-[#6B5430]">
+          <p className="text-[11px] text-[#E9CD92]/90">
             {(draft as NewsletterDraft).blocks.length} bloques visuales para Resend
           </p>
         </div>
@@ -176,10 +179,10 @@ function DraftPreviewCard({
 
       {workflow === "testimonial" && (
         <div className="space-y-1 text-xs">
-          <p className="font-medium text-[#1F2340]">
+          <p className="font-medium text-[#F6F1E9]">
             {(draft as TestimonialDraft).name} · {(draft as TestimonialDraft).tone}
           </p>
-          <p className="line-clamp-3 italic text-[#5A6B7E]">
+          <p className="line-clamp-3 italic text-[#C9CFD6]">
             &ldquo;{(draft as TestimonialDraft).quote_es}&rdquo;
           </p>
         </div>
@@ -187,22 +190,22 @@ function DraftPreviewCard({
 
       {workflow === "seo" && (
         <div className="space-y-1 text-xs">
-          <p className="font-medium text-[#1F2340]">{(draft as SeoDraft).es.home_title}</p>
-          <p className="line-clamp-2 text-[#5A6B7E]">{(draft as SeoDraft).es.home_description}</p>
-          <p className="text-[11px] text-[#6B5430]">ES + EN incluidos</p>
+          <p className="font-medium text-[#F6F1E9]">{(draft as SeoDraft).es.home_title}</p>
+          <p className="line-clamp-2 text-[#C9CFD6]">{(draft as SeoDraft).es.home_description}</p>
+          <p className="text-[11px] text-[#E9CD92]/90">ES + EN incluidos</p>
         </div>
       )}
 
       {appliedResult ? (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs text-emerald-800">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-2 text-xs text-emerald-200">
             <span className="flex items-center gap-1.5 font-medium">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{appliedResult.label}</span>
             </span>
             <Link
               href={appliedResult.redirectTo}
-              className="inline-flex shrink-0 items-center gap-1 font-semibold underline"
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#E9CD92] underline"
             >
               <span>Abrir</span>
               <ArrowRight className="h-3 w-3" />
@@ -211,9 +214,9 @@ function DraftPreviewCard({
           <button
             type="button"
             onClick={onPreview}
-            className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#D8C5A0] bg-white px-3 text-[11px] font-medium text-[#1F2340] hover:bg-[#F4EFE6]"
+            className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#E9CD92]/30 bg-[#1F2442] px-3 text-[11px] font-medium text-[#F6F1E9] hover:bg-[#272D52]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#8A6528]" />
+            <Eye className="h-3.5 w-3.5 text-[#E9CD92]" />
             <span>Visualizar otra vez</span>
           </button>
         </div>
@@ -221,9 +224,9 @@ function DraftPreviewCard({
         <button
           type="button"
           onClick={onPreview}
-          className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#161A31] px-3 text-xs font-semibold text-[#F6F1E9] transition hover:bg-[#23284A]"
+          className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#E9CD92] px-3 text-xs font-semibold text-[#1F2340] transition hover:bg-[#DFC07D]"
         >
-          <Eye className="h-3.5 w-3.5 text-[#E9CD92]" />
+          <Eye className="h-3.5 w-3.5 text-[#1F2340]" />
           <span>Visualizar borrador antes de guardar</span>
         </button>
       )}
@@ -246,6 +249,7 @@ export function AdminAiSideChat({
   const canEdit = role === "owner" || role === "editor";
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dropupRef = useRef<HTMLDivElement | null>(null);
 
   const [workflow, setWorkflow] = useState<AiWorkflowId | null>(null);
   const [sessionEntityId, setSessionEntityId] = useState<string>("");
@@ -254,6 +258,7 @@ export function AdminAiSideChat({
   const [pendingImages, setPendingImages] = useState<ChatImageAttachment[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [draggingFiles, setDraggingFiles] = useState(false);
+  const [dropupOpen, setDropupOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [previewMsgId, setPreviewMsgId] = useState<string | null>(null);
@@ -301,6 +306,24 @@ export function AdminAiSideChat({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, open, sending]);
 
+  useEffect(() => {
+    if (!dropupOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (dropupRef.current && !dropupRef.current.contains(e.target as Node)) {
+        setDropupOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setDropupOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dropupOpen]);
+
   if (!open || !canEdit) return null;
 
   const recommendedId = recommendedWorkflowForPath(pathname);
@@ -321,6 +344,7 @@ export function AdminAiSideChat({
     setWorkflow(id);
     setSessionEntityId(makeSessionEntityId());
     setPendingImages([]);
+    setDropupOpen(false);
     setErrorMsg(null);
     setInput("");
     setMessages([
@@ -342,6 +366,7 @@ export function AdminAiSideChat({
     setSessionEntityId(makeSessionEntityId());
     setMessages([]);
     setPendingImages([]);
+    setDropupOpen(false);
     setInput("");
     setPreviewMsgId(null);
     setRemainingDaily(null);
@@ -349,11 +374,14 @@ export function AdminAiSideChat({
   }
 
   async function uploadFiles(files: FileList | File[]) {
-    if (!workflow || uploadingImages) return;
+    if (uploadingImages) return;
+    const targetWorkflow: AiWorkflowId = workflow ?? "general";
+    if (!workflow) setWorkflow("general");
+
     const list = Array.from(files).filter((f) => f.size > 0);
     if (list.length === 0) return;
 
-    const maxCount = maxImagesForWorkflow(workflow);
+    const maxCount = maxImagesForWorkflow(targetWorkflow);
     const remainingSlots = Math.max(0, maxCount - pendingImages.length);
     if (remainingSlots === 0) {
       setErrorMsg(`Máximo ${maxCount} imagen${maxCount > 1 ? "es" : ""} por envío en este flujo.`);
@@ -361,7 +389,7 @@ export function AdminAiSideChat({
     }
 
     const batch = list.slice(0, remainingSlots);
-    const kind = mediaKindForWorkflow(workflow);
+    const kind = mediaKindForWorkflow(targetWorkflow);
     const entityId = sessionEntityId || makeSessionEntityId();
     if (!sessionEntityId) setSessionEntityId(entityId);
 
@@ -427,10 +455,14 @@ export function AdminAiSideChat({
   }
 
   async function sendMessage(rawText?: string) {
-    if (!workflow || sending || uploadingImages) return;
+    if (sending || uploadingImages) return;
     const rawTrimmed = (rawText ?? input).trim();
     const attachedImages = rawText ? [] : pendingImages;
     if (!rawTrimmed && attachedImages.length === 0) return;
+
+    const targetWorkflow: AiWorkflowId = workflow ?? "general";
+    if (!workflow) setWorkflow("general");
+    setDropupOpen(false);
 
     const text =
       rawTrimmed ||
@@ -467,7 +499,7 @@ export function AdminAiSideChat({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workflow,
+          workflow: targetWorkflow,
           messages: apiMessages,
           currentPath: pathname,
         }),
@@ -557,23 +589,25 @@ export function AdminAiSideChat({
   });
 
   const panelBody = (
-    <div className="flex h-full flex-col bg-[#FBF8F3] text-[#1F2340] dark:bg-[#101325] dark:text-[#F6F1E9]">
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#161A31] text-[#F6F1E9]">
+      {/* Subtle Dawn Gold Aura */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(233,205,146,0.14),transparent_70%)]"
+      />
+
       {/* Galene Night Header */}
-      <div className="relative overflow-hidden border-b border-[#B8893E]/25 bg-[#161A31] px-4 py-3 text-[#F6F1E9]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-full bg-[radial-gradient(ellipse_at_top_left,rgba(233,205,146,0.12),transparent_60%)]"
-        />
-        <div className="relative flex items-center justify-between gap-2">
+      <div className="relative border-b border-[#E9CD92]/20 bg-[#12162A]/95 px-4 py-3 text-[#F6F1E9]">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1F2442] text-[#E9CD92] ring-1 ring-[#E9CD92]/35">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1F2442] text-[#E9CD92] ring-1 ring-[#E9CD92]/40">
               <Bot className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <p className="truncate font-serif text-[18px] font-medium leading-tight tracking-wide text-[#F6F1E9]">
                 Asistente Galene
               </p>
-              <p className="truncate text-[10px] uppercase tracking-[0.14em] text-[#C9CFD6]">
+              <p className="truncate text-[10px] uppercase tracking-[0.16em] text-[#C9CFD6]">
                 {activeWorkflowDef ? activeWorkflowDef.label : "La casa del descanso"}
               </p>
             </div>
@@ -605,16 +639,14 @@ export function AdminAiSideChat({
 
       {/* Step progress bar inside active workflow */}
       {workflow && workflow !== "general" && (
-        <div className="border-b border-[#E6E0D6] bg-[#F4EFE6] px-4 py-2.5 dark:border-[#262C4D] dark:bg-[#161A31]">
+        <div className="relative border-b border-[#E9CD92]/15 bg-[#12162A]/85 px-4 py-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="truncate font-medium text-[#1F2340] dark:text-[#F6F1E9]">
-              {currentStepLabel}
-            </span>
-            <span className="shrink-0 font-medium tabular-nums text-[#8A6528] dark:text-[#E9CD92]">
+            <span className="truncate font-medium text-[#F6F1E9]">{currentStepLabel}</span>
+            <span className="shrink-0 font-medium tabular-nums text-[#E9CD92]">
               {currentProgress}%
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E0D6] dark:bg-[#262C4D]">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#262C4D]">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#B8893E] to-[#E9CD92] transition-all duration-300"
               style={{ width: `${Math.min(100, Math.max(8, currentProgress))}%` }}
@@ -623,305 +655,356 @@ export function AdminAiSideChat({
         </div>
       )}
 
-      {/* Body: Workflow Picker OR Active Messages */}
-      {!workflow ? (
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {/* Signature Galene Ring Hero Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#B8893E]/30 bg-[#1F2340] px-5 pb-5 pt-4 text-center text-[#F6F1E9] shadow-sm">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(233,205,146,0.16),transparent_65%)]"
-            />
-            <div className="relative flex flex-col items-center">
-              <GaleneRingIntro maxWidth={168} compact />
-              <p className="mt-2.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#E9CD92]">
-                Galene · Modo borrador
-              </p>
-              <p className="mt-1 font-serif text-2xl font-medium leading-tight text-[#F6F1E9]">
-                ¿Qué creamos hoy?
-              </p>
-              <p className="mt-1.5 max-w-[30ch] text-xs leading-relaxed text-[#C9CFD6]">
-                Te acompaño paso a paso con las plantillas de Galene para revisar todo antes de
-                publicar.
-              </p>
+      {/* Blue Chat Stream (always visible; opens with Ring + bubble options) */}
+      <div
+        onDragOver={(e) => {
+          if (e.dataTransfer?.types?.includes("Files")) {
+            e.preventDefault();
+            setDraggingFiles(true);
+          }
+        }}
+        onDragLeave={() => setDraggingFiles(false)}
+        onDrop={(e) => {
+          setDraggingFiles(false);
+          if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+            const imgs = Array.from(e.dataTransfer.files).filter((f) =>
+              f.type.startsWith("image/")
+            );
+            if (imgs.length > 0) {
+              e.preventDefault();
+              void uploadFiles(imgs);
+            }
+          }
+        }}
+        className={`relative flex-1 space-y-3.5 overflow-y-auto p-4 transition ${
+          draggingFiles ? "bg-[#1F2442] ring-2 ring-inset ring-[#E9CD92]/70" : ""
+        }`}
+      >
+        {!workflow ? (
+          <div className="space-y-4 pt-1">
+            <div className="flex flex-col items-center">
+              <GaleneRingIntro maxWidth={154} compact />
+            </div>
+
+            {/* Opening Assistant Bubble with Little Option Pills */}
+            <div className="flex flex-col items-start">
+              <div className="w-full max-w-[96%] rounded-2xl rounded-tl-sm border border-[#E9CD92]/25 bg-[#1F2442] p-4 text-[#F6F1E9] shadow-sm">
+                <div className="mb-1.5 flex items-center gap-1.5">
+                  <Bot className="h-3.5 w-3.5 text-[#E9CD92]" />
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#E9CD92]">
+                    Galene · Borradores
+                  </span>
+                </div>
+                <p className="font-serif text-[20px] font-medium leading-snug text-[#F6F1E9]">
+                  ¿Qué creamos hoy?
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#C9CFD6]">
+                  Elige una opción para guiarte paso a paso o escríbeme directo. Todo se guarda en
+                  borrador hasta que tú lo apruebes.
+                </p>
+
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {orderedWorkflows.map((wf) => {
+                    const isRec = wf.id === recommendedId && wf.id !== "general";
+                    return (
+                      <button
+                        key={wf.id}
+                        type="button"
+                        onClick={() => startWorkflow(wf.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
+                          isRec
+                            ? "border-[#E9CD92] bg-[#E9CD92] text-[#1F2340] hover:bg-[#DFC07D]"
+                            : "border-[#E9CD92]/30 bg-[#161A31]/80 text-[#F6F1E9] hover:border-[#E9CD92] hover:bg-[#272D52]"
+                        }`}
+                      >
+                        <WorkflowIcon id={wf.id} className="h-3 w-3 shrink-0" />
+                        <span>{wf.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
-
-          <div className="space-y-2">
-            {orderedWorkflows.map((wf) => {
-              const isRec = wf.id === recommendedId && wf.id !== "general";
-              return (
-                <button
-                  key={wf.id}
-                  type="button"
-                  onClick={() => startWorkflow(wf.id)}
-                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
-                    isRec
-                      ? "border-[#B8893E] bg-[#F4EFE6] shadow-xs hover:bg-[#EFE7D9] dark:bg-[#161A31] dark:hover:bg-[#1E2340]"
-                      : "border-[#E6E0D6] bg-white/85 hover:border-[#B8893E]/70 hover:bg-white dark:border-[#262C4D] dark:bg-[#161A31]/80 dark:hover:border-[#E9CD92]/50 dark:hover:bg-[#161A31]"
-                  }`}
-                >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F2340] text-[#E9CD92] ring-1 ring-[#E9CD92]/25 transition group-hover:ring-[#E9CD92]/60">
-                    <WorkflowIcon id={wf.id} className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-serif text-[17px] font-medium leading-none text-[#1F2340] dark:text-[#F6F1E9]">
-                        {wf.label}
-                      </span>
-                      {isRec && (
-                        <span className="rounded-full bg-[#B8893E]/15 px-2 py-0.5 text-[10px] font-medium text-[#8A6528] dark:text-[#E9CD92]">
-                          Para esta página
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-[11px] leading-snug text-[#5A6B7E] dark:text-[#C9CFD6]">
-                      {wf.shortDesc}
-                    </p>
+        ) : (
+          messages.map((m) => (
+            <div
+              key={m.id}
+              className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
+            >
+              <div
+                className={`max-w-[92%] px-3.5 py-2.5 ${
+                  m.role === "user"
+                    ? "rounded-2xl rounded-tr-sm bg-[#F6F1E9] text-[#1F2340] shadow-xs"
+                    : "rounded-2xl rounded-tl-sm border border-[#E9CD92]/20 bg-[#1F2442] text-[#F6F1E9]"
+                }`}
+              >
+                {m.role === "user" ? (
+                  <div className="space-y-2">
+                    {m.images && m.images.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.images.map((img) => {
+                          const url = img.publicUrl || publicMediaUrl(img.key);
+                          return url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              key={img.key}
+                              src={url}
+                              alt={img.name}
+                              className="h-16 w-16 rounded-lg border border-[#1F2340]/15 object-cover"
+                            />
+                          ) : null;
+                        })}
+                      </div>
+                    )}
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.text}</p>
                   </div>
-                </button>
+                ) : (
+                  <>
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <Bot className="h-3 w-3 text-[#E9CD92]" />
+                      <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#E9CD92]">
+                        Galene
+                      </span>
+                    </div>
+                    <FormattedChatMessage content={m.text} />
+                    {m.readyToCreate && m.draft && workflow !== "general" && (
+                      <DraftPreviewCard
+                        workflow={workflow}
+                        draft={m.draft}
+                        appliedResult={m.appliedResult}
+                        onPreview={() => setPreviewMsgId(m.id)}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+
+        {sending && (
+          <div className="flex items-start">
+            <div className="inline-flex items-center gap-2 rounded-2xl rounded-tl-sm border border-[#E9CD92]/20 bg-[#1F2442] px-3.5 py-2.5 text-xs text-[#C9CFD6]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/galene-ring.webp" alt="" className="h-3.5 w-auto animate-pulse" />
+              <span>Pensando en el siguiente paso…</span>
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="rounded-xl border border-red-400/35 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+            {errorMsg}
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Dropup Options Menu + Midnight Blue Composer */}
+      <div
+        ref={dropupRef}
+        className="relative space-y-2 border-t border-[#E9CD92]/20 bg-[#12162A] p-3"
+      >
+        {/* Dropup Menu */}
+        {dropupOpen && (
+          <div className="absolute bottom-full left-3 right-3 z-30 mb-2 max-h-[58vh] overflow-y-auto rounded-2xl border border-[#E9CD92]/35 bg-[#1B203D] p-2 text-[#F6F1E9] shadow-2xl">
+            {workflow && activeQuickReplies.length > 0 && !sending && (
+              <div className="mb-2 border-b border-[#E9CD92]/15 pb-2">
+                <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E9CD92]">
+                  Sugerencias para este paso
+                </p>
+                <div className="space-y-1">
+                  {activeQuickReplies.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => void sendMessage(chip)}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-[#F6F1E9] transition hover:bg-[#272D52]"
+                    >
+                      <span className="line-clamp-2">{chip}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 text-[#E9CD92]" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C9CFD6]">
+              Cambiar o iniciar proceso
+            </p>
+            <div className="space-y-1">
+              {orderedWorkflows.map((wf) => {
+                const isRec = wf.id === recommendedId && wf.id !== "general";
+                const isActive = wf.id === workflow;
+                return (
+                  <button
+                    key={wf.id}
+                    type="button"
+                    onClick={() => startWorkflow(wf.id)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                      isActive ? "bg-[#272D52]" : "hover:bg-[#242A4B]"
+                    }`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#12162A] text-[#E9CD92] ring-1 ring-[#E9CD92]/25">
+                      <WorkflowIcon id={wf.id} className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-xs font-medium text-[#F6F1E9]">
+                          {wf.label}
+                        </span>
+                        {isRec && (
+                          <span className="rounded-full bg-[#E9CD92]/15 px-1.5 py-0.5 text-[9px] font-medium text-[#E9CD92]">
+                            Recomendado
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-[10px] text-[#C9CFD6]">{wf.shortDesc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Dropup Toggle Bar + Remaining Quota */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setDropupOpen((v) => !v)}
+            aria-expanded={dropupOpen}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#E9CD92]/30 bg-[#1F2442] px-2.5 text-[11px] font-medium text-[#E9CD92] transition hover:border-[#E9CD92]/60 hover:bg-[#272D52]"
+          >
+            {workflow ? (
+              <WorkflowIcon id={workflow} className="h-3 w-3 shrink-0" />
+            ) : (
+              <Bot className="h-3 w-3 shrink-0" />
+            )}
+            <span>{activeWorkflowDef ? activeWorkflowDef.label : "Opciones"}</span>
+            {workflow && activeQuickReplies.length > 0 && !sending && (
+              <span className="text-[10px] text-[#C9CFD6]">
+                · {activeQuickReplies.length} sug.
+              </span>
+            )}
+            <ChevronUp
+              className={`h-3 w-3 transition-transform ${dropupOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {remainingDaily !== null && remainingDaily <= 15 && (
+            <span className="shrink-0 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+              {remainingDaily} rest. hoy
+            </span>
+          )}
+        </div>
+
+        {pendingImages.length > 0 && (
+          <div className="flex flex-wrap gap-2 pb-1">
+            {pendingImages.map((img) => {
+              const url = img.publicUrl || publicMediaUrl(img.key);
+              return (
+                <div
+                  key={img.key}
+                  className="relative h-14 w-14 overflow-hidden rounded-xl border border-[#E9CD92]/50 bg-[#1F2442] shadow-xs"
+                >
+                  {url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={url} alt={img.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[10px] text-[#C9CFD6]">
+                      Foto
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
+                    }
+                    aria-label={`Quitar ${img.name}`}
+                    className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#12162A]/90 text-white hover:bg-black"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
               );
             })}
           </div>
-        </div>
-      ) : (
-        <>
-          <div
-            onDragOver={(e) => {
-              if (e.dataTransfer?.types?.includes("Files")) {
-                e.preventDefault();
-                setDraggingFiles(true);
-              }
-            }}
-            onDragLeave={() => setDraggingFiles(false)}
-            onDrop={(e) => {
-              setDraggingFiles(false);
-              if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
-                const imgs = Array.from(e.dataTransfer.files).filter((f) =>
-                  f.type.startsWith("image/")
-                );
-                if (imgs.length > 0) {
-                  e.preventDefault();
-                  void uploadFiles(imgs);
-                }
-              }
-            }}
-            className={`relative flex-1 space-y-3.5 overflow-y-auto p-4 transition ${
-              draggingFiles ? "bg-[#F4EFE6]/70 ring-2 ring-inset ring-[#B8893E]" : ""
-            }`}
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/avif"
+          multiple={!workflow || workflow === "product" || workflow === "general"}
+          onChange={(e) => {
+            if (e.target.files) {
+              void uploadFiles(e.target.files);
+              e.target.value = "";
+            }
+          }}
+          className="hidden"
+        />
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendMessage();
+          }}
+          className="flex items-end gap-1.5 rounded-2xl border border-[#E9CD92]/25 bg-[#1B203D] p-1.5 shadow-xs transition focus-within:border-[#E9CD92]/60"
+        >
+          <button
+            type="button"
+            disabled={sending || uploadingImages}
+            onClick={() => fileInputRef.current?.click()}
+            title="Adjuntar fotos"
+            aria-label="Adjuntar fotos"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#C9CFD6] transition hover:bg-[#272D52] hover:text-[#E9CD92] disabled:opacity-40"
           >
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
-              >
-                <div
-                  className={`max-w-[92%] px-3.5 py-2.5 ${
-                    m.role === "user"
-                      ? "rounded-2xl rounded-tr-sm border border-[#B8893E]/25 bg-[#1F2340] text-[#F6F1E9] shadow-xs"
-                      : "rounded-2xl rounded-tl-sm border border-[#E6E0D6] bg-white/95 text-[#1F2340] shadow-[0_1px_2px_rgba(31,35,64,0.04)] dark:border-[#262C4D] dark:bg-[#161A31] dark:text-[#F6F1E9]"
-                  }`}
-                >
-                  {m.role === "user" ? (
-                    <div className="space-y-2">
-                      {m.images && m.images.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {m.images.map((img) => {
-                            const url = img.publicUrl || publicMediaUrl(img.key);
-                            return url ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                key={img.key}
-                                src={url}
-                                alt={img.name}
-                                className="h-16 w-16 rounded-lg border border-white/20 object-cover"
-                              />
-                            ) : null;
-                          })}
-                        </div>
-                      )}
-                      <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.text}</p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="mb-1.5 flex items-center gap-1.5">
-                        <Bot className="h-3 w-3 text-[#8A6528] dark:text-[#E9CD92]" />
-                        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#8A6528] dark:text-[#E9CD92]">
-                          Galene
-                        </span>
-                      </div>
-                      <FormattedChatMessage content={m.text} />
-                      {m.readyToCreate && m.draft && workflow !== "general" && (
-                        <DraftPreviewCard
-                          workflow={workflow}
-                          draft={m.draft}
-                          appliedResult={m.appliedResult}
-                          onPreview={() => setPreviewMsgId(m.id)}
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            {sending && (
-              <div className="flex items-start">
-                <div className="inline-flex items-center gap-2 rounded-2xl rounded-tl-sm border border-[#E6E0D6] bg-white/95 px-3.5 py-2.5 text-xs text-[#5A6B7E] dark:border-[#262C4D] dark:bg-[#161A31] dark:text-[#C9CFD6]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/galene-ring.webp"
-                    alt=""
-                    className="h-3.5 w-auto animate-pulse"
-                  />
-                  <span>Pensando en el siguiente paso…</span>
-                </div>
-              </div>
+            {uploadingImages ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#E9CD92]" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
             )}
-
-            {errorMsg && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
-                {errorMsg}
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          {/* Quick Replies + Editorial Input Composer */}
-          <div className="space-y-2.5 border-t border-[#E6E0D6] bg-[#F4EFE6]/90 p-3 dark:border-[#262C4D] dark:bg-[#161A31]">
-            {activeQuickReplies.length > 0 && !sending && (
-              <div className="flex flex-wrap gap-1.5">
-                {activeQuickReplies.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => void sendMessage(chip)}
-                    className="rounded-full border border-[#D8C5A0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1F2340] transition hover:border-[#1F2340] hover:bg-[#1F2340] hover:text-[#F6F1E9] dark:border-[#2C3357] dark:bg-[#1F2442] dark:text-[#F6F1E9] dark:hover:border-[#E9CD92]"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {pendingImages.length > 0 && (
-              <div className="flex flex-wrap gap-2 pb-1">
-                {pendingImages.map((img) => {
-                  const url = img.publicUrl || publicMediaUrl(img.key);
-                  return (
-                    <div
-                      key={img.key}
-                      className="relative h-14 w-14 overflow-hidden rounded-xl border border-[#B8893E]/50 bg-white shadow-xs"
-                    >
-                      {url ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={url} alt={img.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="flex h-full w-full items-center justify-center text-[10px] text-[#5A6B7E]">
-                          Foto
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
-                        }
-                        aria-label={`Quitar ${img.name}`}
-                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1F2340]/85 text-white hover:bg-[#1F2340]"
-                      >
-                        <X className="h-2.5 w-2.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/avif"
-              multiple={workflow === "product" || workflow === "general"}
-              onChange={(e) => {
-                if (e.target.files) {
-                  void uploadFiles(e.target.files);
-                  e.target.value = "";
+          </button>
+          <textarea
+            rows={2}
+            maxLength={2500}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              const files = e.clipboardData?.files;
+              if (files && files.length > 0) {
+                const imageFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
+                if (imageFiles.length > 0) {
+                  e.preventDefault();
+                  void uploadFiles(imageFiles);
                 }
-              }}
-              className="hidden"
-            />
-
-            <form
-              onSubmit={(e) => {
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 void sendMessage();
-              }}
-              className="flex items-end gap-1.5 rounded-2xl border border-[#D8C5A0] bg-white p-1.5 shadow-xs transition focus-within:border-[#B8893E] dark:border-[#2C3357] dark:bg-[#101325]"
-            >
-              <button
-                type="button"
-                disabled={sending || uploadingImages}
-                onClick={() => fileInputRef.current?.click()}
-                title="Adjuntar fotos"
-                aria-label="Adjuntar fotos"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#5A6B7E] transition hover:bg-[#F4EFE6] hover:text-[#1F2340] disabled:opacity-40 dark:text-[#C9CFD6] dark:hover:bg-[#1F2442]"
-              >
-                {uploadingImages ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#B8893E]" />
-                ) : (
-                  <ImagePlus className="h-4 w-4" />
-                )}
-              </button>
-              <textarea
-                rows={2}
-                maxLength={2500}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onPaste={(e) => {
-                  const files = e.clipboardData?.files;
-                  if (files && files.length > 0) {
-                    const imageFiles = Array.from(files).filter((f) =>
-                      f.type.startsWith("image/")
-                    );
-                    if (imageFiles.length > 0) {
-                      e.preventDefault();
-                      void uploadFiles(imageFiles);
-                    }
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendMessage();
-                  }
-                }}
-                placeholder="Escribe tu respuesta o arrastra fotos aquí…"
-                className="flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm text-[#1F2340] placeholder:text-[#5A6B7E]/75 focus:outline-none dark:text-[#F6F1E9] dark:placeholder:text-[#C9CFD6]/60"
-              />
-              <button
-                type="submit"
-                disabled={
-                  sending || uploadingImages || (!input.trim() && pendingImages.length === 0)
-                }
-                aria-label="Enviar mensaje"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F2340] text-[#E9CD92] ring-1 ring-[#E9CD92]/25 transition hover:bg-[#2A3054] disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" />
-              </button>
-            </form>
-            <div className="flex items-center justify-between gap-2 text-[10px] text-[#5A6B7E] dark:text-[#C9CFD6]">
-              <p>
-                Todo se guarda solo como borrador para visualizarse antes de publicar.
-              </p>
-              {remainingDaily !== null && remainingDaily <= 15 && (
-                <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                  {remainingDaily} rest. hoy
-                </span>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+              }
+            }}
+            placeholder="Escribe tu mensaje o arrastra fotos…"
+            className="flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm text-[#F6F1E9] placeholder:text-[#C9CFD6]/60 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={sending || uploadingImages || (!input.trim() && pendingImages.length === 0)}
+            aria-label="Enviar mensaje"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9CD92] text-[#1F2340] transition hover:bg-[#DFC07D] disabled:opacity-40"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
+        <p className="text-[10px] text-[#C9CFD6]/75">
+          Todo se guarda solo como borrador para visualizarse antes de publicar.
+        </p>
+      </div>
     </div>
   );
 
