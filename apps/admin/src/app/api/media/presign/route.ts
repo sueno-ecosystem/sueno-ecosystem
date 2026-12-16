@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { mediaStorage } from "@/lib/media/r2";
-import { validateMediaUpload, type PresignRequest } from "@/lib/media/storage";
+import {
+  isMediaConfiguredFor,
+  missingMediaEnvVars,
+  validateMediaUpload,
+  type PresignRequest,
+} from "@/lib/media/storage";
+
+const NO_STORE = { "Cache-Control": "private, no-store" };
 
 const MAX_BODY_BYTES = 10_240;
 
@@ -31,11 +38,10 @@ const PresignBodySchema = z
 
 export async function POST(req: Request) {
   if (!isSupabaseConfigured()) {
-    return Response.json({ error: "Supabase not configured" }, { status: 503 });
-  }
-
-  if (!mediaStorage.isConfigured()) {
-    return Response.json({ error: "Media storage not configured" }, { status: 503 });
+    return Response.json(
+      { error: "Supabase not configured" },
+      { status: 503, headers: NO_STORE }
+    );
   }
 
   const supabase = await createClient();
@@ -77,6 +83,23 @@ export async function POST(req: Request) {
       .eq("id", parsed.data.entityId)
       .maybeSingle();
     visibility = video?.access === "free" ? "free" : "members";
+  }
+
+  if (!isMediaConfiguredFor(parsed.data.kind, visibility)) {
+    const missing = missingMediaEnvVars(parsed.data.kind, visibility);
+    console.error(
+      JSON.stringify({
+        event: "media_storage_not_configured",
+        kind: parsed.data.kind,
+        missing,
+      })
+    );
+    return Response.json(
+      {
+        error: `El almacenamiento de imágenes (Cloudflare R2) no está configurado en este entorno (falta: ${missing.join(", ")}).`,
+      },
+      { status: 503, headers: NO_STORE }
+    );
   }
 
   const payload: PresignRequest = {

@@ -24,6 +24,7 @@ import {
   getPublicBucket,
   isAllowedVideoContentType,
   isMediaConfigured,
+  isPublicMediaConfigured,
   mediaPublicUrl,
   type MediaStorage,
   type MediaVisibility,
@@ -32,9 +33,9 @@ import {
 } from "./storage";
 
 function createR2Client(): S3Client {
-  const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const accountId = process.env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
   if (!accountId || !accessKeyId || !secretAccessKey) {
     throw new Error("Media storage not configured");
   }
@@ -417,7 +418,7 @@ function detectImageMagicBytes(bytes: Uint8Array): string | null {
 export async function readPublicImageForAi(
   key: string
 ): Promise<{ dataBase64: string; mimeType: string; geminiSupported: boolean } | null> {
-  if (!isMediaConfigured() || !SAFE_AI_IMAGE_KEY_REGEX.test(key)) {
+  if (!isPublicMediaConfigured() || !SAFE_AI_IMAGE_KEY_REGEX.test(key)) {
     return null;
   }
 

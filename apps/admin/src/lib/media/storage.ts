@@ -214,21 +214,59 @@ function extForImage(contentType: string): string {
 }
 
 export function getPublicBucket(): string | undefined {
-  return process.env.R2_BUCKET_PUBLIC;
+  const val = process.env.R2_BUCKET_PUBLIC?.trim();
+  return val ? val : undefined;
 }
 
 export function getMembersBucket(): string | undefined {
-  return process.env.R2_BUCKET_MEMBERS;
+  const val = process.env.R2_BUCKET_MEMBERS?.trim();
+  return val ? val : undefined;
+}
+
+function hasR2Credentials(): boolean {
+  return Boolean(
+    process.env.R2_ACCOUNT_ID?.trim() &&
+      process.env.R2_ACCESS_KEY_ID?.trim() &&
+      process.env.R2_SECRET_ACCESS_KEY?.trim()
+  );
+}
+
+export function isPublicMediaConfigured(): boolean {
+  return hasR2Credentials() && Boolean(getPublicBucket());
+}
+
+export function isMembersMediaConfigured(): boolean {
+  return hasR2Credentials() && Boolean(getMembersBucket());
+}
+
+export function isMediaConfiguredFor(
+  kind: MediaKind,
+  visibility: MediaVisibility = "free"
+): boolean {
+  if (kind === "video" && visibility === "members") {
+    return isMembersMediaConfigured();
+  }
+  return isPublicMediaConfigured();
+}
+
+export function missingMediaEnvVars(
+  kind: MediaKind,
+  visibility: MediaVisibility = "free"
+): string[] {
+  const missing: string[] = [];
+  if (!process.env.R2_ACCOUNT_ID?.trim()) missing.push("R2_ACCOUNT_ID");
+  if (!process.env.R2_ACCESS_KEY_ID?.trim()) missing.push("R2_ACCESS_KEY_ID");
+  if (!process.env.R2_SECRET_ACCESS_KEY?.trim()) missing.push("R2_SECRET_ACCESS_KEY");
+  if (kind === "video" && visibility === "members") {
+    if (!getMembersBucket()) missing.push("R2_BUCKET_MEMBERS");
+  } else if (!getPublicBucket()) {
+    missing.push("R2_BUCKET_PUBLIC");
+  }
+  return missing;
 }
 
 export function isMediaConfigured(): boolean {
-  return Boolean(
-    process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      getPublicBucket() &&
-      getMembersBucket()
-  );
+  return isPublicMediaConfigured() && isMembersMediaConfigured();
 }
 
 export function mediaPublicUrl(key: string | null | undefined): string | null {

@@ -40,6 +40,7 @@ import {
 } from "@/lib/ai/workflows";
 import { FormattedChatMessage } from "@/components/ai/FormattedChatMessage";
 import { AiDraftVisualPreview } from "@/components/ai/AiDraftVisualPreview";
+import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 
 export const AI_CHAT_STORAGE_KEY = "galene_admin_ai_chat_v1";
 const MAX_CHAT_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -252,6 +253,7 @@ export function AdminAiSideChat({
   const [input, setInput] = useState("");
   const [pendingImages, setPendingImages] = useState<ChatImageAttachment[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [previewMsgId, setPreviewMsgId] = useState<string | null>(null);
@@ -555,56 +557,66 @@ export function AdminAiSideChat({
   });
 
   const panelBody = (
-    <div className="flex h-full flex-col bg-bg text-fg">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#252B4A] bg-[#161A31] px-4 py-3 text-[#F6F1E9]">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B8893E]/20 text-[#E9CD92]">
-            <Bot className="h-3.5 w-3.5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold tracking-wide text-[#F6F1E9]">
-              Asistente Galene
-            </p>
-            <p className="truncate text-[10px] text-[#C9CFD6]">
-              {activeWorkflowDef ? activeWorkflowDef.label : "Elige un proceso guiado"}
-            </p>
+    <div className="flex h-full flex-col bg-[#FBF8F3] text-[#1F2340] dark:bg-[#101325] dark:text-[#F6F1E9]">
+      {/* Galene Night Header */}
+      <div className="relative overflow-hidden border-b border-[#B8893E]/25 bg-[#161A31] px-4 py-3 text-[#F6F1E9]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-full bg-[radial-gradient(ellipse_at_top_left,rgba(233,205,146,0.12),transparent_60%)]"
+        />
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1F2442] text-[#E9CD92] ring-1 ring-[#E9CD92]/35">
+              <Bot className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-serif text-[18px] font-medium leading-tight tracking-wide text-[#F6F1E9]">
+                Asistente Galene
+              </p>
+              <p className="truncate text-[10px] uppercase tracking-[0.14em] text-[#C9CFD6]">
+                {activeWorkflowDef ? activeWorkflowDef.label : "La casa del descanso"}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {workflow && (
+          <div className="flex shrink-0 items-center gap-1">
+            {workflow && (
+              <button
+                type="button"
+                onClick={startNewChat}
+                title="Nuevo chat"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E9CD92]/30 bg-[#1F2442] px-2.5 text-[11px] font-medium text-[#E9CD92] transition hover:bg-[#2A3054]"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+                <span>Nuevo chat</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={startNewChat}
-              title="Nuevo chat"
-              className="inline-flex h-8 items-center gap-1 rounded-md border border-[#2C3357] bg-[#1F2442] px-2.5 text-[11px] font-medium text-[#E9CD92] hover:bg-[#2A3054]"
+              onClick={onClose}
+              aria-label="Cerrar asistente"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#C9CFD6] transition hover:bg-white/10 hover:text-white"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>Nuevo chat</span>
+              <X className="h-4 w-4" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar asistente"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#C9CFD6] hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          </div>
         </div>
       </div>
 
       {/* Step progress bar inside active workflow */}
       {workflow && workflow !== "general" && (
-        <div className="border-b border-border bg-bg-subtle px-4 py-2">
+        <div className="border-b border-[#E6E0D6] bg-[#F4EFE6] px-4 py-2.5 dark:border-[#262C4D] dark:bg-[#161A31]">
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="truncate font-medium text-fg">{currentStepLabel}</span>
-            <span className="shrink-0 tabular-nums text-fg-muted">{currentProgress}%</span>
+            <span className="truncate font-medium text-[#1F2340] dark:text-[#F6F1E9]">
+              {currentStepLabel}
+            </span>
+            <span className="shrink-0 font-medium tabular-nums text-[#8A6528] dark:text-[#E9CD92]">
+              {currentProgress}%
+            </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E0D6] dark:bg-[#262C4D]">
             <div
-              className="h-full rounded-full bg-[#B8893E] transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[#B8893E] to-[#E9CD92] transition-all duration-300"
               style={{ width: `${Math.min(100, Math.max(8, currentProgress))}%` }}
             />
           </div>
@@ -614,14 +626,25 @@ export function AdminAiSideChat({
       {/* Body: Workflow Picker OR Active Messages */}
       {!workflow ? (
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          <div className="space-y-1">
-            <p className="font-serif text-xl font-medium text-fg">
-              ¿Qué vamos a crear hoy?
-            </p>
-            <p className="text-xs leading-relaxed text-fg-muted">
-              Te guío paso a paso con las plantillas reales de Galene para que nunca tengas que
-              llenar formularios desde cero.
-            </p>
+          {/* Signature Galene Ring Hero Card */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#B8893E]/30 bg-[#1F2340] px-5 pb-5 pt-4 text-center text-[#F6F1E9] shadow-sm">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(233,205,146,0.16),transparent_65%)]"
+            />
+            <div className="relative flex flex-col items-center">
+              <GaleneRingIntro maxWidth={168} compact />
+              <p className="mt-2.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#E9CD92]">
+                Galene · Modo borrador
+              </p>
+              <p className="mt-1 font-serif text-2xl font-medium leading-tight text-[#F6F1E9]">
+                ¿Qué creamos hoy?
+              </p>
+              <p className="mt-1.5 max-w-[30ch] text-xs leading-relaxed text-[#C9CFD6]">
+                Te acompaño paso a paso con las plantillas de Galene para revisar todo antes de
+                publicar.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -632,25 +655,27 @@ export function AdminAiSideChat({
                   key={wf.id}
                   type="button"
                   onClick={() => startWorkflow(wf.id)}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
                     isRec
-                      ? "border-[#B8893E] bg-[#F4EFE6]/70 hover:bg-[#F4EFE6] dark:bg-accent/10"
-                      : "border-border bg-bg-subtle/60 hover:border-accent"
+                      ? "border-[#B8893E] bg-[#F4EFE6] shadow-xs hover:bg-[#EFE7D9] dark:bg-[#161A31] dark:hover:bg-[#1E2340]"
+                      : "border-[#E6E0D6] bg-white/85 hover:border-[#B8893E]/70 hover:bg-white dark:border-[#262C4D] dark:bg-[#161A31]/80 dark:hover:border-[#E9CD92]/50 dark:hover:bg-[#161A31]"
                   }`}
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#161A31] text-[#E9CD92]">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F2340] text-[#E9CD92] ring-1 ring-[#E9CD92]/25 transition group-hover:ring-[#E9CD92]/60">
                     <WorkflowIcon id={wf.id} className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-fg">{wf.label}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-serif text-[17px] font-medium leading-none text-[#1F2340] dark:text-[#F6F1E9]">
+                        {wf.label}
+                      </span>
                       {isRec && (
-                        <span className="rounded-full bg-[#B8893E]/20 px-2 py-0.5 text-[10px] font-medium text-[#8A6528] dark:text-[#E9CD92]">
+                        <span className="rounded-full bg-[#B8893E]/15 px-2 py-0.5 text-[10px] font-medium text-[#8A6528] dark:text-[#E9CD92]">
                           Para esta página
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-[11px] leading-snug text-fg-muted">
+                    <p className="mt-1 text-[11px] leading-snug text-[#5A6B7E] dark:text-[#C9CFD6]">
                       {wf.shortDesc}
                     </p>
                   </div>
@@ -661,17 +686,40 @@ export function AdminAiSideChat({
         </div>
       ) : (
         <>
-          <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
+          <div
+            onDragOver={(e) => {
+              if (e.dataTransfer?.types?.includes("Files")) {
+                e.preventDefault();
+                setDraggingFiles(true);
+              }
+            }}
+            onDragLeave={() => setDraggingFiles(false)}
+            onDrop={(e) => {
+              setDraggingFiles(false);
+              if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+                const imgs = Array.from(e.dataTransfer.files).filter((f) =>
+                  f.type.startsWith("image/")
+                );
+                if (imgs.length > 0) {
+                  e.preventDefault();
+                  void uploadFiles(imgs);
+                }
+              }
+            }}
+            className={`relative flex-1 space-y-3.5 overflow-y-auto p-4 transition ${
+              draggingFiles ? "bg-[#F4EFE6]/70 ring-2 ring-inset ring-[#B8893E]" : ""
+            }`}
+          >
             {messages.map((m) => (
               <div
                 key={m.id}
                 className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 ${
+                  className={`max-w-[92%] px-3.5 py-2.5 ${
                     m.role === "user"
-                      ? "bg-[#161A31] text-[#F6F1E9]"
-                      : "border border-border bg-bg-subtle text-fg"
+                      ? "rounded-2xl rounded-tr-sm border border-[#B8893E]/25 bg-[#1F2340] text-[#F6F1E9] shadow-xs"
+                      : "rounded-2xl rounded-tl-sm border border-[#E6E0D6] bg-white/95 text-[#1F2340] shadow-[0_1px_2px_rgba(31,35,64,0.04)] dark:border-[#262C4D] dark:bg-[#161A31] dark:text-[#F6F1E9]"
                   }`}
                 >
                   {m.role === "user" ? (
@@ -686,7 +734,7 @@ export function AdminAiSideChat({
                                 key={img.key}
                                 src={url}
                                 alt={img.name}
-                                className="h-16 w-16 rounded-lg border border-white/15 object-cover"
+                                className="h-16 w-16 rounded-lg border border-white/20 object-cover"
                               />
                             ) : null;
                           })}
@@ -696,6 +744,12 @@ export function AdminAiSideChat({
                     </div>
                   ) : (
                     <>
+                      <div className="mb-1.5 flex items-center gap-1.5">
+                        <Bot className="h-3 w-3 text-[#8A6528] dark:text-[#E9CD92]" />
+                        <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#8A6528] dark:text-[#E9CD92]">
+                          Galene
+                        </span>
+                      </div>
                       <FormattedChatMessage content={m.text} />
                       {m.readyToCreate && m.draft && workflow !== "general" && (
                         <DraftPreviewCard
@@ -713,22 +767,28 @@ export function AdminAiSideChat({
 
             {sending && (
               <div className="flex items-start">
-                <div className="rounded-2xl border border-border bg-bg-subtle px-3.5 py-2.5 text-xs text-fg-muted">
-                  Pensando en el siguiente paso…
+                <div className="inline-flex items-center gap-2 rounded-2xl rounded-tl-sm border border-[#E6E0D6] bg-white/95 px-3.5 py-2.5 text-xs text-[#5A6B7E] dark:border-[#262C4D] dark:bg-[#161A31] dark:text-[#C9CFD6]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/galene-ring.webp"
+                    alt=""
+                    className="h-3.5 w-auto animate-pulse"
+                  />
+                  <span>Pensando en el siguiente paso…</span>
                 </div>
               </div>
             )}
 
             {errorMsg && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
                 {errorMsg}
               </div>
             )}
             <div ref={bottomRef} />
           </div>
 
-          {/* Quick Replies + Input Composer */}
-          <div className="space-y-2 border-t border-border bg-bg-subtle/60 p-3">
+          {/* Quick Replies + Editorial Input Composer */}
+          <div className="space-y-2.5 border-t border-[#E6E0D6] bg-[#F4EFE6]/90 p-3 dark:border-[#262C4D] dark:bg-[#161A31]">
             {activeQuickReplies.length > 0 && !sending && (
               <div className="flex flex-wrap gap-1.5">
                 {activeQuickReplies.map((chip) => (
@@ -736,7 +796,7 @@ export function AdminAiSideChat({
                     key={chip}
                     type="button"
                     onClick={() => void sendMessage(chip)}
-                    className="rounded-full border border-[#D8C5A0] bg-[#FBF8F3] px-2.5 py-1 text-[11px] font-medium text-[#1F2340] transition hover:border-[#B8893E] hover:bg-[#F4EFE6]"
+                    className="rounded-full border border-[#D8C5A0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1F2340] transition hover:border-[#1F2340] hover:bg-[#1F2340] hover:text-[#F6F1E9] dark:border-[#2C3357] dark:bg-[#1F2442] dark:text-[#F6F1E9] dark:hover:border-[#E9CD92]"
                   >
                     {chip}
                   </button>
@@ -751,13 +811,13 @@ export function AdminAiSideChat({
                   return (
                     <div
                       key={img.key}
-                      className="relative h-14 w-14 overflow-hidden rounded-lg border border-[#D8C5A0] bg-white"
+                      className="relative h-14 w-14 overflow-hidden rounded-xl border border-[#B8893E]/50 bg-white shadow-xs"
                     >
                       {url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={url} alt={img.name} className="h-full w-full object-cover" />
                       ) : (
-                        <span className="flex h-full w-full items-center justify-center text-[10px] text-fg-muted">
+                        <span className="flex h-full w-full items-center justify-center text-[10px] text-[#5A6B7E]">
                           Foto
                         </span>
                       )}
@@ -767,7 +827,7 @@ export function AdminAiSideChat({
                           setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
                         }
                         aria-label={`Quitar ${img.name}`}
-                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1F2340]/85 text-white hover:bg-[#1F2340]"
                       >
                         <X className="h-2.5 w-2.5" />
                       </button>
@@ -796,7 +856,7 @@ export function AdminAiSideChat({
                 e.preventDefault();
                 void sendMessage();
               }}
-              className="flex items-end gap-2"
+              className="flex items-end gap-1.5 rounded-2xl border border-[#D8C5A0] bg-white p-1.5 shadow-xs transition focus-within:border-[#B8893E] dark:border-[#2C3357] dark:bg-[#101325]"
             >
               <button
                 type="button"
@@ -804,10 +864,10 @@ export function AdminAiSideChat({
                 onClick={() => fileInputRef.current?.click()}
                 title="Adjuntar fotos"
                 aria-label="Adjuntar fotos"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-bg text-fg-muted transition hover:border-accent hover:text-fg disabled:opacity-40"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#5A6B7E] transition hover:bg-[#F4EFE6] hover:text-[#1F2340] disabled:opacity-40 dark:text-[#C9CFD6] dark:hover:bg-[#1F2442]"
               >
                 {uploadingImages ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#B8893E]" />
                 ) : (
                   <ImagePlus className="h-4 w-4" />
                 )}
@@ -835,8 +895,8 @@ export function AdminAiSideChat({
                     void sendMessage();
                   }
                 }}
-                placeholder="Escribe tu respuesta o adjunta fotos…"
-                className="flex-1 resize-none rounded-xl border border-border bg-bg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                placeholder="Escribe tu respuesta o arrastra fotos aquí…"
+                className="flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm text-[#1F2340] placeholder:text-[#5A6B7E]/75 focus:outline-none dark:text-[#F6F1E9] dark:placeholder:text-[#C9CFD6]/60"
               />
               <button
                 type="submit"
@@ -844,15 +904,14 @@ export function AdminAiSideChat({
                   sending || uploadingImages || (!input.trim() && pendingImages.length === 0)
                 }
                 aria-label="Enviar mensaje"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#161A31] text-[#E9CD92] transition hover:bg-[#23284A] disabled:opacity-40"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F2340] text-[#E9CD92] ring-1 ring-[#E9CD92]/25 transition hover:bg-[#2A3054] disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>
             </form>
-            <div className="flex items-center justify-between gap-2 text-[10px] text-fg-muted">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-[#5A6B7E] dark:text-[#C9CFD6]">
               <p>
-                Todo lo generado se guarda solo como borrador y pasa por vista previa antes de
-                publicarse.
+                Todo se guarda solo como borrador para visualizarse antes de publicar.
               </p>
               {remainingDaily !== null && remainingDaily <= 15 && (
                 <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
