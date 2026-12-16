@@ -26,6 +26,7 @@ import {
   Search,
   Shield,
   Sliders,
+  Sparkles,
   Sun,
   Tag,
   Ticket,
@@ -38,6 +39,7 @@ import type { AdminRole } from "@/lib/auth";
 import { breadcrumbsForPath, visibleNavGroups, type NavItem } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/client";
 import { CommandPalette } from "@/components/CommandPalette";
+import { AdminAiSideChat } from "@/components/ai/AdminAiSideChat";
 import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 import { useTheme } from "@/components/ThemeProvider";
 
@@ -78,6 +80,8 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [aiChatOpen, setAiChatOpen] = useState(false);
+  const canUseAi = role === "owner" || role === "editor";
 
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
@@ -92,6 +96,19 @@ export function AdminShell({
     queueMicrotask(() => setDrawerOpen(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  // Cmd/Ctrl + J toggles Galene AI Side Chat
+  useEffect(() => {
+    if (!canUseAi) return;
+    function onAiShortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setAiChatOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onAiShortcut);
+    return () => window.removeEventListener("keydown", onAiShortcut);
+  }, [canUseAi]);
 
   // Focus trap, Esc close, and body scroll lock while mobile drawer is open
   useEffect(() => {
@@ -375,6 +392,26 @@ export function AdminShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {canUseAi && (
+              <button
+                type="button"
+                onClick={() => setAiChatOpen((v) => !v)}
+                aria-label="Asistente Galene"
+                aria-expanded={aiChatOpen}
+                className={`flex h-11 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition sm:h-8 ${
+                  aiChatOpen
+                    ? "border-[#B8893E] bg-[#161A31] text-[#E9CD92]"
+                    : "border-[#D8C5A0] bg-[#FBF8F3] text-[#1F2340] hover:border-[#B8893E]"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#B8893E]" />
+                <span className="hidden sm:inline">Asistente</span>
+                <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] opacity-75 md:inline">
+                  ⌘J
+                </kbd>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -407,6 +444,13 @@ export function AdminShell({
           {children}
         </main>
       </div>
+
+      <AdminAiSideChat
+        open={aiChatOpen}
+        onClose={() => setAiChatOpen(false)}
+        pathname={pathname}
+        role={role}
+      />
 
       <CommandPalette role={role} open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>

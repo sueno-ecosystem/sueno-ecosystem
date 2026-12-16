@@ -119,15 +119,20 @@ export class GeminiError extends Error {
   }
 }
 
-export async function callGeminiJson<T>({
+export interface GeminiChatTurn {
+  role: "user" | "model";
+  text: string;
+}
+
+export async function callGeminiChatJson<T>({
   systemPrompt,
-  userPrompt,
+  history,
   schema,
-  temperature = 0.6,
+  temperature = 0.55,
   maxOutputTokens = 4096,
 }: {
   systemPrompt: string;
-  userPrompt: string;
+  history: GeminiChatTurn[];
   schema: z.ZodType<T>;
   temperature?: number;
   maxOutputTokens?: number;
@@ -141,6 +146,11 @@ export async function callGeminiJson<T>({
   const model = /^[a-zA-Z0-9._-]+$/.test(rawModel) ? rawModel : DEFAULT_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
+  const contents = history.map((turn) => ({
+    role: turn.role,
+    parts: [{ text: turn.text }],
+  }));
+
   let res: Response;
   try {
     res = await fetch(endpoint, {
@@ -149,17 +159,12 @@ export async function callGeminiJson<T>({
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(35_000),
       body: JSON.stringify({
         systemInstruction: {
           parts: [{ text: systemPrompt }],
         },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: userPrompt }],
-          },
-        ],
+        contents,
         generationConfig: {
           responseMimeType: "application/json",
           temperature,
@@ -170,7 +175,7 @@ export async function callGeminiJson<T>({
   } catch (err) {
     console.error(
       JSON.stringify({
-        event: "gemini_network_error",
+        event: "gemini_chat_network_error",
         message: err instanceof Error ? err.message : "unknown",
       })
     );
@@ -180,14 +185,14 @@ export async function callGeminiJson<T>({
   if (!res.ok) {
     console.error(
       JSON.stringify({
-        event: "gemini_api_http_error",
+        event: "gemini_chat_http_error",
         status: res.status,
       })
     );
     if (res.status === 429) {
       throw new GeminiError("Límite temporal de Gemini alcanzado. Intenta en un minuto.", 429);
     }
-    throw new GeminiError("Gemini devolvió un error al generar el contenido.", 502);
+    throw new GeminiError("Gemini devolvió un error al procesar el chat.", 502);
   }
 
   let rawText = "";
@@ -212,7 +217,7 @@ export async function callGeminiJson<T>({
   try {
     parsedJson = JSON.parse(cleaned);
   } catch {
-    console.error(JSON.stringify({ event: "gemini_invalid_json_output" }));
+    console.error(JSON.stringify({ event: "gemini_chat_invalid_json" }));
     throw new GeminiError("Gemini no devolvió un JSON válido.", 502);
   }
 
@@ -220,12 +225,34 @@ export async function callGeminiJson<T>({
   if (!validated.success) {
     console.error(
       JSON.stringify({
-        event: "gemini_schema_validation_failed",
+        event: "gemini_chat_schema_failed",
         issueCount: validated.error.issues.length,
       })
     );
-    throw new GeminiError("La respuesta de Gemini no cumplió con el formato esperado.", 502);
+    throw new GeminiError("La respuesta no cumplió con la plantilla esperada.", 502);
   }
 
   return validated.data;
+}
+
+export async function callGeminiJson<T>({
+  systemPrompt,
+  userPrompt,
+  schema,
+  temperature = 0.6,
+  maxOutputTokens = 4096,
+}: {
+  systemPrompt: string;
+  userPrompt: string;
+  schema: z.ZodType<T>;
+  temperature?: number;
+  maxOutputTokens?: number;
+}): Promise<T> {
+  return callGeminiChatJson({
+    systemPrompt,
+    history: [{ role: "user", text: userPrompt }],
+    schema,
+    temperature,
+    maxOutputTokens,
+  });
 }

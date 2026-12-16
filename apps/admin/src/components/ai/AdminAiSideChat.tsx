@@ -1,0 +1,614 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Globe,
+  Mail,
+  MessageSquarePlus,
+  Package,
+  Quote,
+  Send,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { AdminRole } from "@/lib/auth";
+import {
+  AI_WORKFLOWS,
+  recommendedWorkflowForPath,
+  type AiWorkflowId,
+  type AnyWorkflowDraft,
+  type NewsletterDraft,
+  type PostDraft,
+  type ProductDraft,
+  type SeoDraft,
+  type TestimonialDraft,
+} from "@/lib/ai/workflows";
+import { FormattedChatMessage } from "@/components/ai/FormattedChatMessage";
+
+const STORAGE_KEY = "galene_admin_ai_chat_v1";
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "model";
+  text: string;
+  stepLabel?: string;
+  progressPercent?: number;
+  quickReplies?: string[];
+  readyToCreate?: boolean;
+  draft?: AnyWorkflowDraft | null;
+  appliedResult?: {
+    label: string;
+    redirectTo: string;
+  } | null;
+}
+
+interface StoredChatState {
+  workflow: AiWorkflowId | null;
+  messages: ChatMessage[];
+}
+
+function WorkflowIcon({ id, className }: { id: AiWorkflowId; className?: string }) {
+  if (id === "product") return <Package className={className} />;
+  if (id === "post") return <FileText className={className} />;
+  if (id === "newsletter") return <Mail className={className} />;
+  if (id === "testimonial") return <Quote className={className} />;
+  if (id === "seo") return <Globe className={className} />;
+  return <Sparkles className={className} />;
+}
+
+function DraftPreviewCard({
+  workflow,
+  draft,
+  applying,
+  appliedResult,
+  onApply,
+}: {
+  workflow: AiWorkflowId;
+  draft: AnyWorkflowDraft;
+  applying: boolean;
+  appliedResult?: { label: string; redirectTo: string } | null;
+  onApply: () => void;
+}) {
+  return (
+    <div className="mt-2.5 space-y-2.5 rounded-xl border border-[#D8C5A0] bg-[#FBF8F3] p-3 text-[#1F2340]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A6528]">
+          Borrador listo (plantilla Galene)
+        </span>
+        <span className="rounded bg-[#EFE7D9] px-1.5 py-0.5 text-[10px] font-medium text-[#6B5430]">
+          Solo borrador
+        </span>
+      </div>
+
+      {workflow === "product" && (
+        <div className="space-y-1 text-xs">
+          <p className="font-serif text-base font-medium leading-snug">
+            {(draft as ProductDraft).name}
+          </p>
+          <p className="line-clamp-3 text-[#5A6B7E]">{(draft as ProductDraft).description}</p>
+          {(draft as ProductDraft).characteristics.length > 0 && (
+            <p className="text-[11px] text-[#6B5430]">
+              {(draft as ProductDraft).characteristics.length} características · SEO incluido
+            </p>
+          )}
+        </div>
+      )}
+
+      {workflow === "post" && (
+        <div className="space-y-1 text-xs">
+          <p className="font-serif text-base font-medium leading-snug">
+            {(draft as PostDraft).title_es}
+          </p>
+          <p className="line-clamp-2 text-[#5A6B7E]">{(draft as PostDraft).excerpt_es}</p>
+          <p className="text-[11px] text-[#6B5430]">
+            ES + EN ({(draft as PostDraft).body_es.length} bloques) · Pilar:{" "}
+            {(draft as PostDraft).pillar}
+          </p>
+        </div>
+      )}
+
+      {workflow === "newsletter" && (
+        <div className="space-y-1 text-xs">
+          <p className="font-medium text-[#1F2340]">
+            Asunto: {(draft as NewsletterDraft).subject}
+          </p>
+          <p className="text-[11px] text-[#6B5430]">
+            {(draft as NewsletterDraft).blocks.length} bloques visuales para Resend
+          </p>
+        </div>
+      )}
+
+      {workflow === "testimonial" && (
+        <div className="space-y-1 text-xs">
+          <p className="font-medium text-[#1F2340]">
+            {(draft as TestimonialDraft).name} · {(draft as TestimonialDraft).tone}
+          </p>
+          <p className="line-clamp-3 italic text-[#5A6B7E]">
+            &ldquo;{(draft as TestimonialDraft).quote_es}&rdquo;
+          </p>
+        </div>
+      )}
+
+      {workflow === "seo" && (
+        <div className="space-y-1 text-xs">
+          <p className="font-medium text-[#1F2340]">{(draft as SeoDraft).es.home_title}</p>
+          <p className="line-clamp-2 text-[#5A6B7E]">{(draft as SeoDraft).es.home_description}</p>
+          <p className="text-[11px] text-[#6B5430]">ES + EN incluidos</p>
+        </div>
+      )}
+
+      {appliedResult ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs text-emerald-800">
+          <span className="flex items-center gap-1.5 font-medium">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{appliedResult.label}</span>
+          </span>
+          <Link
+            href={appliedResult.redirectTo}
+            className="inline-flex shrink-0 items-center gap-1 font-semibold underline"
+          >
+            <span>Abrir</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={applying}
+          onClick={onApply}
+          className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#161A31] px-3 text-xs font-semibold text-[#F6F1E9] transition hover:bg-[#23284A] disabled:opacity-50"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+          <span>{applying ? "Creando borrador…" : "Crear borrador y abrir"}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function AdminAiSideChat({
+  open,
+  onClose,
+  pathname,
+  role,
+}: {
+  open: boolean;
+  onClose: () => void;
+  pathname: string;
+  role: AdminRole;
+}) {
+  const router = useRouter();
+  const canEdit = role === "owner" || role === "editor";
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const [workflow, setWorkflow] = useState<AiWorkflowId | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate conversation from sessionStorage once on mount
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredChatState;
+        if (parsed && Array.isArray(parsed.messages)) {
+          queueMicrotask(() => {
+            setWorkflow(parsed.workflow ?? null);
+            setMessages(parsed.messages);
+            setHydrated(true);
+          });
+          return;
+        }
+      }
+    } catch {
+      // Ignore invalid storage
+    }
+    queueMicrotask(() => setHydrated(true));
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const state: StoredChatState = { workflow, messages };
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [workflow, messages, hydrated]);
+
+  useEffect(() => {
+    if (!open) return;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, open, sending]);
+
+  if (!open || !canEdit) return null;
+
+  const recommendedId = recommendedWorkflowForPath(pathname);
+  const activeWorkflowDef = workflow
+    ? AI_WORKFLOWS.find((w) => w.id === workflow) ?? null
+    : null;
+
+  const lastModelMsg = [...messages].reverse().find((m) => m.role === "model");
+  const currentStepLabel =
+    lastModelMsg?.stepLabel ?? activeWorkflowDef?.initialStepLabel ?? "";
+  const currentProgress = lastModelMsg?.progressPercent ?? 10;
+  const activeQuickReplies =
+    lastModelMsg?.quickReplies ?? activeWorkflowDef?.quickReplies ?? [];
+
+  function startWorkflow(id: AiWorkflowId) {
+    const def = AI_WORKFLOWS.find((w) => w.id === id);
+    if (!def) return;
+    setWorkflow(id);
+    setErrorMsg(null);
+    setInput("");
+    setMessages([
+      {
+        id: crypto.randomUUID(),
+        role: "model",
+        text: def.welcomeMarkdown,
+        stepLabel: def.initialStepLabel,
+        progressPercent: 10,
+        quickReplies: def.quickReplies,
+        readyToCreate: false,
+        draft: null,
+      },
+    ]);
+  }
+
+  function startNewChat() {
+    setWorkflow(null);
+    setMessages([]);
+    setInput("");
+    setErrorMsg(null);
+  }
+
+  async function sendMessage(rawText?: string) {
+    if (!workflow || sending) return;
+    const text = (rawText ?? input).trim();
+    if (!text) return;
+
+    const userMsg: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      text,
+    };
+
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
+    if (!rawText) setInput("");
+    setSending(true);
+    setErrorMsg(null);
+
+    try {
+      const apiMessages = nextMessages.slice(-20).map((m) => ({
+        role: m.role,
+        text: m.text,
+      }));
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workflow,
+          messages: apiMessages,
+          currentPath: pathname,
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          reply_markdown: string;
+          step_label: string;
+          progress_percent: number;
+          quick_replies: string[];
+          ready_to_create: boolean;
+          draft: AnyWorkflowDraft | null;
+        };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error ?? "No se pudo obtener respuesta del asistente.");
+        return;
+      }
+
+      const reply: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "model",
+        text: json.data.reply_markdown,
+        stepLabel: json.data.step_label,
+        progressPercent: json.data.progress_percent,
+        quickReplies: json.data.quick_replies,
+        readyToCreate: json.data.ready_to_create,
+        draft: json.data.draft,
+      };
+      setMessages((prev) => [...prev, reply]);
+    } catch {
+      setErrorMsg("No se pudo conectar con el asistente.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function applyDraft(msg: ChatMessage) {
+    if (!workflow || workflow === "general" || !msg.draft || applyingId) return;
+    setApplyingId(msg.id);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/ai/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workflow, draft: msg.draft }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        label?: string;
+        redirectTo?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.redirectTo) {
+        setErrorMsg(json.error ?? "No se pudo guardar el borrador.");
+        return;
+      }
+      const appliedResult = {
+        label: json.label ?? "Borrador guardado.",
+        redirectTo: json.redirectTo,
+      };
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msg.id ? { ...m, appliedResult } : m))
+      );
+      router.push(json.redirectTo);
+      router.refresh();
+    } catch {
+      setErrorMsg("No se pudo crear el borrador en el panel.");
+    } finally {
+      setApplyingId(null);
+    }
+  }
+
+  const orderedWorkflows = [...AI_WORKFLOWS].sort((a, b) => {
+    if (a.id === recommendedId) return -1;
+    if (b.id === recommendedId) return 1;
+    return 0;
+  });
+
+  const panelBody = (
+    <div className="flex h-full flex-col bg-bg text-fg">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#252B4A] bg-[#161A31] px-4 py-3 text-[#F6F1E9]">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B8893E]/20 text-[#E9CD92]">
+            <Sparkles className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold tracking-wide text-[#F6F1E9]">
+              Asistente Galene
+            </p>
+            <p className="truncate text-[10px] text-[#C9CFD6]">
+              {activeWorkflowDef ? activeWorkflowDef.label : "Elige un proceso guiado"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {workflow && (
+            <button
+              type="button"
+              onClick={startNewChat}
+              title="Nuevo chat"
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-[#2C3357] bg-[#1F2442] px-2.5 text-[11px] font-medium text-[#E9CD92] hover:bg-[#2A3054]"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>Nuevo chat</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar asistente"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#C9CFD6] hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Step progress bar inside active workflow */}
+      {workflow && workflow !== "general" && (
+        <div className="border-b border-border bg-bg-subtle px-4 py-2">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="truncate font-medium text-fg">{currentStepLabel}</span>
+            <span className="shrink-0 tabular-nums text-fg-muted">{currentProgress}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full rounded-full bg-[#B8893E] transition-all duration-300"
+              style={{ width: `${Math.min(100, Math.max(8, currentProgress))}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Body: Workflow Picker OR Active Messages */}
+      {!workflow ? (
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="space-y-1">
+            <p className="font-serif text-xl font-medium text-fg">
+              ¿Qué vamos a crear hoy?
+            </p>
+            <p className="text-xs leading-relaxed text-fg-muted">
+              Te guío paso a paso con las plantillas reales de Galene para que nunca tengas que
+              llenar formularios desde cero.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            {orderedWorkflows.map((wf) => {
+              const isRec = wf.id === recommendedId && wf.id !== "general";
+              return (
+                <button
+                  key={wf.id}
+                  type="button"
+                  onClick={() => startWorkflow(wf.id)}
+                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${
+                    isRec
+                      ? "border-[#B8893E] bg-[#F4EFE6]/70 hover:bg-[#F4EFE6] dark:bg-accent/10"
+                      : "border-border bg-bg-subtle/60 hover:border-accent"
+                  }`}
+                >
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#161A31] text-[#E9CD92]">
+                    <WorkflowIcon id={wf.id} className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-fg">{wf.label}</span>
+                      {isRec && (
+                        <span className="rounded-full bg-[#B8893E]/20 px-2 py-0.5 text-[10px] font-medium text-[#8A6528] dark:text-[#E9CD92]">
+                          Para esta página
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-fg-muted">
+                      {wf.shortDesc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex-1 space-y-3.5 overflow-y-auto p-4">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
+              >
+                <div
+                  className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 ${
+                    m.role === "user"
+                      ? "bg-[#161A31] text-[#F6F1E9]"
+                      : "border border-border bg-bg-subtle text-fg"
+                  }`}
+                >
+                  {m.role === "user" ? (
+                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.text}</p>
+                  ) : (
+                    <>
+                      <FormattedChatMessage content={m.text} />
+                      {m.readyToCreate && m.draft && workflow !== "general" && (
+                        <DraftPreviewCard
+                          workflow={workflow}
+                          draft={m.draft}
+                          applying={applyingId === m.id}
+                          appliedResult={m.appliedResult}
+                          onApply={() => void applyDraft(m)}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {sending && (
+              <div className="flex items-start">
+                <div className="rounded-2xl border border-border bg-bg-subtle px-3.5 py-2.5 text-xs text-fg-muted">
+                  Pensando en el siguiente paso…
+                </div>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+                {errorMsg}
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Quick Replies + Input Composer */}
+          <div className="space-y-2 border-t border-border bg-bg-subtle/60 p-3">
+            {activeQuickReplies.length > 0 && !sending && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeQuickReplies.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => void sendMessage(chip)}
+                    className="rounded-full border border-[#D8C5A0] bg-[#FBF8F3] px-2.5 py-1 text-[11px] font-medium text-[#1F2340] transition hover:border-[#B8893E] hover:bg-[#F4EFE6]"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendMessage();
+              }}
+              className="flex items-end gap-2"
+            >
+              <textarea
+                rows={2}
+                maxLength={2500}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void sendMessage();
+                  }
+                }}
+                placeholder="Escribe tu respuesta (Enter para enviar)…"
+                className="flex-1 resize-none rounded-xl border border-border bg-bg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={sending || !input.trim()}
+                aria-label="Enviar mensaje"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#161A31] text-[#E9CD92] transition hover:bg-[#23284A] disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sticky Right Panel */}
+      <aside
+        aria-label="Asistente Galene"
+        className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[410px] lg:shrink-0 lg:flex-col lg:border-l lg:border-border xl:w-[440px]"
+      >
+        {panelBody}
+      </aside>
+
+      {/* Mobile / Tablet Slide-over Drawer */}
+      <div
+        className="fixed inset-0 z-50 flex justify-end lg:hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Asistente Galene"
+      >
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} />
+        <div className="relative z-10 flex h-full w-[min(92vw,420px)] flex-col border-l border-border bg-bg shadow-2xl">
+          {panelBody}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -6,7 +6,7 @@ import type { Database, Json } from "@galene/shared";
 /**
  * Server-only Supabase service_role client.
  * Allowlisted per docs/security.md §4.4 exclusively for admin store-products,
- * store-orders, video-deletion, and owner team-invite/member-lookup routes
+ * store-orders, video-deletion, AI draft apply, and owner team-invite/member-lookup routes
  * AFTER verifying supabase.auth.getUser() and public.admins role.
  */
 export function isServiceRoleConfigured(): boolean {
