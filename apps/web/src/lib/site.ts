@@ -34,7 +34,7 @@ function isAllowedOrigin(origin: string): boolean {
  */
 export function getSiteUrl(requestOrigin?: string): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-  if (configured) return configured;
+  if (configured && isAllowedOrigin(configured)) return configured;
 
   if (requestOrigin && isAllowedOrigin(requestOrigin)) {
     return requestOrigin.replace(/\/+$/, "");
