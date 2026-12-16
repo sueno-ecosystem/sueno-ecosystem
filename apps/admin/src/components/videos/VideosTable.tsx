@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
@@ -20,11 +21,13 @@ export function VideosTable({
   initialVideos,
   pillars,
   canEdit,
+  membershipEnabled = false,
   openNewOnMount = false,
 }: {
   initialVideos: VideoRow[];
   pillars: PillarRow[];
   canEdit: boolean;
+  membershipEnabled?: boolean;
   openNewOnMount?: boolean;
 }) {
   const router = useRouter();
@@ -135,6 +138,7 @@ export function VideosTable({
           title: newTitle.trim(),
           slug,
           pillar: newPillar,
+          access: membershipEnabled ? "members" : "free",
         })
         .select("id")
         .single();
@@ -159,14 +163,13 @@ export function VideosTable({
           </p>
         </div>
         {canEdit && (
-          <button
-            type="button"
-            onClick={() => setNewOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
+          <Link
+            href="/posts/new?type=video"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New video</span>
-          </button>
+            <span>Subir video</span>
+          </Link>
         )}
       </div>
 

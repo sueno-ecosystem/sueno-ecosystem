@@ -8,6 +8,8 @@ export function slugify(input: string): string {
     .slice(0, 80);
 }
 
+import { getMediaBaseUrl } from "@/lib/site";
+
 export function formatDuration(seconds: number | null | undefined): string {
   if (!seconds || seconds <= 0) return "—";
   const mins = Math.floor(seconds / 60);
@@ -27,8 +29,20 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function publicMediaUrl(key: string | null | undefined): string | null {
   if (!key) return null;
-  const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "");
-  return base ? `${base}/${key}` : null;
+  const base = getMediaBaseUrl();
+  return `${base}/${key}`;
+}
+
+export function formatMinorCurrency(amount: number, currency: string): string {
+  const cur = currency.toLowerCase();
+  const major = amount / 100;
+  if (cur === "cop") {
+    return `COP $${Math.round(major).toLocaleString("en-US")}`;
+  }
+  return `$${major.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${cur.toUpperCase()}`;
 }
 
 export function safeCsvCell(value: unknown): string {

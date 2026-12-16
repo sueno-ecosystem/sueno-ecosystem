@@ -27,7 +27,7 @@ export default async function RevenuePresalesPage({
     supabase
       .from("presales")
       .select(
-        "stripe_session_id, email, amount_cents, utm, claimed_by, claimed_at, created_at"
+        "stripe_session_id, email, amount_cents, utm, claimed_by, claimed_at, created_at, access_until, disputed_at, refunded_at, stripe_payment_intent_id"
       )
       .order("created_at", { ascending: false })
       .range(from, to),

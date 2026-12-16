@@ -154,7 +154,7 @@ export function ProductsTable({
 
       if (error) throw error;
       setNewOpen(false);
-      router.push(`/products/${data.id}`);
+      router.push(`/partner-products/${data.id}`);
       router.refresh();
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Could not create product.");
@@ -189,7 +189,7 @@ export function ProductsTable({
         data={filtered}
         columns={columns}
         searchPlaceholder="Search products…"
-        onRowClick={(p) => router.push(`/products/${p.id}`)}
+        onRowClick={(p) => router.push(`/partner-products/${p.id}`)}
         toolbarExtra={
           <div className="flex flex-wrap items-center gap-1.5">
             {STATUS_FILTERS.map((s) => (

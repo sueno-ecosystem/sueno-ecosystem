@@ -60,13 +60,13 @@ ffmpeg -y -i input.mov \
 
 Galene uses **two separate R2 buckets** because attaching a custom domain exposes the entire bucket:
 
-1. **`galene-media`** (public via `https://media.galenerituals.com`):
+1. **`galene-media`** (public via `https://media.galenesleep.com`):
    - Serves `free` videos, posters/thumbnails, `.vtt` captions, product/bundle/partner images, and landing assets.
 2. **`galene-members`** (**private**: NO custom domain, `r2.dev` disabled, no public access):
    - Stores paid (`access = 'members'`) videos.
    - Served only via short-lived presigned `GetObject` URLs (`TTL = duration_seconds + 30 min`, max `4 h`) issued by a server route after verifying `public.is_active_member()`.
    - If the player receives `403` when resuming playback after the URL expires, it requests a fresh signed URL.
 
-- **Admin upload env vars:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC=galene-media`, `R2_BUCKET_MEMBERS=galene-members`, `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.galenerituals.com`
+- **Admin upload env vars:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC=galene-media`, `R2_BUCKET_MEMBERS=galene-members`, `NEXT_PUBLIC_MEDIA_BASE_URL=https://media.galenesleep.com`
 - **API Token scope:** The R2 API token (`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`) must be scoped with Object Read & Write permissions to **both** `galene-media` and `galene-members`.
-- **Bucket CORS (`galene-media` and `galene-members`):** Allow `PUT` (and `GET`/`HEAD` on `galene-media` / `GET` on `galene-members`) from `https://admin.galenerituals.com`, `https://galenerituals.com`, and `http://localhost:3002` with `Content-Type` header allowed.
+- **Bucket CORS (`galene-media` and `galene-members`):** Allow `PUT` (and `GET`/`HEAD` on `galene-media` / `GET` on `galene-members`) from `https://admin.galenesleep.com`, `https://galenesleep.com`, and `http://localhost:3002` with `Content-Type` header allowed.

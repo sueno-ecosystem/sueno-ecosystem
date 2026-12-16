@@ -1,0 +1,399 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { FilterDropdown } from "@/components/FilterDropdown";
+import { MemberTopBar } from "@/components/MemberTopBar";
+import { GaleneColors, GaleneFonts } from "@/constants/theme";
+import { useLocale } from "@/lib/i18n";
+import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
+
+type CollectionBadge = "atelier" | "paquete" | "seleccion";
+
+interface CatalogItem {
+  id: string;
+  name: string;
+  subline: string;
+  badge: CollectionBadge;
+  imageUrl: string | null;
+  priceLabel: string | null;
+}
+
+function formatPrice(cents: number | null, currency: string | null): string | null {
+  if (typeof cents !== "number" || !Number.isFinite(cents)) return null;
+  const curr = (currency || "usd").toUpperCase();
+  const amount = cents / 100;
+  try {
+    return new Intl.NumberFormat(curr === "COP" ? "es-CO" : "en-US", {
+      style: "currency",
+      currency: curr,
+      maximumFractionDigits: curr === "COP" ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${curr} ${amount.toFixed(0)}`;
+  }
+}
+
+export default function StoreScreen() {
+  const { isEn } = useLocale();
+  const [items, setItems] = useState<CatalogItem[]>([]);
+  const [collection, setCollection] = useState<"all" | CollectionBadge>("all");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Hard Rule #6: iOS app shows no prices, purchase buttons, or website links until decided in docs/decisions.md
+  const isIOS = Platform.OS === "ios";
+
+  const load = useCallback(async () => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+    try {
+      const [storeRes, imagesRes, pricesRes, bundlesRes, partnerRes] =
+        await Promise.all([
+          supabase
+            .from("store_products")
+            .select("id, name, type, status, sort")
+            .eq("status", "published")
+            .order("sort", { ascending: true })
+            .limit(40),
+          supabase
+            .from("store_product_images")
+            .select("product_id, r2_key, sort")
+            .order("sort", { ascending: true }),
+          supabase
+            .from("store_product_prices")
+            .select("product_id, amount, currency, active")
+            .eq("active", true),
+          supabase
+            .from("bundles")
+            .select("id, title, title_es, hero_image_key, price_cents, status")
+            .eq("status", "published")
+            .limit(20),
+          supabase
+            .from("products")
+            .select("id, name, image_key, price_cents, currency, status")
+            .eq("status", "published")
+            .limit(40),
+        ]);
+
+      const firstImgByProduct = new Map<string, string>();
+      for (const img of imagesRes.data ?? []) {
+        if (!firstImgByProduct.has(img.product_id)) {
+          firstImgByProduct.set(img.product_id, img.r2_key);
+        }
+      }
+
+      const firstPriceByProduct = new Map<
+        string,
+        { cents: number; currency: string }
+      >();
+      for (const pr of pricesRes.data ?? []) {
+        if (!firstPriceByProduct.has(pr.product_id)) {
+          firstPriceByProduct.set(pr.product_id, {
+            cents: pr.amount,
+            currency: pr.currency,
+          });
+        }
+      }
+
+      const combined: CatalogItem[] = [];
+
+      for (const p of storeRes.data ?? []) {
+        const pr = firstPriceByProduct.get(p.id);
+        combined.push({
+          id: `g-${p.id}`,
+          name: p.name,
+          subline:
+            p.type === "physical"
+              ? isEn
+                ? "Handmade in Colombia"
+                : "Hecho a mano en Colombia"
+              : isEn
+                ? "Galene Access"
+                : "Acceso Galene",
+          badge: "atelier",
+          imageUrl: mediaPublicUrl(firstImgByProduct.get(p.id)),
+          priceLabel: pr ? formatPrice(pr.cents, pr.currency) : null,
+        });
+      }
+
+      for (const b of bundlesRes.data ?? []) {
+        combined.push({
+          id: `b-${b.id}`,
+          name: isEn ? b.title || b.title_es || b.title : b.title_es || b.title,
+          subline: isEn ? "Curated bundle" : "Paquete curado",
+          badge: "paquete",
+          imageUrl: mediaPublicUrl(b.hero_image_key),
+          priceLabel: formatPrice(b.price_cents, "usd"),
+        });
+      }
+
+      for (const pp of partnerRes.data ?? []) {
+        combined.push({
+          id: `p-${pp.id}`,
+          name: pp.name,
+          subline: "La Selección",
+          badge: "seleccion",
+          imageUrl: mediaPublicUrl(pp.image_key),
+          priceLabel: formatPrice(pp.price_cents, pp.currency),
+        });
+      }
+
+      setItems(combined);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [isEn]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    if (collection === "all") return items;
+    return items.filter((it) => it.badge === collection);
+  }, [items, collection]);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <MemberTopBar />
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
+            tintColor={GaleneColors.lunaDark}
+          />
+        }
+      >
+        <Text style={styles.title}>{isEn ? "Store" : "Tienda"}</Text>
+        <Text style={styles.lead}>
+          {isEn
+            ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
+            : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
+        </Text>
+
+        <View style={styles.ddRow}>
+          <FilterDropdown
+            title={isEn ? "Collection" : "Colección"}
+            value={collection}
+            onChange={(v) => setCollection(v as "all" | CollectionBadge)}
+            options={[
+              { value: "all", label: isEn ? "All" : "Todo" },
+              { value: "atelier", label: "Galene Atelier" },
+              { value: "paquete", label: isEn ? "Bundles" : "Paquetes" },
+              { value: "seleccion", label: "La Selección" },
+            ]}
+          />
+        </View>
+
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={GaleneColors.lunaDark} />
+          </View>
+        ) : filtered.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
+              {isEn
+                ? "New pieces are coming soon."
+                : "Próximamente nuevas piezas en la tienda."}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {filtered.map((item) => (
+              <View key={item.id} style={styles.card}>
+                <View style={styles.mediaBox}>
+                  {item.imageUrl ? (
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={styles.productImg}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+                  <View
+                    style={[
+                      styles.badgePill,
+                      item.badge === "atelier"
+                        ? styles.badgeAtelier
+                        : styles.badgeLight,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        item.badge === "atelier"
+                          ? styles.badgeTextLight
+                          : styles.badgeTextDark,
+                      ]}
+                    >
+                      {item.badge === "atelier"
+                        ? "GALENE ATELIER"
+                        : item.badge === "paquete"
+                          ? isEn
+                            ? "BUNDLE"
+                            : "PAQUETE"
+                          : "LA SELECCIÓN"}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardBody}>
+                  <Text style={styles.productName}>{item.name}</Text>
+                  <Text style={styles.productSub}>{item.subline}</Text>
+                  {!isIOS && item.priceLabel ? (
+                    <View style={styles.priceRow}>
+                      <Text style={styles.price}>{item.priceLabel}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: GaleneColors.marfil,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 26,
+    paddingBottom: 116,
+  },
+  title: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.ink,
+    fontSize: 40,
+    lineHeight: 42,
+  },
+  lead: {
+    marginTop: 10,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 14.5,
+    lineHeight: 22,
+  },
+  ddRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 20,
+    marginBottom: 22,
+  },
+  center: {
+    paddingVertical: 56,
+    alignItems: "center",
+  },
+  emptyCard: {
+    backgroundColor: GaleneColors.marfilCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: GaleneColors.marfilLine,
+    padding: 28,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 14,
+  },
+  grid: {
+    gap: 18,
+  },
+  card: {
+    backgroundColor: GaleneColors.marfilCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: GaleneColors.marfilLine,
+    overflow: "hidden",
+  },
+  mediaBox: {
+    height: 230,
+    backgroundColor: GaleneColors.marfilSoft,
+    position: "relative",
+  },
+  productImg: {
+    width: "100%",
+    height: "100%",
+  },
+  badgePill: {
+    position: "absolute",
+    top: 14,
+    left: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  badgeAtelier: {
+    backgroundColor: GaleneColors.noche,
+  },
+  badgeLight: {
+    backgroundColor: "rgba(246, 241, 233, 0.92)",
+  },
+  badgeText: {
+    fontFamily: GaleneFonts.sansMedium,
+    fontSize: 10,
+    letterSpacing: 1.6,
+  },
+  badgeTextLight: {
+    color: GaleneColors.marfil,
+  },
+  badgeTextDark: {
+    color: GaleneColors.ink,
+  },
+  cardBody: {
+    padding: 20,
+  },
+  productName: {
+    fontFamily: GaleneFonts.serifMedium,
+    color: GaleneColors.ink,
+    fontSize: 25,
+    lineHeight: 30,
+  },
+  productSub: {
+    marginTop: 4,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 13.5,
+  },
+  priceRow: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: GaleneColors.marfilLine,
+  },
+  price: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.ink,
+    fontSize: 16,
+  },
+});

@@ -21,8 +21,8 @@ function isAllowedPreviewHostname(host: string, usingTestKey: boolean): boolean 
     return host === "example.com";
   }
   if (
-    host === "galenerituals.com" ||
-    host === "www.galenerituals.com" ||
+    host === "galenesleep.com" ||
+    host === "www.galenesleep.com" ||
     host === "localhost" ||
     host === "127.0.0.1"
   ) {
@@ -90,7 +90,7 @@ export async function verifyTurnstileToken(
     const host = (data.hostname ?? "").toLowerCase();
     if (isProduction) {
       if (data.metadata?.result_with_testing_key) return false;
-      if (host !== "galenerituals.com" && host !== "www.galenerituals.com") {
+      if (host !== "galenesleep.com" && host !== "www.galenesleep.com") {
         return false;
       }
     } else if (!isAllowedPreviewHostname(host, usingTestKey)) {

@@ -66,7 +66,7 @@ export function CommandPalette({
         group: "Quick actions",
         label: "New product",
         hint: "/products",
-        run: () => router.push("/products?new=1"),
+        run: () => router.push("/products/new"),
       },
       {
         id: "theme:light",

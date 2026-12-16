@@ -1,172 +1,379 @@
 import Link from "next/link";
-import { CheckoutButton } from "@/components/CheckoutButton";
+import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
-import { HeroCopy, type HookVariant } from "@/components/HeroCopy";
 import { LandingTracker } from "@/components/LandingTracker";
-import { PhoneMock } from "@/components/PhoneMock";
-import { WaitlistForm } from "@/components/WaitlistForm";
+import { FooterV3 } from "@/components/v3/FooterV3";
+import { GenerationsV3, type PublicTestimonial } from "@/components/v3/GenerationsV3";
+import { HeroV3 } from "@/components/v3/HeroV3";
+import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
+import { OfferV3 } from "@/components/v3/OfferV3";
+import { RibbonLayer } from "@/components/v3/RibbonLayer";
+import { resolveHeroHook } from "@/lib/hooks-v3";
+import { localizePath } from "@/lib/i18n";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { getMediaBaseUrl } from "@/lib/site";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import "./v3.css";
 
-// ─── Copy lives here so it's easy to test different hooks ───────────────────
-const HOOK = "Awake at 4 AM again?";
-const SUBHEAD =
-  "Galene helps you figure out what keeps waking you up and change it, without pills. Short lessons, a private night journal, and sleep setups matched to your nights.";
-
-const DEFAULT_HOOK: HookVariant = { hook: HOOK, subhead: SUBHEAD };
-
-// Prepared for PostHog feature flag `landing-hook` (off by default)
-const HOOK_VARIANTS: Record<string, HookVariant> = {
-  control: DEFAULT_HOOK,
-  "no-pills": {
-    hook: "Stop staring at the ceiling at 4 AM.",
-    subhead:
-      "Figure out what's actually waking you up — room temperature, light, caffeine, or stress — and fix it without sleep pills.",
-  },
-};
-
-const FOUNDING_PRICE = "$29";
-const FOUNDING_TERM = "first 3 months";
-const REGULAR_PRICE = "$19/month";
-
-const features = [
+const V3_FAQS_ES = [
   {
-    title: "Learn",
-    body: "Short videos across environment, clothing, wearables, medications and sleep basics. Two minutes each, made to watch in bed.",
+    q: "¿Cuándo abre la app de Galene?",
+    a: "Estamos construyéndola ahora. Puedes crear tu cuenta gratis hoy y te avisamos en cuanto abra.",
   },
   {
-    title: "The 4am Journal",
-    body: "When you wake up, dump what's in your head in night mode, then tap what's keeping you up. Your words never leave your phone.",
+    q: "¿Mi diario es privado?",
+    a: "Sí. Lo que escribes se queda cifrado en tu teléfono y nunca sale de ahí.",
   },
   {
-    title: "Bundles",
-    body: "Based on what you tag, Galene suggests one or two sleep setups from brands we've vetted: cooler sheets, better light, quieter rooms.",
+    q: "¿Es un tratamiento médico?",
+    a: "No. Galene acompaña, no diagnostica. Habla con tu médica antes de cambiar un medicamento.",
+  },
+  {
+    q: "¿Envían a Colombia y Estados Unidos?",
+    a: "Sí. Cada pieza en la tienda muestra tiempos de envío y condiciones claras antes de comprar.",
+  },
+  {
+    q: "¿Tiene costo unirse a la comunidad?",
+    a: "No. La comunidad, las guías y los episodios son gratuitos al crear tu cuenta.",
   },
 ];
 
-const faqs = [
+const V3_FAQS_EN = [
   {
-    q: "When does Galene open?",
-    a: "We're building it now. Founding members get early access first and updates along the way.",
-  },
-  {
-    q: "iPhone or Android?",
-    a: "Both. You'll get a link to download it when it's ready.",
+    q: "When does the Galene app open?",
+    a: "We are building it now. You can create your free account today and we will notify you as soon as it opens.",
   },
   {
     q: "Is my journal private?",
-    a: "Yes. What you write stays on your phone. If you choose to, only the quick tags you tap (like \"too hot\") sync, to personalize suggestions.",
+    a: "Yes. What you write stays encrypted on your phone and never leaves your device.",
   },
   {
-    q: "Is this medical treatment?",
-    a: "No. Galene is education and habit tools, not medical care. If you take sleep medication or think you have a sleep disorder, talk to your doctor before changing anything.",
+    q: "Is this a medical treatment?",
+    a: "No. Galene accompanies, never diagnoses. Speak with your doctor before changing any medication.",
   },
   {
-    q: "What if I change my mind?",
-    a: "Email us before launch and we'll refund your founding membership in full.",
+    q: "Do you ship to the US and Colombia?",
+    a: "Yes. Every piece in the store shows clear shipping times and return policies before you check out.",
+  },
+  {
+    q: "Does it cost anything to join the community?",
+    a: "No. The community, guides, and episodes are free when you create your account.",
   },
 ];
 
-export default function Home() {
+export const instant = false;
+
+async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("testimonials")
+      .select("id, name, quote_es, quote_en, context_es, context_en, tone, image_key")
+      .eq("status", "published")
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(30);
+
+    if (error || !data) return [];
+    const mediaBase = getMediaBaseUrl();
+    return data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      quoteEs: row.quote_es,
+      quoteEn: row.quote_en ?? "",
+      contextEs: row.context_es ?? "",
+      contextEn: row.context_en ?? "",
+      tone: row.tone,
+      imageUrl: row.image_key && mediaBase ? `${mediaBase}/${row.image_key}` : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+interface LatestPodcastDrop {
+  slug: string;
+  title: string;
+  titleEs: string | null;
+  excerpt: string | null;
+  excerptEs: string | null;
+  coverUrl: string | null;
+  episodeNumber: number | null;
+  durationMinutes: number | null;
+}
+
+async function getLatestPodcastDrop(): Promise<LatestPodcastDrop | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("posts")
+      .select(
+        "slug, title, title_es, excerpt, excerpt_es, cover_key, episode_number, duration_seconds"
+      )
+      .eq("type", "episode")
+      .eq("status", "published")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    const mediaBase = getMediaBaseUrl();
+    const durationMinutes =
+      typeof data.duration_seconds === "number" && data.duration_seconds > 0
+        ? Math.max(1, Math.round(data.duration_seconds / 60))
+        : null;
+
+    return {
+      slug: data.slug,
+      title: data.title,
+      titleEs: data.title_es,
+      excerpt: data.excerpt,
+      excerptEs: data.excerpt_es,
+      coverUrl: data.cover_key && mediaBase ? `${mediaBase}/${data.cover_key}` : null,
+      episodeNumber: data.episode_number,
+      durationMinutes,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ hook?: string | string[] }>;
+}) {
+  await connection();
+  const [params, locale, testimonials, latestEpisode] = await Promise.all([
+    searchParams,
+    getRequestLocale(),
+    getPublishedTestimonials(),
+    getLatestPodcastDrop(),
+  ]);
+  const { hookId, hookText } = resolveHeroHook(params.hook);
+  const isEn = locale === "en";
+
+  const podcastHref = latestEpisode
+    ? localizePath(`/comunidad/${latestEpisode.slug}`, locale)
+    : localizePath("/comunidad", locale);
+  const podcastPill = latestEpisode?.episodeNumber
+    ? isEn
+      ? `Podcast · Episode ${latestEpisode.episodeNumber}`
+      : `Podcast · Episodio ${latestEpisode.episodeNumber}`
+    : isEn
+      ? "Latest episode"
+      : "Último episodio";
+  const podcastMeta = latestEpisode?.durationMinutes
+    ? `${latestEpisode.durationMinutes} min`
+    : isEn
+      ? "Galene Podcast"
+      : "Podcast de Galene";
+  const podcastTitle = latestEpisode
+    ? isEn
+      ? latestEpisode.title
+      : latestEpisode.titleEs?.trim() || latestEpisode.title
+    : isEn
+      ? "“I tried it for 21 nights. Here is what changed and what did not.”"
+      : "“Lo probé durante 21 noches. Te cuento qué cambió y qué no.”";
+  const podcastExcerpt = latestEpisode
+    ? isEn
+      ? latestEpisode.excerpt
+      : latestEpisode.excerptEs?.trim() || latestEpisode.excerpt
+    : null;
+
   return (
-    <main className="flex-1">
+    <main className="flex-1 min-w-0 v3-page">
       <LandingTracker />
 
-      {/* Hero */}
-      <section data-section="hero" className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[480px] -translate-x-1/2 rounded-full bg-accent-2/20 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-20 pt-16 md:grid-cols-2 md:pt-24">
-          <div className="text-center md:text-left">
-            <p className="mb-4 text-sm font-medium tracking-widest text-accent uppercase">Galene</p>
-            <HeroCopy defaultVariant={DEFAULT_HOOK} variants={HOOK_VARIANTS} />
-            <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row md:items-start">
-              <CheckoutButton location="hero">Become a founding member · {FOUNDING_PRICE}</CheckoutButton>
-              <a href="#waitlist" className="px-2 py-3.5 text-sm text-muted underline-offset-4 hover:text-foreground hover:underline">
-                Not ready? Join the waitlist
+      <RibbonLayer
+        arcText={
+          isEn
+            ? "Fear keeps you awake. Calm brings you back."
+            : "El miedo no te deja dormir. La calma, sí."
+        }
+      >
+        {/* 1 · HERO + 280px DAWN */}
+        <HeroV3 hookId={hookId} hookText={hookText} locale={locale} />
+        <div aria-hidden="true" className="v3-dawn" />
+
+        {/* 2 · ONE SENTENCE ON THE GOLD ARCH */}
+        <section
+          data-ribbon="1"
+          data-arc-text="1"
+          data-section="sentence"
+          className="v3-sentence"
+        >
+          <h2 className="sr-only">
+            {isEn
+              ? "Fear keeps you awake. Calm brings you back."
+              : "El miedo no te deja dormir. La calma, sí."}
+          </h2>
+          <p className="v3-sentence-sub">
+            {isEn
+              ? "At 4am they told you sleeping less takes years off your life."
+              : "A las 4am te dijeron que dormir poco te quita años."}
+          </p>
+        </section>
+
+        {/* 3 · LATEST PODCAST DROP */}
+        <section data-section="founder" className="v3-founder-sec">
+          <Link href={podcastHref} className="v3-founder-card">
+            {latestEpisode?.coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={latestEpisode.coverUrl}
+                alt={podcastTitle}
+                className="v3-founder-photo"
+              />
+            )}
+            <div className="v3-card-top">
+              <span className="v3-pill v3-card-pill">{podcastPill}</span>
+              <span className="v3-card-note">{podcastMeta}</span>
+            </div>
+            <div className="v3-founder-copy">
+              <p className="v3-founder-quote">{podcastTitle}</p>
+              {podcastExcerpt && (
+                <p className="v3-founder-excerpt">{podcastExcerpt}</p>
+              )}
+              <p className="v3-founder-attr">
+                {isEn
+                  ? "Listen to the latest episode →"
+                  : "Escuchar el último episodio →"}
+              </p>
+            </div>
+          </Link>
+        </section>
+
+        {/* 4 · GENERATIONS */}
+        <GenerationsV3 locale={locale} testimonials={testimonials} />
+
+        {/* 5 · 30,000 NIGHTS TIMELINE */}
+        <NightsTimelineV3 locale={locale} />
+
+        {/* 6 · THE APP */}
+        <section id="v3app" data-ribbon="1" data-section="app" className="v3-app">
+          <p className="v3-pill v3-app-kicker">
+            {isEn
+              ? "The 4am Journal · a Galene journal"
+              : "Diario de las 4am · un diario de Galene"}
+          </p>
+          <h2 className="v3-h2 v3-app-title">
+            {isEn ? "For when you wake up." : "Para cuando te despiertas."}
+          </h2>
+
+          <div className="v3-phone-shell">
+            <div className="v3-phone-screen">
+              <svg
+                width="56"
+                height="32"
+                viewBox="0 0 34 20"
+                aria-hidden="true"
+                className="v3-phone-logo"
+              >
+                <path
+                  d="M1 12h8M25 12h8"
+                  stroke="#C9CFD6"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M9 12a8 8 0 0 1 16 0"
+                  fill="none"
+                  stroke="#B8893E"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d="M1 17h32"
+                  stroke="#C9CFD6"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <p className="v3-phone-headline">
+                {isEn
+                  ? "You are awake. That is okay."
+                  : "Estás despierta. Está bien."}
+              </p>
+              <p className="v3-phone-sub">
+                {isEn
+                  ? "Waking up is not taking years off your life."
+                  : "Despertarte no te está quitando años."}
+              </p>
+              <div className="v3-phone-prompts">
+                <span className="v3-phone-prompt">
+                  {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
+                </span>
+                <span className="v3-phone-prompt">
+                  {isEn ? "Breathe for a minute" : "Respirar un minuto"}
+                </span>
+                <span className="v3-phone-prompt">
+                  {isEn ? "Listen to something calm" : "Escuchar algo en calma"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="v3-app-pills">
+            <span className="v3-pill v3-app-pill">
+              {isEn ? "Journal" : "Diario"}
+            </span>
+            <span className="v3-pill v3-app-pill">
+              {isEn ? "Learn" : "Aprender"}
+            </span>
+            <span className="v3-pill v3-app-pill">La Selección</span>
+          </div>
+        </section>
+
+        {/* 7 · THE MASK */}
+        <section data-section="mask" className="v3-mask-sec">
+          <div
+            role="img"
+            aria-label={
+              isEn
+                ? "Silk eye mask macro, placeholder"
+                : "Macro del antifaz de seda, placeholder"
+            }
+            className="v3-mask-card"
+          >
+            <div className="v3-silk" aria-hidden="true" />
+            <div className="v3-card-top">
+              <span className="v3-pill v3-card-pill">Galene Atelier</span>
+              <span className="v3-card-note">
+                {isEn
+                  ? "[Macro video: silk in motion, dawn light]"
+                  : "[Video macro: seda en movimiento, luz de amanecer]"}
+              </span>
+            </div>
+            <div className="v3-mask-bottom">
+              <div className="v3-mask-copy">
+                <p className="v3-mask-title">
+                  {isEn ? "Silk eye mask" : "Antifaz de seda"}
+                </p>
+                <p className="v3-pill v3-mask-sub">
+                  {isEn ? "Handmade in Colombia" : "Hecho a mano en Colombia"}
+                </p>
+              </div>
+              <a className="btn-night v3-mask-cta" href="#v3offer">
+                {isEn ? "Explore Galene" : "Reservar el mío"}
               </a>
             </div>
           </div>
-          <PhoneMock />
-        </div>
-      </section>
+        </section>
 
-      {/* What it is */}
-      <section data-section="features" className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="text-center text-2xl font-semibold sm:text-3xl">Three tools for better nights</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {features.map((f) => (
-              <div key={f.title} className="rounded-3xl border border-line bg-card p-7">
-                <h3 className="text-lg font-semibold text-accent">{f.title}</h3>
-                <p className="mt-3 leading-relaxed text-muted">{f.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        {/* 8 · OFFER (COMMUNITY + STORE) */}
+        <OfferV3 locale={locale} />
 
-      {/* Why different */}
-      <section data-section="why" className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-semibold sm:text-3xl">No pills. No guilt. No one reading your diary.</h2>
-          </div>
-          <ul className="space-y-5 text-muted">
-            <li><span className="font-semibold text-foreground">Non-medication.</span> Change your room, your evening and your habits, the things you control.</li>
-            <li><span className="font-semibold text-foreground">Private by design.</span> Your journal is stored only on your phone, not on our servers.</li>
-            <li><span className="font-semibold text-foreground">Built for 4 AM.</span> Dark screens, big buttons, nothing that wakes you up more.</li>
-          </ul>
-        </div>
-      </section>
+        {/* 9 · FAQ */}
+        <section id="v3faq" data-ribbon="1" data-section="faq" className="v3-faq-sec">
+          <FaqList variant="v3" items={isEn ? V3_FAQS_EN : V3_FAQS_ES} />
+        </section>
 
-      {/* Founding offer */}
-      <section id="founding" data-section="founding" className="border-t border-line">
-        <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-          <div className="rounded-3xl border border-accent/40 bg-card p-8 sm:p-12">
-            <p className="text-sm font-medium tracking-widest text-accent uppercase">Founding member</p>
-            <p className="mt-4 text-5xl font-semibold">{FOUNDING_PRICE}</p>
-            <p className="mt-2 text-muted">one-time, covers your {FOUNDING_TERM} after launch. After that, {REGULAR_PRICE} only if you choose to stay.</p>
-            <ul className="mx-auto mt-8 max-w-sm space-y-3 text-left text-muted">
-              <li>✓ Early access before public launch</li>
-              <li>✓ Founding price while Galene is new</li>
-              <li>✓ Help shape what we build</li>
-              <li>✓ Full refund if you change your mind before launch</li>
-            </ul>
-            <div className="mt-10 flex justify-center">
-              <CheckoutButton location="founding">Reserve my spot · {FOUNDING_PRICE}</CheckoutButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Waitlist */}
-      <section id="waitlist" data-section="waitlist" className="border-t border-line">
-        <div className="mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center">
-          <h2 className="text-2xl font-semibold sm:text-3xl">Not ready yet?</h2>
-          <p className="mt-3 text-muted">Get one email when Galene opens. Nothing else.</p>
-          <div className="mt-8 flex w-full justify-center">
-            <WaitlistForm />
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section data-section="faq" className="border-t border-line">
-        <div className="mx-auto max-w-3xl px-6 py-20">
-          <h2 className="text-center text-2xl font-semibold sm:text-3xl">Questions</h2>
-          <FaqList items={faqs} />
-        </div>
-      </section>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-10 text-sm text-muted sm:flex-row">
-          <p>© 2026 Galene · Calm nights. Whole days.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="underline-offset-4 hover:text-foreground hover:underline">
-              Privacy
-            </Link>
-            <p>Education and habit tools, not medical advice.</p>
-          </div>
-        </div>
-      </footer>
+        {/* 10 · 300px DUSK + FOOTER */}
+        <FooterV3 withDusk locale={locale} />
+      </RibbonLayer>
     </main>
   );
 }

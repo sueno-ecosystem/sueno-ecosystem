@@ -127,7 +127,7 @@ Strip `\r` and `\n` from any value placed in `subject`, `from`, or `replyTo`, an
 // Correct
 const cleanSubject = rawSubject.replace(/[\r\n]+/g, " ").trim().slice(0, 140);
 const replyTo = z.string().max(254).email().parse(rawReplyTo);
-await resend.emails.send({ from: "Galene <hello@galenerituals.com>", to, replyTo, subject: cleanSubject, html });
+await resend.emails.send({ from: "Galene <hola@galenesleep.com>", to, replyTo, subject: cleanSubject, html });
 ```
 
 ```ts
@@ -190,7 +190,7 @@ Rich content from the admin editor is stored as structured JSON blocks (not raw 
 // Correct
 export function isSafeHref(href: string): boolean {
   try {
-    const url = new URL(href, "https://galenerituals.com");
+    const url = new URL(href, "https://galenesleep.com");
     return url.protocol === "http:" || url.protocol === "https:" || url.protocol === "mailto:";
   } catch {
     return false;
@@ -296,11 +296,13 @@ returns void language plpgsql security definer as $$ ... $$; -- mutable search_p
 ```
 
 ### 4.4 `service_role` allowlist
-`SUPABASE_SERVICE_ROLE_KEY` may **only** be used in server code that strictly requires bypassing RLS:
+`SUPABASE_SERVICE_ROLE_KEY` may **only** be used in server code that strictly requires bypassing RLS (and in Next.js apps, only in modules guarded by `import "server-only"`):
 - `apps/web/src/app/api/waitlist/route.ts` — public waitlist upsert (table has no public RLS policies).
-- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, and `subscriptions`.
+- `apps/web/src/app/api/store/restock-notify/route.ts` — public/member back-in-stock request upsert (`store_restock_requests` has no public INSERT policy; rate-limited per IP and email, uniform response).
+- `supabase/functions/stripe-webhook/index.ts` — verified Stripe webhook updating `stripe_events`, `presales`, `subscriptions`, `store_products`, `store_product_variants`, `store_product_prices`, and `store_orders`.
+- `apps/admin/src/lib/supabase/service.ts` — server-only helper (`import "server-only"`) used exclusively by the admin store-product, refund, and video-deletion server routes (`apps/admin/src/app/api/store-products/**`, `apps/admin/src/app/api/store-orders/**`, `apps/admin/src/app/api/videos/[id]/route.ts`) **after** verifying `supabase.auth.getUser()` and `public.admins` role (`owner`/`editor` for products/images, `owner` only for price changes, refunds, and video+R2 deletion).
 
-Never use `service_role` in `apps/admin`, `apps/mobile`, or any client-side code.
+Never use `service_role` in `apps/mobile`, general `apps/admin` pages/components, or any client-side code.
 
 ### 4.5 Private storage for paid content
 Paid content never lives in a bucket with a public domain. Store paid (`members`) videos in a separate private R2 bucket (`galene-members`, with no custom domain and `r2.dev` disabled) and serve them only via short-lived presigned GET URLs issued after verifying `public.is_active_member()` on the server.
@@ -314,7 +316,7 @@ Price, currency, and product **always** come from the database or server config.
 
 ```ts
 // Correct
-const priceId = process.env.STRIPE_PRICE_PRESALE; // or DB lookup by plan slug
+const priceId = dbPrice.stripe_price_id; // resolved from store_product_prices on server
 const session = await stripe.checkout.sessions.create({
   mode: "payment",
   line_items: [{ price: priceId, quantity: 1 }],
@@ -384,13 +386,13 @@ redirect(searchParams.get("next") || "/"); // ?next=https://evil.com -> open red
 ```
 
 ### 6.2 `next/image` & SSRF
-`next/image` `remotePatterns` is restricted to `media.galenerituals.com` and the Supabase project domain. The server never fetches arbitrary URLs supplied by a user.
+`next/image` `remotePatterns` is restricted to `media.galenesleep.com` and the Supabase project domain. The server never fetches arbitrary URLs supplied by a user.
 
 ```ts
 // Correct
 images: {
   remotePatterns: [
-    { protocol: "https", hostname: "media.galenerituals.com" },
+    { protocol: "https", hostname: "media.galenesleep.com" },
     { protocol: "https", hostname: "*.supabase.co" },
   ],
 }
@@ -515,7 +517,7 @@ if (req.headers.get("x-cron-secret") === process.env.CRON_SECRET) { ... }
 ## 9. Security Headers
 
 Both `apps/web` and `apps/admin` enforce:
-- Strict **CSP** (nonce-based `script-src`, no `unsafe-inline` for scripts; allow only `'self'`, Stripe, PostHog via `/ingest`, Turnstile, `media.galenerituals.com`).
+- Strict **CSP** (nonce-based `script-src`, no `unsafe-inline` for scripts; allow only `'self'`, Stripe, PostHog via `/ingest`, Turnstile, `media.galenesleep.com`).
 - `frame-ancestors 'none'`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
