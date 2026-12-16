@@ -12,6 +12,7 @@ export const instant = false;
 
 export const metadata = {
   title: "Mi cuenta · Galene",
+  description: "Gestiona tu perfil, preferencias y acceso en Galene.",
   robots: { index: false, follow: false },
 };
 

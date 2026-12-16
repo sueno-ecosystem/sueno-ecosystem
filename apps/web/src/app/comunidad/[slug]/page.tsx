@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site";
 import { createPublicSupabase, isSafeExternalUrl, isStoreEnabled, publicMediaUrl } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
@@ -19,10 +21,19 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, locale] = await Promise.all([params, getRequestLocale()]);
+  const seo = await getSiteSeo(locale);
   const pub = createPublicSupabase();
   if (!pub) {
-    return { title: "Comunidad — Galene", robots: { index: false, follow: false } };
+    return {
+      ...buildPageMetadata({
+        seo,
+        locale,
+        path: `/comunidad/${slug}`,
+        pageTitle: locale === "en" ? "Community" : "Comunidad",
+        robots: { index: false, follow: false },
+      }),
+    };
   }
 
   // Anon RLS returns only published (or due-scheduled) FREE posts.
@@ -38,34 +49,38 @@ export async function generateMetadata({
 
   if (!freePost) {
     return {
-      title: "Comunidad — Galene",
-      robots: { index: false, follow: false },
+      ...buildPageMetadata({
+        seo,
+        locale,
+        path: `/comunidad/${slug}`,
+        pageTitle: locale === "en" ? "Community" : "Comunidad",
+        robots: { index: false, follow: false },
+      }),
     };
   }
 
-  const title = freePost.seo_title || `${freePost.title_es || freePost.title} — Galene`;
-  const description =
-    freePost.seo_description ||
-    freePost.excerpt_es ||
-    freePost.excerpt ||
-    "Comunidad Galene. Acompaña, no diagnostica.";
+  const localizedPostTitle =
+    locale === "en"
+      ? freePost.title || freePost.title_es
+      : freePost.title_es || freePost.title;
+  const localizedExcerpt =
+    locale === "en"
+      ? freePost.excerpt || freePost.excerpt_es
+      : freePost.excerpt_es || freePost.excerpt;
   const ogImage = publicMediaUrl(freePost.cover_key);
-  const canonical = `/comunidad/${freePost.slug}`;
 
-  return {
-    title,
-    description,
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: `/comunidad/${freePost.slug}`,
+    pageTitle: localizedPostTitle,
+    overrideTitle: freePost.seo_title,
+    description: freePost.seo_description || localizedExcerpt || seo.homeDescription,
+    ogType: "article",
+    ogImageUrl: ogImage,
+    publishedTime: freePost.published_at,
     robots: { index: true, follow: true },
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: "article",
-      ...(freePost.published_at ? { publishedTime: freePost.published_at } : {}),
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-    },
-  };
+  });
 }
 
 function formatDateEs(iso: string | null): string {

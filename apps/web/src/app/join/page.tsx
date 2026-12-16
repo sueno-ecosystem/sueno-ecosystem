@@ -1,20 +1,32 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import { JoinClient } from "@/components/v3/JoinClient";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
 import { safeRedirectPath } from "@/lib/redirects";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "../member-area.css";
 import "../pages.css";
 
 export const instant = false;
 
-export const metadata = {
-  title: "Entrar · Galene",
-  alternates: { canonical: "/join" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const seo = await getSiteSeo(locale);
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/join",
+    pageTitle: isEn ? "Sign in" : "Entrar",
+    description: isEn
+      ? "Sign in or create your free Galene account to read the journal, listen to the podcast, and access your orders."
+      : "Entra o crea tu cuenta gratis en Galene para acceder a la comunidad, las guías y tus pedidos.",
+  });
+}
 
 export default async function JoinPage({
   searchParams,

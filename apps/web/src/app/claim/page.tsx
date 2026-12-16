@@ -12,6 +12,7 @@ export const instant = false;
 
 export const metadata = {
   title: "Reclamar compra · Galene",
+  description: "Vincula tu compra o preventa fundadora con tu cuenta de Galene.",
   robots: { index: false, follow: false },
 };
 

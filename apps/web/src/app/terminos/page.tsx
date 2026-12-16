@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getSiteContentMap } from "@/lib/site-content";
 import { getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
@@ -13,10 +14,20 @@ import "../pages.css";
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Términos · Galene",
-  alternates: { canonical: "/terminos" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const seo = await getSiteSeo(locale);
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/terminos",
+    pageTitle: isEn ? "Terms" : "Términos",
+    description: isEn
+      ? "Terms of use, purchases, and clear boundaries for Galene."
+      : "Condiciones de uso, compras y alcances educativos de Galene.",
+  });
+}
 
 interface LegalSection {
   title: string;

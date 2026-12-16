@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { getMediaBaseUrl } from "@/lib/site";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
@@ -11,11 +12,20 @@ import { AprendeClient } from "@/components/member/AprendeClient";
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Aprende — Galene",
-  description:
-    "Videos cortos para entender tu noche. Lecciones gratuitas y biblioteca completa para miembros.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const seo = await getSiteSeo(locale);
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/aprende",
+    pageTitle: isEn ? "Learn" : "Aprende",
+    description: isEn
+      ? "Short videos and calm lessons to understand your nights."
+      : "Videos cortos y lecciones breves para entender tus noches.",
+  });
+}
 
 export default async function AprendePage() {
   await connection();

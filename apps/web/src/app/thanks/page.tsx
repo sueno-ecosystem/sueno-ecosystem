@@ -16,6 +16,7 @@ export const instant = false;
 
 export const metadata = {
   title: "Pedido confirmado · Galene",
+  description: "Confirmación de tu compra en Galene.",
   alternates: { canonical: "/thanks" },
   robots: { index: false, follow: false },
 };

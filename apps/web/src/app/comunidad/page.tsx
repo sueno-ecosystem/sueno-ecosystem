@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { getMediaBaseUrl } from "@/lib/site";
 import { isStoreEnabled, publicMediaUrl } from "@/lib/store";
 import { getPodcastShow, isSafeHttpUrl } from "@/lib/site-content";
@@ -15,11 +16,24 @@ import {
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Comunidad — Galene",
-  description:
-    "Escritos, episodios del podcast y videos semanales de Galene. Acompaña, no diagnostica.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}): Promise<Metadata> {
+  const [params, locale] = await Promise.all([searchParams, getRequestLocale()]);
+  const seo = await getSiteSeo(locale, params.preview === "1");
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/comunidad",
+    pageTitle: isEn ? "Community" : "Comunidad",
+    description: isEn
+      ? "Articles, podcast episodes, and weekly videos from Galene. Companion, never diagnosis."
+      : "Escritos, episodios del podcast y videos semanales de Galene. Acompaña, no diagnostica.",
+  });
+}
 
 export default async function ComunidadPage({
   searchParams,

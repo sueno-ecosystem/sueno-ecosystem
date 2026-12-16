@@ -15,6 +15,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Pedidos · Mi cuenta · Galene",
+  description: "Historial y estado de tus pedidos en Galene.",
   robots: { index: false, follow: false },
 };
 

@@ -13,6 +13,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Bienvenida — Galene",
+  description: "Tu lugar en Galene está listo.",
   robots: { index: false, follow: false },
 };
 

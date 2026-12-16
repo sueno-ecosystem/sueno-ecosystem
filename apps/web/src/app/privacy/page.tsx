@@ -1,23 +1,33 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import { MemberHeader } from "@/components/shared/MemberHeader";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { isStoreEnabled } from "@/lib/store";
 import "../member-area.css";
 import "../pages.css";
 
 export const instant = false;
 
-export const metadata = {
-  title: "Privacidad · Galene",
-  description:
-    "Lo que guardamos, lo que no, y lo que puedes hacer con tus datos en Galene.",
-  alternates: { canonical: "/privacy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale();
+  const seo = await getSiteSeo(locale);
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/privacy",
+    pageTitle: isEn ? "Privacy" : "Privacidad",
+    description: isEn
+      ? "What we store, what never leaves your phone, and your rights at Galene."
+      : "Lo que guardamos, lo que no, y lo que puedes hacer con tus datos en Galene.",
+  });
+}
 
 const TOC_ITEMS = [
   { id: "s0", num: "01", labelEs: "Qué guardamos", labelEn: "What we store" },

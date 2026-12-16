@@ -12,7 +12,8 @@ export type MediaKind =
   | "podcast_cover"
   | "bundle"
   | "partner"
-  | "testimonial_photo";
+  | "testimonial_photo"
+  | "site_og";
 
 export type MediaVisibility = "free" | "members";
 
@@ -193,6 +194,8 @@ export function buildMediaKey(kind: MediaKind, entityId: string, contentType: st
       return `partners/${entityId}.png`;
     case "testimonial_photo":
       return `testimonials/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
+    case "site_og":
+      return `site/og/${entityId}/${crypto.randomUUID()}.${extForImage(contentType)}`;
   }
 }
 

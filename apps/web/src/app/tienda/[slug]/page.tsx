@@ -13,6 +13,8 @@ import {
   publicMediaUrl,
 } from "@/lib/store";
 import { getMemberContext } from "@/lib/member-server";
+import { getRequestLocale } from "@/lib/i18n-server";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { MemberShell } from "@/components/member/MemberShell";
 import { StoreProductDetailClient } from "@/components/StoreProductDetailClient";
 import { PartnerOutboundLink } from "@/components/PartnerOutboundLink";
@@ -35,68 +37,70 @@ export async function generateMetadata({
   if (!isStoreEnabled()) {
     return {
       title: "Not Found",
+      description: "Página no encontrada.",
       robots: { index: false, follow: false },
     };
   }
 
-  const { slug } = await params;
-  const item = await fetchStoreItemBySlug(slug);
+  const [{ slug }, locale] = await Promise.all([params, getRequestLocale()]);
+  const [seo, item] = await Promise.all([getSiteSeo(locale), fetchStoreItemBySlug(slug)]);
   if (!item) {
-    return { title: "Producto no encontrado — Galene" };
+    return buildPageMetadata({
+      seo,
+      locale,
+      path: `/tienda/${slug}`,
+      pageTitle: locale === "en" ? "Product not found" : "Producto no encontrado",
+      description: seo.homeDescription,
+      robots: { index: false, follow: false },
+    });
   }
 
   if (item.kind === "galene") {
-    const title = item.product.seo_title || `${item.product.name} — Galene`;
-    const description =
-      item.product.seo_description ||
-      item.product.description?.slice(0, 160) ||
-      "Producto oficial de Galene.";
     const ogImage = publicMediaUrl(item.images[0]?.r2_key);
-    return {
-      title,
-      description,
-      openGraph: {
-        title,
-        description,
-        url: `/tienda/${item.product.slug}`,
-        ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-      },
-    };
+    return buildPageMetadata({
+      seo,
+      locale,
+      path: `/tienda/${item.product.slug}`,
+      pageTitle: item.product.name,
+      overrideTitle: item.product.seo_title,
+      description:
+        item.product.seo_description ||
+        item.product.description?.slice(0, 160) ||
+        seo.homeDescription,
+      ogImageUrl: ogImage,
+    });
   }
 
   if (item.kind === "bundle") {
-    const title =
-      item.bundle.seo_title || `${item.bundle.title_es || item.bundle.title} — Paquete · Galene`;
-    const description =
-      item.bundle.seo_description ||
-      (item.bundle.description_es || item.bundle.description)?.slice(0, 160) ||
-      "Paquete curado por Galene para acompañar tus noches en calma.";
+    const bundleTitle =
+      locale === "en"
+        ? item.bundle.title || item.bundle.title_es
+        : item.bundle.title_es || item.bundle.title;
+    const bundleDesc =
+      locale === "en"
+        ? item.bundle.description || item.bundle.description_es
+        : item.bundle.description_es || item.bundle.description;
     const ogImage = publicMediaUrl(item.bundle.hero_image_key);
-    return {
-      title,
-      description,
-      openGraph: {
-        title,
-        description,
-        url: `/tienda/${item.bundle.slug}`,
-        ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-      },
-    };
+    return buildPageMetadata({
+      seo,
+      locale,
+      path: `/tienda/${item.bundle.slug}`,
+      pageTitle: bundleTitle,
+      overrideTitle: item.bundle.seo_title,
+      description: item.bundle.seo_description || bundleDesc?.slice(0, 160) || seo.homeDescription,
+      ogImageUrl: ogImage,
+    });
   }
 
-  const title = `${item.product.name} — La Selección · Galene`;
-  const description = item.product.description?.slice(0, 160) || "Selección curada por Galene.";
   const ogImage = publicMediaUrl(item.product.image_key);
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      url: `/tienda/${item.product.slug}`,
-      ...(ogImage ? { images: [{ url: ogImage }] } : {}),
-    },
-  };
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: `/tienda/${item.product.slug}`,
+    pageTitle: item.product.name,
+    description: item.product.description?.slice(0, 160) || seo.homeDescription,
+    ogImageUrl: ogImage,
+  });
 }
 
 export default async function TiendaProductPage({

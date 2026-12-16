@@ -9,13 +9,14 @@ import { createClient } from "@/lib/supabase/client";
 import { AuditHistoryTab } from "@/components/AuditHistoryTab";
 import { AdminPreviewModal } from "@/components/AdminPreviewModal";
 import { PodcastManager } from "@/components/podcast/PodcastManager";
+import { SiteSeoEditor } from "@/components/pages/SiteSeoEditor";
 
 type SiteContentRow = Database["public"]["Tables"]["site_content"]["Row"];
 type PodcastShowRow = Database["public"]["Tables"]["podcast_show"]["Row"];
 
 interface SectionDef {
   key: string;
-  group: "Landing" | "Pie y redes" | "Legal (solo propietario)";
+  group: "SEO" | "Landing" | "Pie y redes" | "Legal (solo propietario)";
   label: string;
   previewPath: string;
   isLegal?: boolean;
@@ -23,6 +24,14 @@ interface SectionDef {
 }
 
 const SECTIONS: SectionDef[] = [
+  {
+    key: "site.seo",
+    group: "SEO",
+    label: "SEO del sitio",
+    previewPath: "/",
+    bindingNote:
+      "Valores por defecto para Google, WhatsApp y redes. Cada publicación o producto puede sobreescribirlos.",
+  },
   { key: "landing.hero", group: "Landing", label: "Hero", previewPath: "/" },
   { key: "landing.section2", group: "Landing", label: "Sección 2", previewPath: "/" },
   {
@@ -152,6 +161,13 @@ export function SitePagesManager({
 
   async function saveDraft(): Promise<boolean> {
     if (!canEditCurrent) return false;
+    if (selectedKey === "site.seo") {
+      const desc = asStr(draft, "home_description");
+      if (desc.length > 160) {
+        setErrorMsg("La descripción para Google debe tener 160 caracteres o menos.");
+        return false;
+      }
+    }
     setBusy(true);
     setErrorMsg(null);
     setToast(null);
@@ -284,7 +300,7 @@ export function SitePagesManager({
       <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
         {/* Section nav */}
         <aside className="space-y-4 rounded-lg border border-border bg-bg p-3">
-          {(["Landing", "Pie y redes", "Legal (solo propietario)"] as const).map((grp) => (
+          {(["SEO", "Landing", "Pie y redes", "Legal (solo propietario)"] as const).map((grp) => (
             <div key={grp} className="space-y-1">
               <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
                 {grp}
@@ -413,6 +429,16 @@ export function SitePagesManager({
           )}
 
           {/* Structured fields by key */}
+          {selectedKey === "site.seo" && (
+            <SiteSeoEditor
+              locale={locale}
+              draft={draft}
+              disabled={!canEditCurrent}
+              webBaseUrl={webBaseUrl}
+              onChange={setField}
+            />
+          )}
+
           {selectedKey === "landing.hero" && (
             <div className="space-y-3">
               <FieldInput
@@ -667,15 +693,22 @@ export function SitePagesManager({
             {section.label}
           </p>
           <h2 className="mt-2 font-serif text-3xl leading-[1.08]">
-            {asStr(draft, "title") ||
+            {asStr(draft, "home_title") ||
+              asStr(draft, "title") ||
               asStr(draft, "heading") ||
               asStr(draft, "name") ||
               asStr(draft, "llc_name") ||
               section.label}
           </h2>
-          {(asStr(draft, "subtitle") || asStr(draft, "intro") || asStr(draft, "tagline")) && (
+          {(asStr(draft, "home_description") ||
+            asStr(draft, "subtitle") ||
+            asStr(draft, "intro") ||
+            asStr(draft, "tagline")) && (
             <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-[#C9CFD6]">
-              {asStr(draft, "subtitle") || asStr(draft, "intro") || asStr(draft, "tagline")}
+              {asStr(draft, "home_description") ||
+                asStr(draft, "subtitle") ||
+                asStr(draft, "intro") ||
+                asStr(draft, "tagline")}
             </p>
           )}
         </div>

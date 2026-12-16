@@ -24,6 +24,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Inicio — Galene",
+  description: "Tu espacio de descanso en Galene.",
   robots: { index: false, follow: false },
 };
 

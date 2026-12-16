@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
@@ -11,9 +12,24 @@ import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
 import { localizePath } from "@/lib/i18n";
 import { getRequestLocale } from "@/lib/i18n-server";
-import { getMediaBaseUrl } from "@/lib/site";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
+import { getMediaBaseUrl, getSiteUrl } from "@/lib/site";
+import { getPodcastShow, getSiteContentMap, isSafeHttpUrl } from "@/lib/site-content";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "./v3.css";
+
+export const instant = false;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string | string[] }>;
+}): Promise<Metadata> {
+  const [params, locale] = await Promise.all([searchParams, getRequestLocale()]);
+  const preview = params.preview === "1";
+  const seo = await getSiteSeo(locale, preview);
+  return buildPageMetadata({ seo, locale, path: "/", isHome: true });
+}
 
 const V3_FAQS_ES = [
   {
@@ -60,8 +76,6 @@ const V3_FAQS_EN = [
     a: "No. The community, guides, and episodes are free when you create your account.",
   },
 ];
-
-export const instant = false;
 
 async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
   if (!isSupabaseConfigured()) return [];
@@ -144,17 +158,59 @@ async function getLatestPodcastDrop(): Promise<LatestPodcastDrop | null> {
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ hook?: string | string[] }>;
+  searchParams: Promise<{ hook?: string | string[]; preview?: string | string[] }>;
 }) {
   await connection();
-  const [params, locale, testimonials, latestEpisode] = await Promise.all([
-    searchParams,
-    getRequestLocale(),
+  const params = await searchParams;
+  const preview = params.preview === "1";
+  const locale = await getRequestLocale();
+  const [testimonials, latestEpisode, seo, podcastRes, footerRes] = await Promise.all([
     getPublishedTestimonials(),
     getLatestPodcastDrop(),
+    getSiteSeo(locale, preview),
+    getPodcastShow(preview),
+    getSiteContentMap(["site.footer"], locale, preview),
   ]);
   const { hookId, hookText } = resolveHeroHook(params.hook);
   const isEn = locale === "en";
+
+  const siteUrl = getSiteUrl();
+  const footerObj = footerRes.map["site.footer"] ?? {};
+  const sameAs = Array.from(
+    new Set(
+      [
+        podcastRes.show?.youtube_url,
+        podcastRes.show?.apple_url,
+        podcastRes.show?.spotify_url,
+        podcastRes.show?.instagram_url,
+        footerObj.instagram_url,
+        footerObj.youtube_url,
+        footerObj.tiktok_url,
+      ].filter(isSafeHttpUrl)
+    )
+  );
+  const homeJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: seo.siteName || "Galene",
+        url: siteUrl,
+        logo: `${siteUrl}/icon.png`,
+        ...(sameAs.length > 0 ? { sameAs } : {}),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: seo.siteName || "Galene",
+        url: siteUrl,
+        description: seo.homeDescription,
+        inLanguage: isEn ? "en" : "es",
+        publisher: { "@id": `${siteUrl}/#organization` },
+      },
+    ],
+  };
 
   const podcastHref = latestEpisode
     ? localizePath(`/comunidad/${latestEpisode.slug}`, locale)
@@ -186,6 +242,9 @@ export default async function Home({
 
   return (
     <main className="flex-1 min-w-0 v3-page">
+      <script type="application/ld+json">
+        {JSON.stringify(homeJsonLd).replace(/</g, "\\u003c")}
+      </script>
       <LandingTracker />
 
       <RibbonLayer

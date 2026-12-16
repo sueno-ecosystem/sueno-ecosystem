@@ -11,6 +11,7 @@ import {
 import { getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { buildPageMetadata, getSiteSeo } from "@/lib/seo";
 import { MemberShell } from "@/components/member/MemberShell";
 import {
   TiendaCatalogClient,
@@ -23,21 +24,22 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!isStoreEnabled()) {
     return {
       title: "Not Found",
+      description: "Página no encontrada.",
       robots: { index: false, follow: false },
     };
   }
-  return {
-    title: "Tienda — Galene",
-    description:
-      "Galene Atelier y La Selección: pases de acceso, objetos hechos en Colombia y aliados curados para noches tranquilas.",
-    openGraph: {
-      title: "Tienda — Galene",
-      description:
-        "Pases de acceso, objetos hechos en Colombia y aliados curados para noches tranquilas.",
-      url: "/tienda",
-      type: "website",
-    },
-  };
+  const locale = await getRequestLocale();
+  const seo = await getSiteSeo(locale);
+  const isEn = locale === "en";
+  return buildPageMetadata({
+    seo,
+    locale,
+    path: "/tienda",
+    pageTitle: isEn ? "Store" : "Tienda",
+    description: isEn
+      ? "Galene Atelier and La Selección: objects handmade in Colombia and curated picks for restful nights."
+      : "Galene Atelier y La Selección: objetos hechos en Colombia y aliados curados para noches tranquilas.",
+  });
 }
 
 export default async function TiendaPage() {

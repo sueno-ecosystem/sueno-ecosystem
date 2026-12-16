@@ -150,6 +150,7 @@ const PATH_LABELS: Array<{ prefix: string; group: string; label: string; href: s
   { prefix: "/videos", group: "Contenido", label: "Biblioteca", href: "/videos" },
   { prefix: "/podcast", group: "Contenido", label: "Podcast", href: "/podcast" },
   { prefix: "/comments", group: "Contenido", label: "Comentarios", href: "/comments" },
+  { prefix: "/pages", group: "Contenido", label: "Páginas del sitio", href: "/pages" },
   { prefix: "/topics", group: "Contenido", label: "Temas", href: "/topics" },
   { prefix: "/products", group: "Tienda", label: "Productos", href: "/products" },
   { prefix: "/inventory", group: "Tienda", label: "Inventario", href: "/inventory" },
