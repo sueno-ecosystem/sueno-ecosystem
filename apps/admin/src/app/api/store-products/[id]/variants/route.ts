@@ -1,7 +1,11 @@
 import { z } from "zod";
 import type { Database } from "@galene/shared";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
-import { getAdminStripe, getAdminStripeLivemode } from "@/lib/stripe";
+import {
+  getAdminStripe,
+  getAdminStripeLivemode,
+  isAdminStripeConfigured,
+} from "@/lib/stripe";
 import {
   AmountSchema,
   CurrencySchema,
@@ -191,7 +195,7 @@ export async function POST(
       }
     }
 
-    const stripe = getAdminStripe();
+    const stripe = isAdminStripeConfigured() ? getAdminStripe() : null;
 
     // 3. Generate desired variant list
     const combos = cartesian(insertedOptionValues);
@@ -262,21 +266,23 @@ export async function POST(
         if (joinErr) throw joinErr;
       }
 
-      // Ensure dedicated Stripe Product + active prices per currency
-      variantRow = await ensureVariantStripeProduct(stripe, service, product, variantRow);
-      for (const [cur, info] of defaultPriceByCurrency.entries()) {
-        if (cur === "usd" || cur === "cop") {
-          await setVariantStripePrice({
-            stripe,
-            service,
-            actorId: auth.userId,
-            product,
-            variant: variantRow,
-            amount: info.amount,
-            currency: cur,
-            interval: info.interval,
-            markCustomPrice: false,
-          });
+      if (stripe) {
+        // Ensure dedicated Stripe Product + active prices per currency
+        variantRow = await ensureVariantStripeProduct(stripe, service, product, variantRow);
+        for (const [cur, info] of defaultPriceByCurrency.entries()) {
+          if (cur === "usd" || cur === "cop") {
+            await setVariantStripePrice({
+              stripe,
+              service,
+              actorId: auth.userId,
+              product,
+              variant: variantRow,
+              amount: info.amount,
+              currency: cur,
+              interval: info.interval,
+              markCustomPrice: false,
+            });
+          }
         }
       }
 
@@ -336,8 +342,16 @@ export async function PATCH(
   const parsed = PatchVariantsSchema.safeParse(bodyRes.data);
   if (!parsed.success) return jsonNoStore({ error: "Invalid request body" }, 400);
 
-  if (parsed.data.price && auth.role !== "owner") {
-    return jsonNoStore({ error: "Only owners can change variant prices." }, 403);
+  if (parsed.data.price) {
+    if (auth.role !== "owner") {
+      return jsonNoStore({ error: "Only owners can change variant prices." }, 403);
+    }
+    if (!isAdminStripeConfigured()) {
+      return jsonNoStore(
+        { error: "Conecta Stripe para asignar o modificar precios de variantes." },
+        503
+      );
+    }
   }
 
   const livemode = getAdminStripeLivemode();
@@ -353,7 +367,7 @@ export async function PATCH(
   if (!product) return jsonNoStore({ error: "Product not found." }, 404);
 
   try {
-    const stripe = getAdminStripe();
+    const stripe = parsed.data.price ? getAdminStripe() : null;
 
     if (parsed.data.action === "update") {
       const { variantId, price, ...fields } = parsed.data;
@@ -380,7 +394,7 @@ export async function PATCH(
         return jsonNoStore({ error: updErr?.message ?? "Variant not found." }, 400);
       }
 
-      if (price) {
+      if (price && stripe) {
         await setVariantStripePrice({
           stripe,
           service,
@@ -420,7 +434,7 @@ export async function PATCH(
       if (bulkErr) throw bulkErr;
     }
 
-    if (price) {
+    if (price && stripe) {
       const { data: targetVariants } = await service
         .from("store_product_variants")
         .select("*")

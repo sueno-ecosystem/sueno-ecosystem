@@ -1,7 +1,12 @@
 import { z } from "zod";
 import type { Database } from "@galene/shared";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
-import { getAdminStripe, getAdminStripeLivemode, stripeIdempotencyKey } from "@/lib/stripe";
+import {
+  getAdminStripe,
+  getAdminStripeLivemode,
+  isAdminStripeConfigured,
+  stripeIdempotencyKey,
+} from "@/lib/stripe";
 import {
   AmountSchema,
   CurrencySchema,
@@ -107,6 +112,18 @@ export async function POST(req: Request) {
     .maybeSingle();
 
   const targetStatus = input.status ?? "draft";
+  const stripeReady = isAdminStripeConfigured();
+
+  if (!stripeReady && (targetStatus === "active" || input.initial_price)) {
+    return jsonNoStore(
+      {
+        error:
+          "Conecta la clave de Stripe para agregar precios o publicar este producto. Puedes guardarlo como borrador mientras tanto.",
+      },
+      503
+    );
+  }
+
   if (targetStatus === "active" && !input.initial_price) {
     return jsonNoStore(
       { error: "Agrega un precio antes de publicar este producto en la tienda." },
@@ -150,6 +167,56 @@ export async function POST(req: Request) {
     }
     console.error(JSON.stringify({ event: "store_product_create_db_error", code: insertErr?.code ?? null }));
     return jsonNoStore({ error: "Failed to create product." }, 500);
+  }
+
+  if (!stripeReady) {
+    const { data: defaultVariant, error: defVarErr } = await service
+      .from("store_product_variants")
+      .insert({
+        product_id: created.id,
+        title: "Default",
+        is_default: true,
+        stock: created.type === "physical" ? (created.stock ?? 0) : 0,
+        track_inventory: created.type === "physical" && created.stock !== null,
+        allow_backorder: false,
+        low_stock_threshold: 5,
+        active: true,
+        position: 0,
+        stripe_product_id: null,
+        livemode,
+      })
+      .select("*")
+      .single();
+
+    if (defVarErr || !defaultVariant) {
+      await service.from("store_products").delete().eq("id", created.id);
+      return jsonNoStore({ error: "Failed to initialize product variant." }, 500);
+    }
+
+    await logAdminAudit({
+      actor: auth.userId,
+      tableName: "store_products",
+      rowId: created.id,
+      action: "CREATE_STORE_PRODUCT",
+      newData: created,
+    });
+
+    let createdImages: Database["public"]["Tables"]["store_product_images"]["Row"][] = [];
+    if (input.images && input.images.length > 0) {
+      const rows = input.images.map((img, idx) => ({
+        product_id: created.id,
+        r2_key: img.r2_key,
+        alt: img.alt?.trim() || created.name,
+        sort: idx,
+      }));
+      const { data: insertedImgs } = await service
+        .from("store_product_images")
+        .insert(rows)
+        .select("*");
+      createdImages = insertedImgs ?? [];
+    }
+
+    return jsonNoStore({ product: created, price: null, images: createdImages }, 201);
   }
 
   try {

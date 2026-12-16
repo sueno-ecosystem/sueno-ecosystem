@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
-import { getAdminStripeLivemode } from "@/lib/stripe";
+import { getAdminStripeLivemode, isAdminStripeConfigured } from "@/lib/stripe";
 import {
   R2ProductKeySchema,
   UuidSchema,
@@ -92,7 +92,7 @@ export async function POST(
     return jsonNoStore({ error: "Failed to add image." }, 500);
   }
 
-  if (product.stripe_product_id) {
+  if (product.stripe_product_id && isAdminStripeConfigured()) {
     await syncStripeProductImages(productId, product.stripe_product_id, created.id);
   }
 
@@ -177,7 +177,7 @@ export async function PATCH(
     if (error) return jsonNoStore({ error: "Failed to reorder images." }, 500);
   }
 
-  if (product.stripe_product_id) {
+  if (product.stripe_product_id && isAdminStripeConfigured()) {
     await syncStripeProductImages(productId, product.stripe_product_id, `reorder-${Date.now()}`);
   }
 
@@ -235,7 +235,7 @@ export async function DELETE(
 
   if (error) return jsonNoStore({ error: "Failed to remove image." }, 500);
 
-  if (product.stripe_product_id) {
+  if (product.stripe_product_id && isAdminStripeConfigured()) {
     await syncStripeProductImages(productId, product.stripe_product_id, `del-${prev.id}`);
   }
 

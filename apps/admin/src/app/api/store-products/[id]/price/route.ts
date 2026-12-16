@@ -30,7 +30,7 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireStoreAdmin(["owner"]);
+  const auth = await requireStoreAdmin(["owner"], { requireStripe: true });
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;

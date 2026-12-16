@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { createServiceClient, logAdminAudit } from "@/lib/supabase/service";
-import { getAdminStripe, getAdminStripeLivemode, stripeIdempotencyKey } from "@/lib/stripe";
+import {
+  getAdminStripe,
+  getAdminStripeLivemode,
+  isAdminStripeConfigured,
+  stripeIdempotencyKey,
+} from "@/lib/stripe";
 import {
   SlugSchema,
   UuidSchema,
@@ -98,53 +103,66 @@ export async function PATCH(
   const nextDescription =
     patch.description !== undefined ? patch.description : existing.description;
   const nextStatus = patch.status ?? existing.status;
+  const stripeReady = isAdminStripeConfigured();
+
+  if (nextStatus === "active" && !stripeReady) {
+    return jsonNoStore(
+      {
+        error:
+          "Conecta Stripe antes de publicar este producto en la tienda. Puedes seguir guardando cambios como borrador.",
+      },
+      503
+    );
+  }
 
   try {
-    const stripe = getAdminStripe();
     let stripeProductId = existing.stripe_product_id;
     const updateNonce = Date.now();
 
-    if (!stripeProductId) {
-      const created = await stripe.products.create(
-        {
-          name: nextName,
-          description: nextDescription ?? undefined,
-          active: nextStatus === "active",
-          metadata: {
-            galene_managed: "true",
-            galene_product_id: existing.id,
-            galene_slug: nextSlug,
-            galene_type: existing.type,
+    if (stripeReady) {
+      const stripe = getAdminStripe();
+      if (!stripeProductId) {
+        const created = await stripe.products.create(
+          {
+            name: nextName,
+            description: nextDescription ?? undefined,
+            active: nextStatus === "active",
+            metadata: {
+              galene_managed: "true",
+              galene_product_id: existing.id,
+              galene_slug: nextSlug,
+              galene_type: existing.type,
+            },
           },
-        },
-        { idempotencyKey: stripeIdempotencyKey("prod-create", [existing.id]) }
-      );
-      stripeProductId = created.id;
-    } else {
-      await stripe.products.update(
-        stripeProductId,
-        {
-          name: nextName,
-          description: nextDescription ?? "",
-          active: nextStatus === "active",
-          metadata: {
-            galene_managed: "true",
-            galene_product_id: existing.id,
-            galene_slug: nextSlug,
-            galene_type: existing.type,
+          { idempotencyKey: stripeIdempotencyKey("prod-create", [existing.id]) }
+        );
+        stripeProductId = created.id;
+      } else {
+        await stripe.products.update(
+          stripeProductId,
+          {
+            name: nextName,
+            description: nextDescription ?? "",
+            active: nextStatus === "active",
+            metadata: {
+              galene_managed: "true",
+              galene_product_id: existing.id,
+              galene_slug: nextSlug,
+              galene_type: existing.type,
+            },
           },
-        },
-        {
-          idempotencyKey: stripeIdempotencyKey("prod-update", [
-            stripeProductId,
-            nextName,
-            nextSlug,
-            nextStatus,
-            nextDescription ?? "",
-            updateNonce,
-          ]),
-        }
-      );
+          {
+            idempotencyKey: stripeIdempotencyKey("prod-update", [
+              stripeProductId,
+              nextName,
+              nextSlug,
+              nextStatus,
+              nextDescription ?? "",
+              updateNonce,
+            ]),
+          }
+        );
+      }
     }
 
     const updatePayload = {

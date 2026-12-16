@@ -93,7 +93,7 @@ export function VariantsTab({
   }
 
   async function syncOptions() {
-    if (!canEdit || !stripeConfigured) return;
+    if (!canEdit) return;
     const cleanOptions = options
       .map((o) => ({
         name: o.name.trim(),
@@ -118,7 +118,11 @@ export function VariantsTab({
         throw new Error(data.error ?? "Failed to sync variants.");
       }
       setVariants(data.variants);
-      setFeedback(`Synced ${data.variants.length} variant(s) with Stripe.`);
+      setFeedback(
+        stripeConfigured
+          ? `Synced ${data.variants.length} variant(s) with Stripe.`
+          : `${data.variants.length} variante(s) guardada(s) en borrador.`
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sync variants.");
@@ -322,7 +326,7 @@ export function VariantsTab({
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={busy || !stripeConfigured}
+              disabled={busy}
               onClick={() => void syncOptions()}
               className="min-h-[44px] rounded-md bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50 sm:min-h-0 sm:py-1.5 sm:text-xs"
             >

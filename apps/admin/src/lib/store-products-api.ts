@@ -42,7 +42,8 @@ export function jsonNoStore(body: unknown, status = 200): Response {
 }
 
 export async function requireStoreAdmin(
-  allowedRoles: readonly AdminRole[]
+  allowedRoles: readonly AdminRole[],
+  options?: { requireStripe?: boolean }
 ): Promise<
   | { ok: true; userId: string; role: AdminRole }
   | { ok: false; response: Response }
@@ -50,11 +51,11 @@ export async function requireStoreAdmin(
   if (!isSupabaseConfigured() || !isServiceRoleConfigured()) {
     return { ok: false, response: jsonNoStore({ error: "Supabase not configured" }, 503) };
   }
-  if (!isAdminStripeConfigured()) {
+  if (options?.requireStripe && !isAdminStripeConfigured()) {
     return {
       ok: false,
       response: jsonNoStore(
-        { error: "Stripe Restricted Key (rk_*) not configured" },
+        { error: "Conecta la clave de Stripe (rk_*) para gestionar precios, cobros o publicar productos." },
         503
       ),
     };
@@ -110,6 +111,7 @@ export async function syncStripeProductImages(
   stripeProductId: string,
   nonce: string
 ): Promise<void> {
+  if (!isAdminStripeConfigured()) return;
   const service = createServiceClient();
   const { data: imgs } = await service
     .from("store_product_images")

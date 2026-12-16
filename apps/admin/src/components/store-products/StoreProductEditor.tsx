@@ -658,7 +658,8 @@ export function StoreProductEditor({
 
       {!stripeConfigured && (
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300">
-          La pasarela de pagos aún no está conectada en este entorno.
+          Stripe aún no está conectado en este entorno. Puedes subir fotos, editar variantes y
+          guardar borradores; fijar precios o publicar requiere Stripe.
         </div>
       )}
       {toast && (
