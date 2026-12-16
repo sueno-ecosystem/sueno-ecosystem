@@ -1,4 +1,5 @@
 import { getAdminSession } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAdminStripeLivemode } from "@/lib/stripe";
 import { getEmailConfig, getMembershipEnabled } from "@/lib/settings";
@@ -28,27 +29,34 @@ export default async function NewsletterPage({
   const adminEmail = session.status === "ok" ? session.email : null;
 
   const service = createServiceClient();
+  const supabase = await createClient();
   const livemode = getAdminStripeLivemode();
 
-  const [{ data: waitlistRows }, { data: orderRows }, { data: histRow }] = await Promise.all([
-    service
-      .from("waitlist")
-      .select("email")
-      .order("created_at", { ascending: false })
-      .limit(500),
-    service
-      .from("store_orders")
-      .select("email")
-      .eq("livemode", livemode)
-      .eq("status", "paid")
-      .order("created_at", { ascending: false })
-      .limit(500),
-    service
-      .from("app_settings")
-      .select("value")
-      .eq("key", "newsletter_history")
-      .maybeSingle(),
-  ]);
+  const [{ data: waitlistRows }, { data: orderRows }, { data: histRow }, { data: recentPosts }] =
+    await Promise.all([
+      service
+        .from("waitlist")
+        .select("email")
+        .order("created_at", { ascending: false })
+        .limit(500),
+      service
+        .from("store_orders")
+        .select("email")
+        .eq("livemode", livemode)
+        .eq("status", "paid")
+        .order("created_at", { ascending: false })
+        .limit(500),
+      service
+        .from("app_settings")
+        .select("value")
+        .eq("key", "newsletter_history")
+        .maybeSingle(),
+      supabase
+        .from("posts")
+        .select("id, title, title_es, slug, status")
+        .order("updated_at", { ascending: false })
+        .limit(12),
+    ]);
 
   const waitlistEmails = Array.from(
     new Set(
@@ -82,6 +90,7 @@ export default async function NewsletterPage({
       membershipEnabled={membershipEnabled}
       adminEmail={adminEmail}
       senderName={sender.name}
+      recentPosts={recentPosts ?? []}
     />
   );
 }

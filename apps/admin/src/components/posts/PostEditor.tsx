@@ -86,6 +86,31 @@ function defaultScheduleLocal(): string {
   return toDatetimeLocal(d.toISOString());
 }
 
+function blocksToPlainText(blocks: RichTextBlock[]): string {
+  const parts: string[] = [];
+  const collectLeaf = (b: LeafRichTextBlock) => {
+    if (b.type === "list") {
+      for (const item of b.items) {
+        if (item.trim()) parts.push(`- ${item.trim()}`);
+      }
+      return;
+    }
+    if ("text" in b && typeof b.text === "string" && b.text.trim()) {
+      parts.push(b.text.trim());
+    }
+  };
+  for (const b of blocks) {
+    if (b.type === "columns") {
+      for (const col of b.columns) {
+        for (const leaf of col) collectLeaf(leaf);
+      }
+    } else {
+      collectLeaf(b);
+    }
+  }
+  return parts.join("\n\n").slice(0, 7800);
+}
+
 function CanvasTextarea({
   value,
   onChange,
@@ -169,6 +194,9 @@ export function PostEditor({
   const [paletteDrag, setPaletteDrag] = useState<PaletteDragPayload | null>(null);
   const [coverUploadOpen, setCoverUploadOpen] = useState(false);
   const [customSeoOpen, setCustomSeoOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiBusy, setAiBusy] = useState<"draft" | "translate" | null>(null);
 
   // Spanish-first primary fields
   const [type, setType] = useState<"article" | "episode" | "video">(
@@ -491,6 +519,91 @@ export function PostEditor({
     router.refresh();
   }
 
+  async function runAiPost(mode: "draft" | "translate_and_seo") {
+    if (!canEdit || aiBusy) return;
+    setErrorMsg(null);
+    setToast(null);
+    if (mode === "draft" && aiPrompt.trim().length < 3) {
+      setErrorMsg("Escribe una idea corta para que la IA redacte el borrador.");
+      return;
+    }
+    const plainEs = blocksToPlainText(bodyEs) || excerptEs.trim() || titleEs.trim();
+    if (mode === "translate_and_seo" && (!titleEs.trim() || !plainEs)) {
+      setErrorMsg("Escribe al menos un título y contenido en español para traducir.");
+      return;
+    }
+
+    setAiBusy(mode === "draft" ? "draft" : "translate");
+    try {
+      const res = await fetch("/api/ai/post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          mode === "draft"
+            ? {
+                mode: "draft",
+                prompt: aiPrompt.trim(),
+                postType: type,
+                pillar: pillarLabel || pillar,
+              }
+            : {
+                mode: "translate_and_seo",
+                titleEs: titleEs.trim(),
+                excerptEs: excerptEs.trim() || undefined,
+                bodyTextEs: plainEs,
+              }
+        ),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          title_es?: string;
+          excerpt_es?: string;
+          body_es?: RichTextBlock[];
+          title_en: string;
+          excerpt_en: string;
+          body_en: RichTextBlock[];
+          seo_title: string;
+          seo_description: string;
+        };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error ?? "No se pudo generar el borrador.");
+        return;
+      }
+
+      if (mode === "draft" && json.data.title_es) {
+        setTitleEs(json.data.title_es);
+        setExcerptEs(json.data.excerpt_es ?? "");
+        if (json.data.body_es && json.data.body_es.length > 0) {
+          setBodyEs(json.data.body_es);
+        }
+        if (!slugTouched) {
+          setSlug(slugify(json.data.title_es));
+        }
+        setCleanPreview(false);
+      }
+
+      setTitleEn(json.data.title_en);
+      setExcerptEn(json.data.excerpt_en);
+      setBodyEn(json.data.body_en);
+      setShowEnglish(true);
+      setSeoTitle(json.data.seo_title);
+      setSeoDescription(json.data.seo_description);
+      setCustomSeoOpen(true);
+      setToast(
+        mode === "draft"
+          ? "Borrador bilingüe (ES + EN) y SEO listos para revisar."
+          : "Traducción al inglés y SEO generados."
+      );
+      if (mode === "draft") setAiOpen(false);
+    } catch {
+      setErrorMsg("No se pudo conectar con el asistente editorial.");
+    } finally {
+      setAiBusy(null);
+    }
+  }
+
   const isLive = post?.status === "published";
   const liveUrl = post ? `${webBaseUrl.replace(/\/+$/, "")}/comunidad/${post.slug}` : null;
 
@@ -529,6 +642,19 @@ export function PostEditor({
         {/* Desktop primary save / schedule / publish actions */}
         {canEdit && (
           <div className="hidden items-center gap-2 md:flex">
+            <button
+              type="button"
+              onClick={() => setAiOpen((v) => !v)}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition ${
+                aiOpen
+                  ? "border-accent bg-accent/15 text-fg"
+                  : "border-border bg-bg-subtle text-fg hover:border-accent"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#8A6528]" />
+              <span>Asistente IA</span>
+            </button>
+
             <button
               type="button"
               disabled={saving}
@@ -650,6 +776,51 @@ export function PostEditor({
               <span>Aprobar revisión</span>
             </button>
           )}
+        </div>
+      )}
+
+      {aiOpen && canEdit && (
+        <div className="space-y-3 rounded-2xl border border-[#D8C5A0] bg-[#FBF8F3] p-4 text-[#1F2340]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#8A6528]" />
+              <p className="text-xs font-semibold">Asistente editorial Galene (Gemini)</p>
+            </div>
+            <span className="text-[11px] text-[#5A6B7E]">
+              Alineado con tu voz: serena, sin exclamaciones y sin diagnósticos.
+            </span>
+          </div>
+          <textarea
+            rows={2}
+            maxLength={1500}
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            placeholder="Cuéntale de qué quieres hablar hoy (ej. qué hacer a las 4am cuando despiertas por calor o mente acelerada)..."
+            className="w-full rounded-xl border border-[#DDD5C7] bg-white px-3 py-2 text-sm text-[#1F2340] placeholder:text-[#8E98A8] focus:border-[#B8893E] focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={aiBusy !== null || aiPrompt.trim().length < 3}
+              onClick={() => void runAiPost("draft")}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#161A31] px-4 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A] disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+              <span>
+                {aiBusy === "draft" ? "Escribiendo borrador…" : "Escribir borrador (ES + EN)"}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={aiBusy !== null || !titleEs.trim()}
+              onClick={() => void runAiPost("translate_and_seo")}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#DDD5C7] bg-white px-3.5 text-xs font-medium text-[#1F2340] hover:border-[#B8893E] disabled:opacity-50"
+            >
+              <span>
+                {aiBusy === "translate" ? "Traduciendo…" : "Traducir mi texto a inglés + SEO"}
+              </span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1416,6 +1587,16 @@ export function PostEditor({
       {/* Sticky mobile action bar */}
       {canEdit && (
         <div className="admin-mobile-bar flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAiOpen((v) => !v)}
+            aria-label="Asistente IA"
+            className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-3 text-fg ${
+              aiOpen ? "border-accent bg-accent/15" : "border-border bg-bg"
+            }`}
+          >
+            <Sparkles className="h-4 w-4 text-[#8A6528]" />
+          </button>
           <button
             type="button"
             onClick={() => setCleanPreview((v) => !v)}

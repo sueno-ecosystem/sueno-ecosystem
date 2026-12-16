@@ -13,6 +13,7 @@ import {
   MessageSquareReply,
   Send,
   ShieldAlert,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -87,6 +88,11 @@ export function CommentsModerationQueue({
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<CommentRow | null>(null);
   const [replyBody, setReplyBody] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiTriage, setAiTriage] = useState<{
+    classification: "safe" | "medical_advice" | "crisis" | "spam";
+    reason: string;
+  } | null>(null);
 
   const bannedSet = useMemo(() => new Set(bans.map((b) => b.user_id)), [bans]);
 
@@ -356,8 +362,46 @@ export function CommentsModerationQueue({
     setComments((prev) => [res.data!, ...prev]);
     setReplyBody("");
     setReplyingTo(null);
+    setAiTriage(null);
     setToast("Respuesta oficial publicada.");
     router.refresh();
+  }
+
+  async function suggestReplyWithAi() {
+    if (!canEdit || !replyingTo || aiBusy) return;
+    setAiBusy(true);
+    setAiTriage(null);
+    setToast(null);
+    try {
+      const res = await fetch("/api/ai/comment-reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentId: replyingTo.id }),
+      });
+      const json = (await res.json()) as {
+        data?: {
+          classification: "safe" | "medical_advice" | "crisis" | "spam";
+          reason: string;
+          suggested_reply: string | null;
+        };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        setToast(json.error ?? "No se pudo sugerir una respuesta.");
+        return;
+      }
+      setAiTriage({
+        classification: json.data.classification,
+        reason: json.data.reason,
+      });
+      if (json.data.suggested_reply) {
+        setReplyBody(json.data.suggested_reply);
+      }
+    } catch {
+      setToast("No se pudo conectar con el asistente IA.");
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   function renderCommentItem(c: CommentRow, isReply = false) {
@@ -408,7 +452,10 @@ export function CommentsModerationQueue({
             {!isReply && (
               <button
                 type="button"
-                onClick={() => setReplyingTo(c)}
+                onClick={() => {
+                  setReplyingTo(c);
+                  setAiTriage(null);
+                }}
                 className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 text-[11px] font-medium text-fg hover:border-accent"
               >
                 <MessageSquareReply className="h-3 w-3 text-accent" />
@@ -608,6 +655,7 @@ export function CommentsModerationQueue({
                   setSelectedPostId(p.id);
                   setReplyingTo(null);
                   setReplyBody("");
+                  setAiTriage(null);
                 }}
                 className="group relative flex aspect-square flex-col justify-between overflow-hidden rounded-2xl border border-border bg-[#FBF8F3] text-left shadow-xs transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent"
               >
@@ -764,6 +812,7 @@ export function CommentsModerationQueue({
                   setSelectedPostId(null);
                   setReplyingTo(null);
                   setReplyBody("");
+                  setAiTriage(null);
                 }}
                 aria-label="Cerrar"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-fg-muted hover:text-fg"
@@ -796,17 +845,57 @@ export function CommentsModerationQueue({
                 className="space-y-2 border-t border-border bg-bg-subtle/50 p-4"
               >
                 {replyingTo && (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-accent/35 bg-accent/10 px-3 py-1.5 text-xs">
-                    <p className="truncate text-fg">
-                      Respondiendo a: <span className="italic">&ldquo;{replyingTo.body}&rdquo;</span>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setReplyingTo(null)}
-                      className="shrink-0 text-[11px] font-medium text-accent hover:underline"
-                    >
-                      Cancelar
-                    </button>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-accent/35 bg-accent/10 px-3 py-1.5 text-xs">
+                      <p className="truncate text-fg">
+                        Respondiendo a: <span className="italic">&ldquo;{replyingTo.body}&rdquo;</span>
+                      </p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={aiBusy}
+                          onClick={() => void suggestReplyWithAi()}
+                          className="inline-flex items-center gap-1 rounded bg-bg px-2 py-0.5 text-[11px] font-medium text-[#8A6528] ring-1 ring-inset ring-accent/40 hover:bg-accent/10 disabled:opacity-50"
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          <span>{aiBusy ? "Pensando…" : "Sugerir con IA"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyingTo(null);
+                            setAiTriage(null);
+                          }}
+                          className="text-[11px] font-medium text-accent hover:underline"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+
+                    {aiTriage && (
+                      <div
+                        className={`rounded-md border px-3 py-1.5 text-[11px] ${
+                          aiTriage.classification === "crisis"
+                            ? "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
+                            : aiTriage.classification === "medical_advice" ||
+                                aiTriage.classification === "spam"
+                              ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        }`}
+                      >
+                        <strong>
+                          {aiTriage.classification === "crisis"
+                            ? "Alerta prioritaria (atención humana):"
+                            : aiTriage.classification === "medical_advice"
+                              ? "Consulta médica (revisa que no haya dosis):"
+                              : aiTriage.classification === "spam"
+                                ? "Posible spam:"
+                                : "Borrador IA listo:"}
+                        </strong>{" "}
+                        {aiTriage.reason}
+                      </div>
+                    )}
                   </div>
                 )}
 

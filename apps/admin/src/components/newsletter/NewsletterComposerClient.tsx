@@ -27,6 +27,14 @@ const AUDIENCE_LABEL: Record<AudienceKey, string> = {
   all: "Toda la comunidad",
 };
 
+export interface RecentPostOption {
+  id: string;
+  title: string;
+  title_es: string | null;
+  slug: string;
+  status: string;
+}
+
 export function NewsletterComposerClient({
   initialSubject,
   initialBlocks,
@@ -39,6 +47,7 @@ export function NewsletterComposerClient({
   membershipEnabled,
   adminEmail,
   senderName = "Galene",
+  recentPosts = [],
 }: {
   initialSubject: string;
   initialBlocks: EmailBlock[];
@@ -51,12 +60,16 @@ export function NewsletterComposerClient({
   membershipEnabled: boolean;
   adminEmail: string | null;
   senderName?: string;
+  recentPosts?: RecentPostOption[];
 }) {
   const [audience, setAudience] = useState<AudienceKey>(initialAudience);
   const [subject, setSubject] = useState(initialSubject);
   const [blocks, setBlocks] = useState<EmailBlock[]>(initialBlocks);
   const [history, setHistory] = useState<NewsletterHistoryEntry[]>(initialHistory);
-  const [busyAction, setBusyAction] = useState<"draft" | "test" | "send" | null>(null);
+  const [busyAction, setBusyAction] = useState<"draft" | "test" | "send" | "ai" | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPostId, setAiPostId] = useState("");
+  const [aiPrompt, setAiPrompt] = useState("");
   const [confirmingSend, setConfirmingSend] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -139,6 +152,39 @@ export function NewsletterComposerClient({
     setBlocks([...DEFAULT_EMAIL_TEMPLATES.waitlist.blocks]);
   }
 
+  async function generateWithAi() {
+    if (!canEdit || (!aiPrompt.trim() && !aiPostId)) return;
+    setBusyAction("ai");
+    setToast(null);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/ai/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(aiPostId ? { postId: aiPostId } : {}),
+          ...(aiPrompt.trim() ? { prompt: aiPrompt.trim() } : {}),
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: { subject: string; blocks: EmailBlock[] };
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error ?? "No se pudo generar el borrador con IA.");
+        return;
+      }
+      setSubject(json.data.subject);
+      setBlocks(json.data.blocks);
+      setAiOpen(false);
+      setToast("Borrador generado con IA en la voz de Galene.");
+    } catch {
+      setErrorMsg("No se pudo conectar con el asistente IA.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <ContentTabs active="newsletter" membershipEnabled={membershipEnabled} />
@@ -166,6 +212,19 @@ export function NewsletterComposerClient({
             <>
               <button
                 type="button"
+                onClick={() => setAiOpen((v) => !v)}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+                  aiOpen
+                    ? "border-accent bg-accent/15 text-fg"
+                    : "border-border bg-bg-subtle text-fg hover:border-accent"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#8A6528]" />
+                <span>Borrador con IA</span>
+              </button>
+
+              <button
+                type="button"
                 disabled={busyAction !== null}
                 onClick={() => void runAction("save_draft")}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border bg-bg-subtle px-3 text-xs font-medium text-fg hover:border-accent disabled:opacity-50"
@@ -182,7 +241,7 @@ export function NewsletterComposerClient({
                     onClick={() => void runAction("send_test")}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border bg-bg px-3 text-xs font-medium text-fg hover:border-accent disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#8A6528]" />
+                    <Mail className="h-3.5 w-3.5 text-[#8A6528]" />
                     <span>{busyAction === "test" ? "Enviando prueba…" : "Enviar prueba"}</span>
                   </button>
 
@@ -252,6 +311,47 @@ export function NewsletterComposerClient({
       {errorMsg && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-600 dark:text-red-400">
           {errorMsg}
+        </div>
+      )}
+
+      {aiOpen && canEdit && (
+        <div className="space-y-3 rounded-2xl border border-[#D8C5A0] bg-[#FBF8F3] p-4 text-[#1F2340]">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#8A6528]" />
+            <p className="text-xs font-semibold">Redactar newsletter con IA (Gemini)</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-[260px_1fr_auto]">
+            <select
+              value={aiPostId}
+              onChange={(e) => setAiPostId(e.target.value)}
+              aria-label="Basar en publicación"
+              className="h-10 rounded-xl border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340]"
+            >
+              <option value="">Escribir desde cero…</option>
+              {recentPosts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Anunciar: {p.title_es || p.title}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              maxLength={1500}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="Idea u objetivo del correo (ej. compartir nuevo episodio sobre despertar a las 4am)..."
+              className="h-10 rounded-xl border border-[#DDD5C7] bg-white px-3 text-sm text-[#1F2340] placeholder:text-[#8E98A8] focus:border-[#B8893E] focus:outline-none"
+            />
+            <button
+              type="button"
+              disabled={busyAction !== null || (!aiPrompt.trim() && !aiPostId)}
+              onClick={() => void generateWithAi()}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#161A31] px-4 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A] disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+              <span>{busyAction === "ai" ? "Redactando…" : "Generar"}</span>
+            </button>
+          </div>
         </div>
       )}
 
