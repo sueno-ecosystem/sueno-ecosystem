@@ -1,4 +1,12 @@
 import { z } from "zod";
+import { SAFE_AI_IMAGE_KEY_REGEX } from "@/lib/media/storage";
+
+export const SafeAiImageKeySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .regex(SAFE_AI_IMAGE_KEY_REGEX, "Ruta de imagen inválida");
 
 export const AiWorkflowIdSchema = z.enum([
   "product",
@@ -73,6 +81,36 @@ export const ProductDraftSchema = z
     seo_description: z.string().trim().min(1).max(160),
     stock: z.number().int().min(0).max(100_000).nullable().optional(),
     weight_grams: z.number().int().min(0).max(100_000).nullable().optional(),
+    price: z
+      .object({
+        amount_minor: z.number().int().min(50).max(10_000_000_000),
+        currency: z.enum(["usd", "cop"]),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    options: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().min(1).max(60),
+            values: z.array(z.string().trim().min(1).max(60)).min(1).max(12),
+          })
+          .strict()
+      )
+      .max(3)
+      .default([]),
+    images: z
+      .array(
+        z
+          .object({
+            r2_key: SafeAiImageKeySchema,
+            alt: z.string().trim().max(200).default(""),
+          })
+          .strict()
+      )
+      .max(8)
+      .default([]),
   })
   .strict();
 
@@ -80,6 +118,7 @@ export const PostDraftSchema = z
   .object({
     post_type: z.enum(["article", "episode", "video"]).default("article"),
     pillar: z.string().trim().min(1).max(60).default("calma"),
+    cover_key: SafeAiImageKeySchema.nullable().optional(),
     title_es: z.string().trim().min(1).max(200),
     excerpt_es: z.string().trim().min(1).max(400),
     body_es: z.array(LeafPostBlockSchema).min(1).max(20),
@@ -106,11 +145,13 @@ export const TestimonialDraftSchema = z
     context_es: z.string().trim().max(120).default(""),
     context_en: z.string().trim().max(120).default(""),
     tone: z.enum(["noche", "bruma", "alba", "piedra", "pizarra"]).default("noche"),
+    image_key: SafeAiImageKeySchema.nullable().optional(),
   })
   .strict();
 
 export const SeoDraftSchema = z
   .object({
+    og_image_key: SafeAiImageKeySchema.nullable().optional(),
     es: z
       .object({
         home_title: z.string().trim().min(1).max(120),
@@ -157,13 +198,13 @@ export const AI_WORKFLOWS: AiWorkflowDefinition[] = [
   {
     id: "product",
     label: "Producto Galene",
-    shortDesc: "Ficha completa con historia, materiales, cuidado, envíos y SEO.",
+    shortDesc: "Fotos, precio, variantes, historia, cuidados, envíos y SEO.",
     routePrefixes: ["/products", "/inventory", "/orders"],
-    initialStepLabel: "Paso 1 de 4 · Nombre y esencia",
+    initialStepLabel: "Paso 1 de 4 · Nombre y fotos",
     welcomeMarkdown: [
-      "Vamos a armar la ficha de este producto paso a paso, con la plantilla oficial de **Galene Atelier**.",
-      "**Paso 1:** ¿Cómo se llama la pieza y qué hace especial su experiencia en la noche?",
-      "- Si quieres, dime si es un producto físico hecho en Colombia y qué problema calma.",
+      "Armemos juntas este producto en 4 pasos simples (siempre queda en **borrador** hasta que lo apruebes).",
+      "**Paso 1:** ¿Cómo se llama el producto y qué fotos tienes?",
+      "- Puedes adjuntar una o varias fotos ahora mismo con el botón de imagen abajo (yo las analizo para sugerir texto y descripción).",
     ].join("\n\n"),
     quickReplies: [
       "Antifaz de seda mulberry hecho en Colombia",
@@ -180,7 +221,7 @@ export const AI_WORKFLOWS: AiWorkflowDefinition[] = [
     welcomeMarkdown: [
       "Creemos juntas una publicación para **Diario de las 4am** en español e inglés.",
       "**Paso 1:** ¿De qué tema quieres hablar y en qué formato?",
-      "- Por ejemplo: un artículo sobre despertar a las 4am, la bajada de un episodio del podcast o una nota práctica sobre luz y calma.",
+      "- Si quieres incluir portada, también puedes adjuntar la imagen aquí abajo.",
     ].join("\n\n"),
     quickReplies: [
       "Artículo sobre despertar a las 4am",
@@ -212,22 +253,24 @@ export const AI_WORKFLOWS: AiWorkflowDefinition[] = [
     initialStepLabel: "Paso 1 de 2 · Quién y qué vivió",
     welcomeMarkdown: [
       "Sumemos un testimonio nuevo para la página principal (ES + EN).",
-      "**Paso 1:** Cuéntame el nombre de la persona, su ciudad o edad aproximada, y en sus propias palabras qué cambió en sus noches.",
+      "**Paso 1:** Cuéntame el nombre de la persona, su ciudad o edad aproximada, y qué cambió en sus noches.",
+      "- Si tienes su foto para la tarjeta, puedes adjuntarla abajo.",
     ].join("\n\n"),
     quickReplies: [
-      "Lectura de Bogotá, 46 años, dejó de mirar el reloj",
+      "Lectora en Bogotá, 46 años, dejó de mirar el reloj",
       "Clienta del antifaz de seda en Medellín",
     ],
   },
   {
     id: "seo",
     label: "SEO del sitio",
-    shortDesc: "Título de inicio, descripción en Google y plantilla ES + EN.",
+    shortDesc: "Título de inicio, descripción en Google e imagen social ES + EN.",
     routePrefixes: ["/pages", "/analytics"],
     initialStepLabel: "Paso 1 de 2 · Mensaje en Google",
     welcomeMarkdown: [
       "Definamos cómo aparece **galenesleep.com** en Google y al compartir enlaces por WhatsApp.",
-      "**Paso 1:** ¿Qué frase o propuesta principal quieres priorizar en el título y descripción?",
+      "**Paso 1:** ¿Qué propuesta principal quieres priorizar en el título y descripción?",
+      "- Puedes adjuntar la imagen OG (1200×630) abajo si quieres guardarla en el borrador.",
     ].join("\n\n"),
     quickReplies: [
       "Enfocar en Diario de las 4am y descanso femenino",

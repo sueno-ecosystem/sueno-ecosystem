@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
+  Bot,
   Boxes,
   ChevronRight,
   CreditCard,
@@ -26,7 +27,6 @@ import {
   Search,
   Shield,
   Sliders,
-  Sparkles,
   Sun,
   Tag,
   Ticket,
@@ -409,7 +409,7 @@ export function AdminShell({
                     : "border-[#D8C5A0] bg-[#FBF8F3] text-[#1F2340] hover:border-[#B8893E]"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#B8893E]" />
+                <Bot className="h-3.5 w-3.5 text-[#B8893E]" />
                 <span className="hidden sm:inline">Asistente</span>
                 <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] opacity-75 md:inline">
                   ⌘J

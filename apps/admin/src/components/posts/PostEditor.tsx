@@ -13,6 +13,7 @@ import {
   Eye,
   Film,
   GripVertical,
+  Bot,
   ImageIcon,
   Monitor,
   Pencil,
@@ -651,7 +652,7 @@ export function PostEditor({
                   : "border-border bg-bg-subtle text-fg hover:border-accent"
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#8A6528]" />
+              <Bot className="h-3.5 w-3.5 text-[#8A6528]" />
               <span>Asistente IA</span>
             </button>
 
@@ -783,7 +784,7 @@ export function PostEditor({
         <div className="space-y-3 rounded-2xl border border-[#D8C5A0] bg-[#FBF8F3] p-4 text-[#1F2340]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#8A6528]" />
+              <Bot className="h-4 w-4 text-[#8A6528]" />
               <p className="text-xs font-semibold">Asistente editorial Galene (Gemini)</p>
             </div>
             <span className="text-[11px] text-[#5A6B7E]">
@@ -805,7 +806,7 @@ export function PostEditor({
               onClick={() => void runAiPost("draft")}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#161A31] px-4 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A] disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+              <Bot className="h-3.5 w-3.5 text-[#E9CD92]" />
               <span>
                 {aiBusy === "draft" ? "Escribiendo borrador…" : "Escribir borrador (ES + EN)"}
               </span>
@@ -1595,7 +1596,7 @@ export function PostEditor({
               aiOpen ? "border-accent bg-accent/15" : "border-border bg-bg"
             }`}
           >
-            <Sparkles className="h-4 w-4 text-[#8A6528]" />
+            <Bot className="h-4 w-4 text-[#8A6528]" />
           </button>
           <button
             type="button"

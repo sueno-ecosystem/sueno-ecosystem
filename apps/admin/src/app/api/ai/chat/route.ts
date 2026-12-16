@@ -8,7 +8,10 @@ import {
   GeminiError,
   isGeminiConfigured,
   sanitizeGaleneTone,
+  type GeminiChatTurn,
+  type GeminiInlineImage,
 } from "@/lib/ai/gemini";
+import { readPublicImageForAi } from "@/lib/media/r2";
 import {
   AiSecurityError,
   allowlistGaleneUrl,
@@ -30,12 +33,13 @@ import {
   NewsletterDraftSchema,
   PostDraftSchema,
   ProductDraftSchema,
+  SafeAiImageKeySchema,
   SeoDraftSchema,
   TestimonialDraftSchema,
   type AiWorkflowId,
 } from "@/lib/ai/workflows";
 
-const MAX_BODY_BYTES = 30_720;
+const MAX_BODY_BYTES = 40_960;
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
 const ChatRequestSchema = z
@@ -48,6 +52,7 @@ const ChatRequestSchema = z
             role: z.enum(["user", "model"]),
             text: z.string().trim().min(1).max(2500),
             sig: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+            images: z.array(SafeAiImageKeySchema).max(6).optional(),
           })
           .strict()
       )
@@ -61,6 +66,19 @@ const ChatRequestSchema = z
       .optional(),
   })
   .strict();
+
+function isImageKeyAllowedForWorkflow(workflow: AiWorkflowId, key: string): boolean {
+  if (workflow === "product") return key.startsWith("products/");
+  if (workflow === "post") return key.startsWith("posts/");
+  if (workflow === "testimonial") return key.startsWith("testimonials/");
+  if (workflow === "seo") return key.startsWith("site/og/");
+  return (
+    key.startsWith("products/") ||
+    key.startsWith("posts/") ||
+    key.startsWith("testimonials/") ||
+    key.startsWith("site/og/")
+  );
+}
 
 function getChatResponseSchema(workflow: AiWorkflowId) {
   const draftSchema =
@@ -86,14 +104,34 @@ function getChatResponseSchema(workflow: AiWorkflowId) {
   });
 }
 
-function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
+function sanitizeDraft(
+  workflow: AiWorkflowId,
+  draft: unknown,
+  uploadedImageKeys: string[]
+): unknown {
   if (!draft || typeof draft !== "object") return null;
 
   if (workflow === "product") {
     const d = draft as z.infer<typeof ProductDraftSchema>;
+    const cleanName = sanitizeGaleneTone(d.name);
+    const productKeys = uploadedImageKeys.filter((k) => k.startsWith("products/")).slice(0, 8);
+    const modelAltByKey = new Map(
+      (d.images ?? []).map((img) => [img.r2_key, sanitizeGaleneTone(img.alt)])
+    );
+    const reconciledImages = productKeys.map((r2_key) => ({
+      r2_key,
+      alt: (modelAltByKey.get(r2_key) || cleanName).slice(0, 200),
+    }));
+    const cleanOptions = (d.options ?? [])
+      .map((opt) => ({
+        name: sanitizeGaleneTone(opt.name),
+        values: opt.values.map(sanitizeGaleneTone).filter(Boolean),
+      }))
+      .filter((opt) => opt.name && opt.values.length > 0);
+
     return {
       ...d,
-      name: sanitizeGaleneTone(d.name),
+      name: cleanName,
       description: sanitizeGaleneTone(d.description),
       why_we_made_it: sanitizeGaleneTone(d.why_we_made_it),
       characteristics: d.characteristics.map((c) => ({
@@ -105,6 +143,9 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
       shipping_returns_policy: sanitizeGaleneTone(d.shipping_returns_policy),
       seo_title: sanitizeGaleneTone(d.seo_title).slice(0, 70),
       seo_description: sanitizeGaleneTone(d.seo_description).slice(0, 160),
+      price: d.price ?? null,
+      options: cleanOptions,
+      images: reconciledImages,
     };
   }
 
@@ -120,6 +161,7 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
       );
     return {
       ...d,
+      cover_key: uploadedImageKeys.find((k) => k.startsWith("posts/")) ?? null,
       title_es: sanitizeGaleneTone(d.title_es),
       excerpt_es: sanitizeGaleneTone(d.excerpt_es),
       body_es: cleanBlocks(d.body_es),
@@ -155,6 +197,7 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
     const d = draft as z.infer<typeof TestimonialDraftSchema>;
     return {
       ...d,
+      image_key: uploadedImageKeys.find((k) => k.startsWith("testimonials/")) ?? null,
       name: sanitizeGaleneTone(d.name),
       quote_es: sanitizeGaleneTone(d.quote_es),
       quote_en: sanitizeGaleneTone(d.quote_en),
@@ -166,6 +209,7 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
   if (workflow === "seo") {
     const d = draft as z.infer<typeof SeoDraftSchema>;
     return {
+      og_image_key: uploadedImageKeys.find((k) => k.startsWith("site/og/")) ?? null,
       es: {
         home_title: sanitizeGaleneTone(d.es.home_title),
         home_description: sanitizeGaleneTone(d.es.home_description).slice(0, 160),
@@ -187,12 +231,12 @@ function sanitizeDraft(workflow: AiWorkflowId, draft: unknown): unknown {
 function buildWorkflowInstructions(workflow: AiWorkflowId, pillarList: string): string {
   switch (workflow) {
     case "product":
-      return `FLUJO GUIADO: Creación de Producto en Galene Atelier.
-Tu objetivo es entrevistar a la fundadora con 1 o 2 preguntas claras por turno hasta reunir la información real para llenar la plantilla oficial:
-- Paso 1: Nombre y esencia de la pieza.
-- Paso 2: Materiales, confección ("Hecho en Colombia"), medidas exactas y por qué lo creamos.
-- Paso 3: Cuidados, lavado y política de envío/devolución (y stock/peso si los conoce).
-- Paso 4: Cuando ya tengas suficiente información (generalmente tras 2–3 respuestas de ella, o inmediatamente si te pide que generes con lo que ya dijo), pon "ready_to_create": true y rellena TODOS los campos de "draft" según este esquema exacto:
+      return `FLUJO GUIADO EN 4 PASOS SIMPLES: Creación de Producto en Galene Atelier.
+Entrevista a la fundadora con 1 o 2 preguntas claras y directas por turno:
+- Paso 1 (Nombre y fotos): Confirma el nombre de la pieza y pídele sus fotos si aún no las adjunta. Si ves fotos adjuntas, describe brevemente lo que observas (color, textura, acabado) para validar con ella y úsalas para redactar texto editorial preciso y "alt" de accesibilidad en cada foto.
+- Paso 2 (Precio, opciones y stock): Pregunta el precio sugerido (en USD o COP; opcional si aún no lo define) y si tiene variantes/opciones (ej. Color: Azul noche, Marfil; Talla: Única) + stock inicial aproximado. Conversión a centavos/unidades menores en JSON: USD \$68 -> amount_minor: 6800, currency: "usd"; COP \$180.000 -> amount_minor: 18000000, currency: "cop". Si dice que no tiene precio aún o es variante única, deja price: null y options: [].
+- Paso 3 (Detalles y origen): Materiales ("Hecho en Colombia"), medidas claras y por qué lo creamos.
+- Paso 4 (Cuidados y envíos -> Borrador listo): Propón cuidados recomendados y política estándar de envíos (Colombia 2-5 días / EEUU 5-8 días, 15 días devolución) para que solo confirme o ajuste. En cuanto tengas la info mínima o te pida generar ya, pon "ready_to_create": true y llena TODOS los campos de "draft" según este esquema exacto:
 {
   "name": "string",
   "description": "descripción editorial calma y clara",
@@ -204,7 +248,10 @@ Tu objetivo es entrevistar a la fundadora con 1 o 2 preguntas claras por turno h
   "seo_title": "máx 65 caracteres",
   "seo_description": "máx 155 caracteres",
   "stock": number | null,
-  "weight_grams": number | null
+  "weight_grams": number | null,
+  "price": { "amount_minor": integer_cents, "currency": "usd" | "cop" } | null,
+  "options": [{ "name": "Color", "values": ["Azul noche", "Marfil"] }],
+  "images": [{ "r2_key": "usa exactamente el r2_key de la lista adjunta si existe", "alt": "descripción visual corta" }]
 }`;
 
     case "post":
@@ -325,11 +372,19 @@ export async function POST(req: Request) {
     }
 
     const workflowDef = AI_WORKFLOWS.find((w) => w.id === workflow);
-    const fencedHistory: Array<{ role: "user" | "model"; text: string }> = [];
+    const fencedHistory: GeminiChatTurn[] = [];
+    const uploadedImageKeysSet = new Set<string>();
+    const imageKeysByTurnIdx = new Map<number, string[]>();
 
     for (let idx = 0; idx < messages.length; idx++) {
       const m = messages[idx]!;
       if (m.role === "model") {
+        if (m.images && m.images.length > 0) {
+          return NextResponse.json(
+            { error: "Los turnos del asistente no pueden adjuntar imágenes." },
+            { status: 400, headers: NO_STORE }
+          );
+        }
         const isSigned = verifyAssistantTurn(user.id, workflow, m.text, m.sig);
         const isStaticWelcome =
           idx === 0 &&
@@ -374,12 +429,32 @@ export async function POST(req: Request) {
             { status: 400, headers: NO_STORE }
           );
         }
+
+        const msgImages = m.images ?? [];
+        for (const key of msgImages) {
+          if (!isImageKeyAllowedForWorkflow(workflow, key)) {
+            return NextResponse.json(
+              { error: "Una de las rutas de imagen no corresponde a este flujo." },
+              { status: 400, headers: NO_STORE }
+            );
+          }
+          if (uploadedImageKeysSet.size < 8) {
+            uploadedImageKeysSet.add(key);
+          }
+        }
+        if (msgImages.length > 0) {
+          imageKeysByTurnIdx.set(fencedHistory.length, msgImages);
+        }
+
         fencedHistory.push({
           role: "user",
           text: fenceUntrustedData("admin_message", cleanUserText, 2200).fenced,
         });
       }
     }
+
+    const uploadedImageKeys = Array.from(uploadedImageKeysSet);
+    const recentUserIndicesWithImages = Array.from(imageKeysByTurnIdx.keys()).slice(-2);
 
     const safeCurrentPath = currentPath ? sanitizeUserPromptText(currentPath, 120) : "";
 
@@ -389,6 +464,39 @@ export async function POST(req: Request) {
         dailyPerUser: 120,
         dailyGlobal: 300,
       });
+
+      // Hydrate and magic-byte verify recent attached images from R2 (max 6 inline total).
+      let totalInline = 0;
+      for (const turnIdx of recentUserIndicesWithImages) {
+        const keysForTurn = (imageKeysByTurnIdx.get(turnIdx) ?? []).slice(
+          0,
+          Math.max(0, 6 - totalInline)
+        );
+        if (keysForTurn.length === 0) continue;
+
+        const loaded = await Promise.all(keysForTurn.map((k) => readPublicImageForAi(k)));
+        if (loaded.some((item) => !item)) {
+          return NextResponse.json(
+            {
+              error:
+                "Una de las imágenes adjuntas no es válida o ya no existe en el almacenamiento.",
+            },
+            { status: 400, headers: NO_STORE }
+          );
+        }
+
+        const inlineImages: GeminiInlineImage[] = loaded
+          .filter((item): item is NonNullable<typeof item> => Boolean(item && item.geminiSupported))
+          .map((item) => ({
+            mimeType: item.mimeType,
+            dataBase64: item.dataBase64,
+          }));
+
+        if (inlineImages.length > 0) {
+          fencedHistory[turnIdx]!.images = inlineImages;
+          totalInline += inlineImages.length;
+        }
+      }
 
       const [styleExamples, pillarsRes] = await Promise.all([
         fetchFounderStyleExamples(supabase),
@@ -401,14 +509,21 @@ export async function POST(req: Request) {
         .map((p) => `- ${p.slug} (${p.title_es || p.title})`)
         .join("\n");
 
+      const imageManifest =
+        uploadedImageKeys.length > 0
+          ? `\n\nImágenes subidas y verificadas en R2 para esta sesión (solo datos):\n${uploadedImageKeys
+              .map((k, i) => `${i + 1}. ${k}`)
+              .join("\n")}`
+          : "";
+
       const systemPrompt = `${GALENE_BRAND_SYSTEM_PROMPT}${styleExamples}
 
-${buildWorkflowInstructions(workflow, pillarList)}
+${buildWorkflowInstructions(workflow, pillarList)}${imageManifest}
 
 Formato de respuesta OBLIGATORIO (JSON válido, sin texto fuera del JSON):
 {
   "reply_markdown": "tu mensaje formateado con subtítulos cortos (**negrita**), párrafos breves y listas (- ) para guiar a la fundadora. Cero signos de exclamación.",
-  "step_label": "ej. Paso 2 de 4 · Materiales y esencia",
+  "step_label": "ej. Paso 2 de 4 · Precio y variantes",
   "progress_percent": 50,
   "quick_replies": ["opción rápida 1", "opción rápida 2"],
   "ready_to_create": false,
@@ -425,7 +540,7 @@ Si la usuaria pide "generar ya" o ya dio los datos mínimos, marca ready_to_crea
       });
 
       const sanitizedDraft = result.ready_to_create
-        ? sanitizeDraft(workflow, result.draft)
+        ? sanitizeDraft(workflow, result.draft, uploadedImageKeys)
         : null;
       const replyMarkdown = sanitizeGaleneTone(result.reply_markdown);
 

@@ -39,7 +39,11 @@ export interface MediaStorage {
 export const MAX_VIDEO_BYTES = 3_500 * 1024 * 1024; // 3.5 GB
 export const MULTIPART_PART_SIZE = 16 * 1024 * 1024; // 16 MB (equal-size parts required by R2)
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 20 MB (supports high-res mobile photos)
+export const MAX_AI_IMAGE_BYTES = 6 * 1024 * 1024; // 6 MB inline cap for Gemini multimodal
 export const MAX_CAPTIONS_BYTES = 2 * 1024 * 1024;
+
+export const SAFE_AI_IMAGE_KEY_REGEX =
+  /^(?:products|posts|testimonials|site\/og)\/[a-zA-Z0-9_-]{1,64}\/[a-zA-Z0-9_-]{1,64}\.(?:jpg|jpeg|png|webp|gif|avif|heic|heif)$/i;
 
 export function computePlaybackTtlSeconds(durationSeconds: number | null | undefined): number {
   const dur =

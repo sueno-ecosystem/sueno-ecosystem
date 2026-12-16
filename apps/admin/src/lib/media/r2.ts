@@ -14,8 +14,10 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
+  MAX_AI_IMAGE_BYTES,
   MAX_VIDEO_BYTES,
   MULTIPART_PART_SIZE,
+  SAFE_AI_IMAGE_KEY_REGEX,
   buildMediaKey,
   computePlaybackTtlSeconds,
   getMembersBucket,
@@ -348,4 +350,112 @@ export async function deleteVideoMediaObjects(params: {
     }
   }
   return { deleted, failed };
+}
+
+function detectImageMagicBytes(bytes: Uint8Array): string | null {
+  if (bytes.byteLength < 12) return null;
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  // GIF: GIF8
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+    return "image/gif";
+  }
+
+  // WebP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  // ISOBMFF containers (HEIC / HEIF / AVIF): ....ftyp<brand>
+  if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    const brand = String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!).toLowerCase();
+    if (brand === "heic" || brand === "heix" || brand === "hevc" || brand === "hevx") {
+      return "image/heic";
+    }
+    if (brand === "mif1" || brand === "msf1") {
+      return "image/heif";
+    }
+    if (brand === "avif" || brand === "avis") {
+      return "image/avif";
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Fetches an uploaded public R2 image via S3 SDK (no external URL fetch / SSRF)
+ * and validates its magic bytes + byte limit before sending inline data to Gemini.
+ */
+export async function readPublicImageForAi(
+  key: string
+): Promise<{ dataBase64: string; mimeType: string; geminiSupported: boolean } | null> {
+  if (!isMediaConfigured() || !SAFE_AI_IMAGE_KEY_REGEX.test(key)) {
+    return null;
+  }
+
+  const bucket = getPublicBucket();
+  if (!bucket) return null;
+
+  try {
+    const client = createR2Client();
+    const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+
+    if (res.ContentLength !== undefined && res.ContentLength > MAX_AI_IMAGE_BYTES) {
+      return null;
+    }
+
+    const bytes = await res.Body?.transformToByteArray();
+    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_AI_IMAGE_BYTES) {
+      return null;
+    }
+
+    const detectedMime = detectImageMagicBytes(bytes);
+    if (!detectedMime) {
+      console.error(JSON.stringify({ event: "ai_image_magic_bytes_rejected" }));
+      return null;
+    }
+
+    const geminiSupported =
+      detectedMime === "image/jpeg" ||
+      detectedMime === "image/png" ||
+      detectedMime === "image/webp" ||
+      detectedMime === "image/heic" ||
+      detectedMime === "image/heif";
+
+    return {
+      dataBase64: Buffer.from(bytes).toString("base64"),
+      mimeType: detectedMime,
+      geminiSupported,
+    };
+  } catch {
+    return null;
+  }
 }

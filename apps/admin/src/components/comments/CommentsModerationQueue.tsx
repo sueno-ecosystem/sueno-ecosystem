@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Ban,
+  Bot,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,7 +14,6 @@ import {
   MessageSquareReply,
   Send,
   ShieldAlert,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -857,7 +857,7 @@ export function CommentsModerationQueue({
                           onClick={() => void suggestReplyWithAi()}
                           className="inline-flex items-center gap-1 rounded bg-bg px-2 py-0.5 text-[11px] font-medium text-[#8A6528] ring-1 ring-inset ring-accent/40 hover:bg-accent/10 disabled:opacity-50"
                         >
-                          <Sparkles className="h-3 w-3" />
+                          <Bot className="h-3 w-3" />
                           <span>{aiBusy ? "Pensando…" : "Sugerir con IA"}</span>
                         </button>
                         <button

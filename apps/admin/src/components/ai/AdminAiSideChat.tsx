@@ -5,19 +5,28 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Bot,
   CheckCircle2,
   Eye,
   FileText,
   Globe,
+  ImagePlus,
+  Loader2,
   Mail,
   MessageSquarePlus,
   Package,
   Quote,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { AdminRole } from "@/lib/auth";
+import { publicMediaUrl } from "@/lib/format";
+import {
+  ALLOWED_IMAGE_TYPES,
+  inferMediaContentType,
+  type MediaKind,
+  type PresignResponse,
+} from "@/lib/media/storage";
 import {
   AI_WORKFLOWS,
   recommendedWorkflowForPath,
@@ -33,12 +42,20 @@ import { FormattedChatMessage } from "@/components/ai/FormattedChatMessage";
 import { AiDraftVisualPreview } from "@/components/ai/AiDraftVisualPreview";
 
 export const AI_CHAT_STORAGE_KEY = "galene_admin_ai_chat_v1";
+const MAX_CHAT_IMAGE_BYTES = 10 * 1024 * 1024;
+
+export interface ChatImageAttachment {
+  key: string;
+  publicUrl: string;
+  name: string;
+}
 
 interface ChatMessage {
   id: string;
   role: "user" | "model";
   text: string;
   sig?: string;
+  images?: ChatImageAttachment[];
   stepLabel?: string;
   progressPercent?: number;
   quickReplies?: string[];
@@ -52,7 +69,25 @@ interface ChatMessage {
 
 interface StoredChatState {
   workflow: AiWorkflowId | null;
+  sessionEntityId?: string;
   messages: ChatMessage[];
+}
+
+function makeSessionEntityId(): string {
+  return `ai_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+}
+
+function mediaKindForWorkflow(workflow: AiWorkflowId): MediaKind {
+  if (workflow === "product") return "store_product_image";
+  if (workflow === "testimonial") return "testimonial_photo";
+  if (workflow === "seo") return "site_og";
+  return "post_cover";
+}
+
+function maxImagesForWorkflow(workflow: AiWorkflowId): number {
+  if (workflow === "product") return 6;
+  if (workflow === "post" || workflow === "testimonial" || workflow === "seo") return 2;
+  return 3;
 }
 
 function WorkflowIcon({ id, className }: { id: AiWorkflowId; className?: string }) {
@@ -61,7 +96,7 @@ function WorkflowIcon({ id, className }: { id: AiWorkflowId; className?: string 
   if (id === "newsletter") return <Mail className={className} />;
   if (id === "testimonial") return <Quote className={className} />;
   if (id === "seo") return <Globe className={className} />;
-  return <Sparkles className={className} />;
+  return <Bot className={className} />;
 }
 
 function DraftPreviewCard({
@@ -86,19 +121,33 @@ function DraftPreviewCard({
         </span>
       </div>
 
-      {workflow === "product" && (
-        <div className="space-y-1 text-xs">
-          <p className="font-serif text-base font-medium leading-snug">
-            {(draft as ProductDraft).name}
-          </p>
-          <p className="line-clamp-3 text-[#5A6B7E]">{(draft as ProductDraft).description}</p>
-          {(draft as ProductDraft).characteristics.length > 0 && (
+      {workflow === "product" && (() => {
+        const pd = draft as ProductDraft;
+        const firstThumb = pd.images[0] ? publicMediaUrl(pd.images[0].r2_key) : null;
+        return (
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              {firstThumb && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={firstThumb}
+                  alt={pd.images[0]?.alt || pd.name}
+                  className="h-11 w-11 shrink-0 rounded-lg border border-[#E6E0D6] object-cover"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-serif text-base font-medium leading-snug">{pd.name}</p>
+                <p className="line-clamp-2 text-[#5A6B7E]">{pd.description}</p>
+              </div>
+            </div>
             <p className="text-[11px] text-[#6B5430]">
-              {(draft as ProductDraft).characteristics.length} características · SEO incluido
+              {pd.images.length > 0 ? `${pd.images.length} foto${pd.images.length > 1 ? "s" : ""} · ` : ""}
+              {pd.options.length > 0 ? `${pd.options.length} opc. variantes · ` : ""}
+              {pd.characteristics.length} características · SEO listo
             </p>
-          )}
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {workflow === "post" && (
         <div className="space-y-1 text-xs">
@@ -195,10 +244,14 @@ export function AdminAiSideChat({
   const router = useRouter();
   const canEdit = role === "owner" || role === "editor";
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [workflow, setWorkflow] = useState<AiWorkflowId | null>(null);
+  const [sessionEntityId, setSessionEntityId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const [pendingImages, setPendingImages] = useState<ChatImageAttachment[]>([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [previewMsgId, setPreviewMsgId] = useState<string | null>(null);
@@ -215,6 +268,7 @@ export function AdminAiSideChat({
         if (parsed && Array.isArray(parsed.messages)) {
           queueMicrotask(() => {
             setWorkflow(parsed.workflow ?? null);
+            setSessionEntityId(parsed.sessionEntityId || makeSessionEntityId());
             setMessages(parsed.messages);
             setHydrated(true);
           });
@@ -224,18 +278,21 @@ export function AdminAiSideChat({
     } catch {
       // Ignore invalid storage
     }
-    queueMicrotask(() => setHydrated(true));
+    queueMicrotask(() => {
+      setSessionEntityId(makeSessionEntityId());
+      setHydrated(true);
+    });
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      const state: StoredChatState = { workflow, messages };
+      const state: StoredChatState = { workflow, sessionEntityId, messages };
       sessionStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [workflow, messages, hydrated]);
+  }, [workflow, sessionEntityId, messages, hydrated]);
 
   useEffect(() => {
     if (!open) return;
@@ -260,6 +317,8 @@ export function AdminAiSideChat({
     const def = AI_WORKFLOWS.find((w) => w.id === id);
     if (!def) return;
     setWorkflow(id);
+    setSessionEntityId(makeSessionEntityId());
+    setPendingImages([]);
     setErrorMsg(null);
     setInput("");
     setMessages([
@@ -278,27 +337,118 @@ export function AdminAiSideChat({
 
   function startNewChat() {
     setWorkflow(null);
+    setSessionEntityId(makeSessionEntityId());
     setMessages([]);
+    setPendingImages([]);
     setInput("");
     setPreviewMsgId(null);
     setRemainingDaily(null);
     setErrorMsg(null);
   }
 
+  async function uploadFiles(files: FileList | File[]) {
+    if (!workflow || uploadingImages) return;
+    const list = Array.from(files).filter((f) => f.size > 0);
+    if (list.length === 0) return;
+
+    const maxCount = maxImagesForWorkflow(workflow);
+    const remainingSlots = Math.max(0, maxCount - pendingImages.length);
+    if (remainingSlots === 0) {
+      setErrorMsg(`Máximo ${maxCount} imagen${maxCount > 1 ? "es" : ""} por envío en este flujo.`);
+      return;
+    }
+
+    const batch = list.slice(0, remainingSlots);
+    const kind = mediaKindForWorkflow(workflow);
+    const entityId = sessionEntityId || makeSessionEntityId();
+    if (!sessionEntityId) setSessionEntityId(entityId);
+
+    setUploadingImages(true);
+    setErrorMsg(null);
+
+    const uploaded: ChatImageAttachment[] = [];
+    try {
+      for (const file of batch) {
+        const contentType = inferMediaContentType(file.name, file.type);
+        if (contentType === "image/svg+xml" || !ALLOWED_IMAGE_TYPES.has(contentType)) {
+          throw new Error(
+            "Formato no compatible. Usa JPG, PNG, WebP o HEIC (no se permiten SVG)."
+          );
+        }
+        if (file.size > MAX_CHAT_IMAGE_BYTES) {
+          throw new Error("Cada foto debe pesar máximo 10 MB.");
+        }
+
+        const presignRes = await fetch("/api/media/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind,
+            entityId,
+            contentType,
+            sizeBytes: file.size,
+            visibility: "free",
+          }),
+        });
+        const presignData = (await presignRes.json()) as Partial<PresignResponse> & {
+          error?: string;
+        };
+        if (!presignRes.ok || !presignData.uploadUrl || !presignData.key) {
+          throw new Error(presignData.error ?? "No se pudo preparar la subida de la imagen.");
+        }
+
+        const putRes = await fetch(presignData.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error("Error al subir la foto a Cloudflare R2.");
+        }
+
+        const fallbackUrl = publicMediaUrl(presignData.key) ?? "";
+        uploaded.push({
+          key: presignData.key,
+          publicUrl: presignData.publicUrl || fallbackUrl,
+          name: file.name,
+        });
+      }
+
+      if (uploaded.length > 0) {
+        setPendingImages((prev) => [...prev, ...uploaded]);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "No se pudieron subir las fotos.");
+    } finally {
+      setUploadingImages(false);
+    }
+  }
+
   async function sendMessage(rawText?: string) {
-    if (!workflow || sending) return;
-    const text = (rawText ?? input).trim();
-    if (!text) return;
+    if (!workflow || sending || uploadingImages) return;
+    const rawTrimmed = (rawText ?? input).trim();
+    const attachedImages = rawText ? [] : pendingImages;
+    if (!rawTrimmed && attachedImages.length === 0) return;
+
+    const text =
+      rawTrimmed ||
+      (attachedImages.length === 1
+        ? "Adjunto esta foto para este paso."
+        : `Adjunto ${attachedImages.length} fotos para este paso.`);
 
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: "user",
       text,
+      ...(attachedImages.length > 0 ? { images: attachedImages } : {}),
     };
 
     const nextMessages = [...messages, userMsg];
     setMessages(nextMessages);
-    if (!rawText) setInput("");
+    if (!rawText) {
+      setInput("");
+      setPendingImages([]);
+    }
     setSending(true);
     setErrorMsg(null);
 
@@ -307,6 +457,9 @@ export function AdminAiSideChat({
         role: m.role,
         text: m.text,
         ...(m.sig ? { sig: m.sig } : {}),
+        ...(m.role === "user" && m.images && m.images.length > 0
+          ? { images: m.images.map((img) => img.key) }
+          : {}),
       }));
       const res = await fetch("/api/ai/chat", {
         method: "POST",
@@ -407,7 +560,7 @@ export function AdminAiSideChat({
       <div className="flex items-center justify-between gap-2 border-b border-[#252B4A] bg-[#161A31] px-4 py-3 text-[#F6F1E9]">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#B8893E]/20 text-[#E9CD92]">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Bot className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold tracking-wide text-[#F6F1E9]">
@@ -522,7 +675,25 @@ export function AdminAiSideChat({
                   }`}
                 >
                   {m.role === "user" ? (
-                    <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.text}</p>
+                    <div className="space-y-2">
+                      {m.images && m.images.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.images.map((img) => {
+                            const url = img.publicUrl || publicMediaUrl(img.key);
+                            return url ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                key={img.key}
+                                src={url}
+                                alt={img.name}
+                                className="h-16 w-16 rounded-lg border border-white/15 object-cover"
+                              />
+                            ) : null;
+                          })}
+                        </div>
+                      )}
+                      <p className="whitespace-pre-wrap text-[13px] leading-relaxed">{m.text}</p>
+                    </div>
                   ) : (
                     <>
                       <FormattedChatMessage content={m.text} />
@@ -573,6 +744,53 @@ export function AdminAiSideChat({
               </div>
             )}
 
+            {pendingImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 pb-1">
+                {pendingImages.map((img) => {
+                  const url = img.publicUrl || publicMediaUrl(img.key);
+                  return (
+                    <div
+                      key={img.key}
+                      className="relative h-14 w-14 overflow-hidden rounded-lg border border-[#D8C5A0] bg-white"
+                    >
+                      {url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={url} alt={img.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-[10px] text-fg-muted">
+                          Foto
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
+                        }
+                        aria-label={`Quitar ${img.name}`}
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/avif"
+              multiple={workflow === "product" || workflow === "general"}
+              onChange={(e) => {
+                if (e.target.files) {
+                  void uploadFiles(e.target.files);
+                  e.target.value = "";
+                }
+              }}
+              className="hidden"
+            />
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -580,23 +798,51 @@ export function AdminAiSideChat({
               }}
               className="flex items-end gap-2"
             >
+              <button
+                type="button"
+                disabled={sending || uploadingImages}
+                onClick={() => fileInputRef.current?.click()}
+                title="Adjuntar fotos"
+                aria-label="Adjuntar fotos"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-bg text-fg-muted transition hover:border-accent hover:text-fg disabled:opacity-40"
+              >
+                {uploadingImages ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+              </button>
               <textarea
                 rows={2}
                 maxLength={2500}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onPaste={(e) => {
+                  const files = e.clipboardData?.files;
+                  if (files && files.length > 0) {
+                    const imageFiles = Array.from(files).filter((f) =>
+                      f.type.startsWith("image/")
+                    );
+                    if (imageFiles.length > 0) {
+                      e.preventDefault();
+                      void uploadFiles(imageFiles);
+                    }
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     void sendMessage();
                   }
                 }}
-                placeholder="Escribe tu respuesta (Enter para enviar)…"
+                placeholder="Escribe tu respuesta o adjunta fotos…"
                 className="flex-1 resize-none rounded-xl border border-border bg-bg px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
               />
               <button
                 type="submit"
-                disabled={sending || !input.trim()}
+                disabled={
+                  sending || uploadingImages || (!input.trim() && pendingImages.length === 0)
+                }
                 aria-label="Enviar mensaje"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#161A31] text-[#E9CD92] transition hover:bg-[#23284A] disabled:opacity-40"
               >

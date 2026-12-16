@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
+  Bot,
   CheckCircle2,
   Clock,
   Mail,
   RotateCcw,
   Save,
   Send,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { ContentTabs } from "@/components/ContentTabs";
@@ -219,7 +219,7 @@ export function NewsletterComposerClient({
                     : "border-border bg-bg-subtle text-fg hover:border-accent"
                 }`}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#8A6528]" />
+                <Bot className="h-3.5 w-3.5 text-[#8A6528]" />
                 <span>Borrador con IA</span>
               </button>
 
@@ -317,7 +317,7 @@ export function NewsletterComposerClient({
       {aiOpen && canEdit && (
         <div className="space-y-3 rounded-2xl border border-[#D8C5A0] bg-[#FBF8F3] p-4 text-[#1F2340]">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#8A6528]" />
+            <Bot className="h-4 w-4 text-[#8A6528]" />
             <p className="text-xs font-semibold">Redactar newsletter con IA (Gemini)</p>
           </div>
           <div className="grid gap-3 md:grid-cols-[260px_1fr_auto]">
@@ -348,7 +348,7 @@ export function NewsletterComposerClient({
               onClick={() => void generateWithAi()}
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#161A31] px-4 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A] disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+              <Bot className="h-3.5 w-3.5 text-[#E9CD92]" />
               <span>{busyAction === "ai" ? "Redactando…" : "Generar"}</span>
             </button>
           </div>

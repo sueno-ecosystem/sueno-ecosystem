@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import type { Json } from "@galene/shared";
+import type { Database, Json } from "@galene/shared";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   createServiceClient,
@@ -13,6 +13,8 @@ import {
   isAdminStripeConfigured,
   stripeIdempotencyKey,
 } from "@/lib/stripe";
+import { syncStripeProductImages } from "@/lib/store-products-api";
+import { setVariantStripePrice } from "@/lib/store-variant-stripe";
 import { emailBlocksToPlainText, type EmailBlock } from "@/lib/email-blocks";
 import { slugify } from "@/lib/format";
 import { getSiteUrl } from "@/lib/site";
@@ -48,6 +50,14 @@ function uniqueSlug(rawTitle: string): string {
   const base = slugify(rawTitle) || "galene";
   const suffix = crypto.randomUUID().slice(0, 4);
   return `${base.slice(0, 80)}-${suffix}`;
+}
+
+function cartesian<T>(arrays: T[][]): T[][] {
+  if (arrays.length === 0) return [];
+  return arrays.reduce<T[][]>(
+    (acc, curr) => acc.flatMap((prev) => curr.map((item) => [...prev, item])),
+    [[]]
+  );
 }
 
 export async function POST(req: Request) {
@@ -154,6 +164,9 @@ export async function POST(req: Request) {
       );
     }
 
+    let stripeProductId: string | null = null;
+    let effectiveLivemode = livemode;
+
     if (isAdminStripeConfigured()) {
       try {
         const stripe = getAdminStripe();
@@ -171,11 +184,13 @@ export async function POST(req: Request) {
           },
           { idempotencyKey: stripeIdempotencyKey("prod-create", [created.id]) }
         );
+        stripeProductId = stripeProduct.id;
+        effectiveLivemode = Boolean(stripeProduct.livemode);
         await service
           .from("store_products")
           .update({
-            stripe_product_id: stripeProduct.id,
-            livemode: Boolean(stripeProduct.livemode),
+            stripe_product_id: stripeProductId,
+            livemode: effectiveLivemode,
             updated_by: user.id,
           })
           .eq("id", created.id);
@@ -184,12 +199,169 @@ export async function POST(req: Request) {
       }
     }
 
+    // 1b. Attach uploaded product photos (always products/... R2 keys)
+    const productImages = (d.images ?? [])
+      .filter((img) => img.r2_key.startsWith("products/"))
+      .slice(0, 8);
+    if (productImages.length > 0) {
+      const { data: insertedImgs } = await service
+        .from("store_product_images")
+        .insert(
+          productImages.map((img, idx) => ({
+            product_id: created.id,
+            r2_key: img.r2_key,
+            alt: img.alt?.trim() || d.name,
+            sort: idx,
+          }))
+        )
+        .select("id");
+
+      if (insertedImgs && insertedImgs.length > 0 && stripeProductId) {
+        try {
+          await syncStripeProductImages(created.id, stripeProductId, insertedImgs[0]!.id);
+        } catch {
+          // Non-blocking: images are saved in Supabase regardless of Stripe sync.
+        }
+      }
+    }
+
+    // 1c. Create options & variants (or Default variant so StoreProductEditor works immediately)
+    const validOptions = (d.options ?? [])
+      .map((opt) => ({
+        name: opt.name.trim(),
+        values: opt.values.map((v) => v.trim()).filter(Boolean),
+      }))
+      .filter((opt) => opt.name && opt.values.length > 0);
+    const combosCount = validOptions.reduce((acc, opt) => acc * opt.values.length, 1);
+
+    const createdVariants: Array<Database["public"]["Tables"]["store_product_variants"]["Row"]> = [];
+    const trackInventory = d.stock !== null && d.stock !== undefined;
+    const initialStock = d.stock ?? 0;
+
+    if (validOptions.length > 0 && combosCount <= 30) {
+      const optionValueGroups: Array<Array<{ id: string; value: string }>> = [];
+      for (let i = 0; i < validOptions.length; i++) {
+        const opt = validOptions[i]!;
+        const { data: optRow } = await service
+          .from("store_product_options")
+          .insert({ product_id: created.id, name: opt.name, position: i + 1 })
+          .select("id")
+          .single();
+        if (!optRow) continue;
+
+        const { data: valRows } = await service
+          .from("store_product_option_values")
+          .insert(
+            opt.values.map((value, idx) => ({
+              option_id: optRow.id,
+              value,
+              position: idx,
+              swatch_hex: null,
+            }))
+          )
+          .select("id, value")
+          .order("position", { ascending: true });
+        if (valRows && valRows.length > 0) {
+          optionValueGroups.push(valRows);
+        }
+      }
+
+      const combos = cartesian(optionValueGroups);
+      for (let idx = 0; idx < combos.length; idx++) {
+        const combo = combos[idx]!;
+        const title = combo.map((c) => c.value).join(" / ");
+        const { data: vRow } = await service
+          .from("store_product_variants")
+          .insert({
+            product_id: created.id,
+            title,
+            is_default: false,
+            stock: initialStock,
+            track_inventory: trackInventory,
+            allow_backorder: false,
+            low_stock_threshold: 5,
+            active: true,
+            position: idx,
+            livemode: effectiveLivemode,
+          })
+          .select("*")
+          .single();
+        if (vRow) {
+          createdVariants.push(vRow);
+          await service.from("store_product_variant_values").insert(
+            combo.map((c) => ({
+              variant_id: vRow.id,
+              option_value_id: c.id,
+            }))
+          );
+        }
+      }
+    }
+
+    if (createdVariants.length === 0) {
+      const { data: defaultVariant } = await service
+        .from("store_product_variants")
+        .insert({
+          product_id: created.id,
+          title: "Default",
+          is_default: true,
+          stock: initialStock,
+          track_inventory: trackInventory,
+          allow_backorder: false,
+          low_stock_threshold: 5,
+          active: true,
+          position: 0,
+          stripe_product_id: stripeProductId,
+          livemode: effectiveLivemode,
+        })
+        .select("*")
+        .single();
+      if (defaultVariant) createdVariants.push(defaultVariant);
+    }
+
+    // 1d. Optional owner-only initial price (non-blocking)
+    if (d.price && isAdminStripeConfigured() && createdVariants.length > 0) {
+      const { data: role } = await supabase.rpc("admin_role");
+      if (role === "owner") {
+        try {
+          const stripe = getAdminStripe();
+          const productMini = {
+            id: created.id,
+            name: d.name,
+            description: d.description,
+            type: "physical",
+            status: "draft",
+            livemode: effectiveLivemode,
+          };
+          for (const v of createdVariants) {
+            await setVariantStripePrice({
+              stripe,
+              service,
+              actorId: user.id,
+              product: productMini,
+              variant: v,
+              amount: d.price.amount_minor,
+              currency: d.price.currency,
+              interval: null,
+            });
+          }
+        } catch {
+          // Non-blocking: draft, photos, and variants remain saved even if price sync fails.
+        }
+      }
+    }
+
     await logAdminAudit({
       actor: user.id,
       tableName: "store_products",
       rowId: created.id,
       action: "ai_draft_created",
-      newData: { name: d.name, slug } as unknown as Json,
+      newData: {
+        name: d.name,
+        slug,
+        imageCount: productImages.length,
+        variantCount: createdVariants.length,
+      } as unknown as Json,
     });
 
     return NextResponse.json(
@@ -217,11 +389,14 @@ export async function POST(req: Request) {
       ? d.pillar
       : (pillars?.[0]?.slug ?? "calma");
 
+    const coverKey = d.cover_key && d.cover_key.startsWith("posts/") ? d.cover_key : null;
+
     const { data: created, error } = await supabase
       .from("posts")
       .insert({
         slug: uniqueSlug(d.title_es),
         type: d.post_type,
+        cover_key: coverKey,
         title: d.title_en,
         title_es: d.title_es,
         excerpt: d.excerpt_en,
@@ -351,6 +526,9 @@ export async function POST(req: Request) {
       .limit(1)
       .maybeSingle();
 
+    const testimonialImageKey =
+      d.image_key && d.image_key.startsWith("testimonials/") ? d.image_key : null;
+
     const nextPosition = (lastRow?.position ?? -1) + 1;
     const { data: created, error } = await supabase
       .from("testimonials")
@@ -361,6 +539,7 @@ export async function POST(req: Request) {
         context_es: d.context_es,
         context_en: d.context_en,
         tone: d.tone,
+        image_key: testimonialImageKey,
         status: "draft",
         position: nextPosition,
         updated_by: user.id,
@@ -398,7 +577,8 @@ export async function POST(req: Request) {
   }
 
   // 5. SITE SEO DRAFTS (ES + EN)
-  const { es, en } = payload.draft;
+  const { es, en, og_image_key } = payload.draft;
+  const validOgKey = og_image_key && og_image_key.startsWith("site/og/") ? og_image_key : null;
   const { data: existingRows } = await supabase
     .from("site_content")
     .select("locale, draft_value")
@@ -417,7 +597,11 @@ export async function POST(req: Request) {
       {
         key: "site.seo",
         locale: loc,
-        draft_value: { ...prev, ...vals } as unknown as NonNullable<Json>,
+        draft_value: {
+          ...prev,
+          ...vals,
+          ...(validOgKey ? { og_image_key: validOgKey } : {}),
+        } as unknown as NonNullable<Json>,
       },
       { onConflict: "key,locale" }
     );

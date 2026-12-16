@@ -96,9 +96,15 @@ export class GeminiError extends Error {
   }
 }
 
+export interface GeminiInlineImage {
+  mimeType: string;
+  dataBase64: string;
+}
+
 export interface GeminiChatTurn {
   role: "user" | "model";
   text: string;
+  images?: GeminiInlineImage[];
 }
 
 export async function callGeminiChatJson<T>({
@@ -123,10 +129,23 @@ export async function callGeminiChatJson<T>({
   const model = /^[a-zA-Z0-9._-]+$/.test(rawModel) ? rawModel : DEFAULT_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-  const contents = history.map((turn) => ({
-    role: turn.role,
-    parts: [{ text: turn.text }],
-  }));
+  const contents = history.map((turn) => {
+    const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+      { text: turn.text },
+    ];
+    for (const img of turn.images ?? []) {
+      parts.push({
+        inlineData: {
+          mimeType: img.mimeType,
+          data: img.dataBase64,
+        },
+      });
+    }
+    return {
+      role: turn.role,
+      parts,
+    };
+  });
 
   let res: Response;
   try {

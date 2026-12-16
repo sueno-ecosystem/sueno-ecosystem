@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Eye, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, CheckCircle2, Eye } from "lucide-react";
 import { AdminPreviewModal } from "@/components/AdminPreviewModal";
+import { formatMinorCurrency, publicMediaUrl } from "@/lib/format";
 import type {
   AiWorkflowId,
   AnyWorkflowDraft,
@@ -176,6 +177,7 @@ export function AiDraftVisualPreview({
   onApply: () => void;
 }) {
   const [previewLocale, setPreviewLocale] = useState<"es" | "en">("es");
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   if (!draft) return null;
 
@@ -214,24 +216,104 @@ export function AiDraftVisualPreview({
       <div className="space-y-6 px-5 py-7 sm:px-8">
         {workflow === "product" && (() => {
           const p = draft as ProductDraft;
+          const clampedIdx =
+            p.images.length > 0 ? Math.min(activeImageIdx, p.images.length - 1) : 0;
+          const activeImg = p.images[clampedIdx] ?? null;
+          const activeUrl = activeImg ? publicMediaUrl(activeImg.r2_key) : null;
+
           return (
             <div className="space-y-6">
               <div className="grid gap-6 @md:grid-cols-2">
-                <div className="flex aspect-[4/5] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8C5A0] bg-[#F4EFE6] p-6 text-center">
-                  <p className="font-serif text-lg text-[#1F2340]">Fotos del producto</p>
-                  <p className="mt-1 text-xs text-[#5A6B7E]">
-                    Se subirán en el siguiente paso dentro del editor de producto.
-                  </p>
+                <div className="space-y-2.5">
+                  {activeUrl ? (
+                    <div className="aspect-[4/5] overflow-hidden rounded-2xl border border-[#E6E0D6] bg-[#F4EFE6]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeUrl}
+                        alt={activeImg?.alt || p.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex aspect-[4/5] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8C5A0] bg-[#F4EFE6] p-6 text-center">
+                      <p className="font-serif text-lg text-[#1F2340]">Fotos del producto</p>
+                      <p className="mt-1 text-xs text-[#5A6B7E]">
+                        Puedes subirlas en el editor de producto o adjuntarlas en el chat.
+                      </p>
+                    </div>
+                  )}
+
+                  {p.images.length > 1 && (
+                    <div className="flex flex-wrap gap-2">
+                      {p.images.map((img, idx) => {
+                        const thumbUrl = publicMediaUrl(img.r2_key);
+                        if (!thumbUrl) return null;
+                        return (
+                          <button
+                            key={img.r2_key}
+                            type="button"
+                            onClick={() => setActiveImageIdx(idx)}
+                            className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition ${
+                              idx === clampedIdx
+                                ? "border-[#B8893E]"
+                                : "border-transparent opacity-75 hover:opacity-100"
+                            }`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={thumbUrl}
+                              alt={img.alt || p.name}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-4">
-                  <span className="inline-block rounded-full bg-[#EFE7D9] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A6528]">
-                    Galene Atelier
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-block rounded-full bg-[#EFE7D9] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A6528]">
+                      Galene Atelier
+                    </span>
+                    {typeof p.stock === "number" && (
+                      <span className="rounded-full bg-[#EFE7D9] px-2.5 py-0.5 text-[10px] font-medium text-[#5A6B7E]">
+                        Stock inicial: {p.stock}
+                      </span>
+                    )}
+                  </div>
                   <h1 className="font-serif text-3xl font-medium leading-[1.08] text-[#1F2340]">
                     {p.name}
                   </h1>
+                  {p.price && (
+                    <p className="text-lg font-medium text-[#1F2340]">
+                      {formatMinorCurrency(p.price.amount_minor, p.price.currency)}
+                    </p>
+                  )}
                   <p className="text-sm leading-relaxed text-[#33384F]">{p.description}</p>
+
+                  {p.options.length > 0 && (
+                    <div className="space-y-2 rounded-xl border border-[#E6E0D6] bg-white/70 p-3.5">
+                      {p.options.map((opt, oIdx) => (
+                        <div key={oIdx} className="space-y-1">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A6528]">
+                            {opt.name}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {opt.values.map((val, vIdx) => (
+                              <span
+                                key={vIdx}
+                                className="rounded-full border border-[#D8C5A0] bg-[#FBF8F3] px-2.5 py-0.5 text-[11px] text-[#1F2340]"
+                              >
+                                {val}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {p.why_we_made_it && (
                     <div className="rounded-xl border border-[#E6E0D6] bg-white/80 p-3.5">
@@ -295,8 +377,15 @@ export function AiDraftVisualPreview({
           const title = isEn ? post.title_en : post.title_es;
           const excerpt = isEn ? post.excerpt_en : post.excerpt_es;
           const blocks = isEn ? post.body_en : post.body_es;
+          const coverUrl = post.cover_key ? publicMediaUrl(post.cover_key) : null;
           return (
             <article className="mx-auto max-w-[640px] space-y-5">
+              {coverUrl && (
+                <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-[#E6E0D6]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={coverUrl} alt={title} className="h-full w-full object-cover" />
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="rounded-full bg-[#EFE7D9] px-2.5 py-0.5 font-semibold uppercase tracking-[0.14em] text-[#8A6528]">
                   {post.post_type} · {post.pillar}
@@ -345,22 +434,34 @@ export function AiDraftVisualPreview({
           const t = draft as TestimonialDraft;
           const style = TONE_STYLES[t.tone] ?? TONE_STYLES.noche;
           const isEn = previewLocale === "en";
+          const photoUrl = t.image_key ? publicMediaUrl(t.image_key) : null;
           return (
             <div className="mx-auto max-w-[360px]">
               <div
-                className="flex min-h-[380px] flex-col justify-between rounded-2xl p-6 shadow-md"
+                className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-2xl p-6 shadow-md"
                 style={{ background: style.bg, color: style.text }}
               >
+                {photoUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={photoUrl}
+                      alt={t.name}
+                      className="absolute inset-0 h-full w-full object-cover opacity-35"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/20" />
+                  </>
+                )}
                 <span
-                  className="w-fit rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]"
+                  className="relative z-10 w-fit rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]"
                   style={{ backgroundColor: style.pillBg, color: style.pillText }}
                 >
                   {t.name}
                 </span>
-                <p className="font-serif text-xl leading-snug">
+                <p className="relative z-10 font-serif text-xl leading-snug">
                   &ldquo;{isEn && t.quote_en ? t.quote_en : t.quote_es}&rdquo;
                 </p>
-                <p className="text-xs opacity-80">
+                <p className="relative z-10 text-xs opacity-80">
                   {isEn && t.context_en ? t.context_en : t.context_es}
                 </p>
               </div>
@@ -371,10 +472,21 @@ export function AiDraftVisualPreview({
         {workflow === "seo" && (() => {
           const seo = draft as SeoDraft;
           const active = previewLocale === "en" ? seo.en : seo.es;
+          const ogUrl = seo.og_image_key ? publicMediaUrl(seo.og_image_key) : null;
           const url =
             previewLocale === "en" ? "https://galenesleep.com/en" : "https://galenesleep.com";
           return (
             <div className="mx-auto max-w-[600px] space-y-4">
+              {ogUrl && (
+                <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ogUrl}
+                    alt={active.home_title}
+                    className="aspect-[1200/630] w-full object-cover"
+                  />
+                </div>
+              )}
               <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1F2340] font-serif text-sm text-[#F6F1E9]">
@@ -433,7 +545,7 @@ export function AiDraftVisualPreview({
             onClick={onApply}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#161A31] px-5 text-xs font-semibold text-[#F6F1E9] hover:bg-[#23284A] disabled:opacity-50"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
+            <Bot className="h-3.5 w-3.5 text-[#E9CD92]" />
             <span>
               {applying ? "Guardando borrador…" : "Guardar como borrador y abrir editor"}
             </span>
