@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
   FileText,
   Globe,
   Mail,
@@ -29,6 +30,7 @@ import {
   type TestimonialDraft,
 } from "@/lib/ai/workflows";
 import { FormattedChatMessage } from "@/components/ai/FormattedChatMessage";
+import { AiDraftVisualPreview } from "@/components/ai/AiDraftVisualPreview";
 
 const STORAGE_KEY = "galene_admin_ai_chat_v1";
 
@@ -64,15 +66,13 @@ function WorkflowIcon({ id, className }: { id: AiWorkflowId; className?: string 
 function DraftPreviewCard({
   workflow,
   draft,
-  applying,
   appliedResult,
-  onApply,
+  onPreview,
 }: {
   workflow: AiWorkflowId;
   draft: AnyWorkflowDraft;
-  applying: boolean;
   appliedResult?: { label: string; redirectTo: string } | null;
-  onApply: () => void;
+  onPreview: () => void;
 }) {
   return (
     <div className="mt-2.5 space-y-2.5 rounded-xl border border-[#D8C5A0] bg-[#FBF8F3] p-3 text-[#1F2340]">
@@ -143,28 +143,37 @@ function DraftPreviewCard({
       )}
 
       {appliedResult ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs text-emerald-800">
-          <span className="flex items-center gap-1.5 font-medium">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{appliedResult.label}</span>
-          </span>
-          <Link
-            href={appliedResult.redirectTo}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold underline"
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-xs text-emerald-800">
+            <span className="flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{appliedResult.label}</span>
+            </span>
+            <Link
+              href={appliedResult.redirectTo}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold underline"
+            >
+              <span>Abrir</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={onPreview}
+            className="inline-flex min-h-[32px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#D8C5A0] bg-white px-3 text-[11px] font-medium text-[#1F2340] hover:bg-[#F4EFE6]"
           >
-            <span>Abrir</span>
-            <ArrowRight className="h-3 w-3" />
-          </Link>
+            <Eye className="h-3.5 w-3.5 text-[#8A6528]" />
+            <span>Visualizar otra vez</span>
+          </button>
         </div>
       ) : (
         <button
           type="button"
-          disabled={applying}
-          onClick={onApply}
-          className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#161A31] px-3 text-xs font-semibold text-[#F6F1E9] transition hover:bg-[#23284A] disabled:opacity-50"
+          onClick={onPreview}
+          className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#161A31] px-3 text-xs font-semibold text-[#F6F1E9] transition hover:bg-[#23284A]"
         >
-          <Sparkles className="h-3.5 w-3.5 text-[#E9CD92]" />
-          <span>{applying ? "Creando borrador…" : "Crear borrador y abrir"}</span>
+          <Eye className="h-3.5 w-3.5 text-[#E9CD92]" />
+          <span>Visualizar borrador antes de guardar</span>
         </button>
       )}
     </div>
@@ -191,6 +200,7 @@ export function AdminAiSideChat({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [previewMsgId, setPreviewMsgId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -268,6 +278,7 @@ export function AdminAiSideChat({
     setWorkflow(null);
     setMessages([]);
     setInput("");
+    setPreviewMsgId(null);
     setErrorMsg(null);
   }
 
@@ -363,6 +374,7 @@ export function AdminAiSideChat({
       setMessages((prev) =>
         prev.map((m) => (m.id === msg.id ? { ...m, appliedResult } : m))
       );
+      setPreviewMsgId(null);
       router.push(json.redirectTo);
       router.refresh();
     } catch {
@@ -507,9 +519,8 @@ export function AdminAiSideChat({
                         <DraftPreviewCard
                           workflow={workflow}
                           draft={m.draft}
-                          applying={applyingId === m.id}
                           appliedResult={m.appliedResult}
-                          onApply={() => void applyDraft(m)}
+                          onPreview={() => setPreviewMsgId(m.id)}
                         />
                       )}
                     </>
@@ -581,14 +592,31 @@ export function AdminAiSideChat({
                 <Send className="h-4 w-4" />
               </button>
             </form>
+            <p className="text-[10px] text-fg-muted">
+              Todo lo generado se guarda solo como borrador y pasa por vista previa antes de
+              publicarse.
+            </p>
           </div>
         </>
       )}
     </div>
   );
 
+  const previewMsg = previewMsgId ? messages.find((m) => m.id === previewMsgId) ?? null : null;
+
   return (
     <>
+      {workflow && previewMsg?.draft && (
+        <AiDraftVisualPreview
+          open={Boolean(previewMsg)}
+          workflow={workflow}
+          draft={previewMsg.draft}
+          applying={applyingId === previewMsg.id}
+          appliedResult={previewMsg.appliedResult}
+          onClose={() => setPreviewMsgId(null)}
+          onApply={() => void applyDraft(previewMsg)}
+        />
+      )}
       {/* Desktop Sticky Right Panel */}
       <aside
         aria-label="Asistente Galene"

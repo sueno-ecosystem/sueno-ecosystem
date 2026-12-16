@@ -189,6 +189,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: true,
+        status: "draft",
         id: created.id,
         label: `Borrador "${created.name}" creado.`,
         redirectTo: `/products/${created.id}`,
@@ -242,6 +243,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: true,
+        status: "draft",
         id: created.id,
         label: `Borrador "${created.title_es || d.title_es}" creado.`,
         redirectTo: `/posts/${created.id}`,
@@ -307,6 +309,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: true,
+        status: "draft",
         label: "Borrador de newsletter guardado.",
         redirectTo: "/newsletter",
       },
@@ -351,6 +354,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: true,
+        status: "draft",
         id: created.id,
         label: `Borrador de testimonio de ${created.name} guardado.`,
         redirectTo: "/testimonials",
@@ -396,6 +400,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ok: true,
+      status: "draft",
       label: "Borradores SEO (ES + EN) guardados.",
       redirectTo: "/pages?section=seo",
     },

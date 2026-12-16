@@ -332,7 +332,8 @@ Formato de respuesta OBLIGATORIO (JSON válido, sin texto fuera del JSON):
   "draft": null
 }
 ${currentPath ? `\nLa editora está viendo ahora la ruta: ${currentPath}` : ""}
-Si la usuaria pide "generar ya" o ya dio los datos mínimos, marca ready_to_create = true y entrega el objeto draft completo listo para guardar como borrador.`;
+REGLA DE PUBLICACIÓN: Todo lo que se cree desde este chat se guarda SIEMPRE exclusivamente como **borrador (draft)** para que ella lo visualice en pantalla antes de publicar. Nunca digas que algo ya se publicó ni que salió en vivo.
+Si la usuaria pide "generar ya" o ya dio los datos mínimos, marca ready_to_create = true y entrega el objeto draft completo listo para visualizar y guardar como borrador.`;
 
   try {
     const result = await callGeminiChatJson({
