@@ -40,9 +40,11 @@ export function getSiteUrl(requestOrigin?: string): string {
     return requestOrigin.replace(/\/+$/, "");
   }
 
-  const vercelUrl = process.env.VERCEL_URL?.trim().replace(/\/+$/, "");
-  if (vercelUrl && isAllowedOrigin(`https://${vercelUrl}`)) {
-    return `https://${vercelUrl}`;
+  if (process.env.VERCEL_ENV === "preview") {
+    const vercelUrl = process.env.VERCEL_URL?.trim().replace(/\/+$/, "");
+    if (vercelUrl && isAllowedOrigin(`https://${vercelUrl}`)) {
+      return `https://${vercelUrl}`;
+    }
   }
 
   return DEFAULT_SITE_URL;
