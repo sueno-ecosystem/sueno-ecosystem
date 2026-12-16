@@ -66,6 +66,7 @@ export function TurnstileWidget({
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme: "light",
+          appearance: "interaction-only",
           callback: (token: string) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
           "error-callback": () => onTokenRef.current(null),
@@ -103,7 +104,7 @@ export function TurnstileWidget({
   return (
     <div
       ref={containerRef}
-      className="mt-4 min-h-[65px]"
+      className="mt-3 max-w-full overflow-hidden empty:mt-0 empty:hidden"
       aria-label="Verificación de seguridad"
     />
   );
