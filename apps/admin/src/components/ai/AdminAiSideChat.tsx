@@ -18,6 +18,7 @@ import {
   Package,
   Quote,
   Send,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import type { AdminRole } from "@/lib/auth";
@@ -681,50 +682,15 @@ export function AdminAiSideChat({
         }`}
       >
         {!workflow ? (
-          <div className="space-y-4 pt-1">
-            <div className="flex flex-col items-center">
-              <GaleneRingIntro maxWidth={154} compact />
-            </div>
-
-            {/* Opening Assistant Bubble with Little Option Pills */}
-            <div className="flex flex-col items-start">
-              <div className="w-full max-w-[96%] rounded-2xl rounded-tl-sm border border-[#E9CD92]/25 bg-[#1F2442] p-4 text-[#F6F1E9] shadow-sm">
-                <div className="mb-1.5 flex items-center gap-1.5">
-                  <Bot className="h-3.5 w-3.5 text-[#E9CD92]" />
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#E9CD92]">
-                    Galene · Borradores
-                  </span>
-                </div>
-                <p className="font-serif text-[20px] font-medium leading-snug text-[#F6F1E9]">
-                  ¿Qué creamos hoy?
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#C9CFD6]">
-                  Elige una opción para guiarte paso a paso o escríbeme directo. Todo se guarda en
-                  borrador hasta que tú lo apruebes.
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {orderedWorkflows.map((wf) => {
-                    const isRec = wf.id === recommendedId && wf.id !== "general";
-                    return (
-                      <button
-                        key={wf.id}
-                        type="button"
-                        onClick={() => startWorkflow(wf.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
-                          isRec
-                            ? "border-[#E9CD92] bg-[#E9CD92] text-[#1F2340] hover:bg-[#DFC07D]"
-                            : "border-[#E9CD92]/30 bg-[#161A31]/80 text-[#F6F1E9] hover:border-[#E9CD92] hover:bg-[#272D52]"
-                        }`}
-                      >
-                        <WorkflowIcon id={wf.id} className="h-3 w-3 shrink-0" />
-                        <span>{wf.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+          <div className="flex min-h-full flex-col items-center justify-center px-4 text-center">
+            <GaleneRingIntro maxWidth={184} compact />
+            <p className="mt-4 font-serif text-2xl font-medium leading-tight text-[#F6F1E9]">
+              ¿Qué creamos hoy?
+            </p>
+            <p className="mt-1.5 max-w-[30ch] text-xs leading-relaxed text-[#C9CFD6]/80">
+              Elige un proceso en <span className="text-[#E9CD92]">Opciones</span> o escribe
+              directo. Todo queda en borrador.
+            </p>
           </div>
         ) : (
           messages.map((m) => (
@@ -801,11 +767,8 @@ export function AdminAiSideChat({
         <div ref={bottomRef} />
       </div>
 
-      {/* Dropup Options Menu + Midnight Blue Composer */}
-      <div
-        ref={dropupRef}
-        className="relative space-y-2 border-t border-[#E9CD92]/20 bg-[#12162A] p-3"
-      >
+      {/* Gemini-style Unified Composer + Dropup Options */}
+      <div ref={dropupRef} className="relative bg-[#161A31] px-3 pb-3 pt-1">
         {/* Dropup Menu */}
         {dropupOpen && (
           <div className="absolute bottom-full left-3 right-3 z-30 mb-2 max-h-[58vh] overflow-y-auto rounded-2xl border border-[#E9CD92]/35 bg-[#1B203D] p-2 text-[#F6F1E9] shadow-2xl">
@@ -869,70 +832,6 @@ export function AdminAiSideChat({
           </div>
         )}
 
-        {/* Dropup Toggle Bar + Remaining Quota */}
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setDropupOpen((v) => !v)}
-            aria-expanded={dropupOpen}
-            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#E9CD92]/30 bg-[#1F2442] px-2.5 text-[11px] font-medium text-[#E9CD92] transition hover:border-[#E9CD92]/60 hover:bg-[#272D52]"
-          >
-            {workflow ? (
-              <WorkflowIcon id={workflow} className="h-3 w-3 shrink-0" />
-            ) : (
-              <Bot className="h-3 w-3 shrink-0" />
-            )}
-            <span>{activeWorkflowDef ? activeWorkflowDef.label : "Opciones"}</span>
-            {workflow && activeQuickReplies.length > 0 && !sending && (
-              <span className="text-[10px] text-[#C9CFD6]">
-                · {activeQuickReplies.length} sug.
-              </span>
-            )}
-            <ChevronUp
-              className={`h-3 w-3 transition-transform ${dropupOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-
-          {remainingDaily !== null && remainingDaily <= 15 && (
-            <span className="shrink-0 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200">
-              {remainingDaily} rest. hoy
-            </span>
-          )}
-        </div>
-
-        {pendingImages.length > 0 && (
-          <div className="flex flex-wrap gap-2 pb-1">
-            {pendingImages.map((img) => {
-              const url = img.publicUrl || publicMediaUrl(img.key);
-              return (
-                <div
-                  key={img.key}
-                  className="relative h-14 w-14 overflow-hidden rounded-xl border border-[#E9CD92]/50 bg-[#1F2442] shadow-xs"
-                >
-                  {url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={url} alt={img.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[10px] text-[#C9CFD6]">
-                      Foto
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
-                    }
-                    aria-label={`Quitar ${img.name}`}
-                    className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#12162A]/90 text-white hover:bg-black"
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         <input
           ref={fileInputRef}
           type="file"
@@ -952,22 +851,41 @@ export function AdminAiSideChat({
             e.preventDefault();
             void sendMessage();
           }}
-          className="flex items-end gap-1.5 rounded-2xl border border-[#E9CD92]/25 bg-[#1B203D] p-1.5 shadow-xs transition focus-within:border-[#E9CD92]/60"
+          className="rounded-3xl border border-[#E9CD92]/25 bg-[#1B203D] p-2.5 shadow-sm transition focus-within:border-[#E9CD92]/60"
         >
-          <button
-            type="button"
-            disabled={sending || uploadingImages}
-            onClick={() => fileInputRef.current?.click()}
-            title="Adjuntar fotos"
-            aria-label="Adjuntar fotos"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#C9CFD6] transition hover:bg-[#272D52] hover:text-[#E9CD92] disabled:opacity-40"
-          >
-            {uploadingImages ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#E9CD92]" />
-            ) : (
-              <ImagePlus className="h-4 w-4" />
-            )}
-          </button>
+          {pendingImages.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2 px-1">
+              {pendingImages.map((img) => {
+                const url = img.publicUrl || publicMediaUrl(img.key);
+                return (
+                  <div
+                    key={img.key}
+                    className="relative h-14 w-14 overflow-hidden rounded-xl border border-[#E9CD92]/50 bg-[#1F2442] shadow-xs"
+                  >
+                    {url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={url} alt={img.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[10px] text-[#C9CFD6]">
+                        Foto
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingImages((prev) => prev.filter((item) => item.key !== img.key))
+                      }
+                      aria-label={`Quitar ${img.name}`}
+                      className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#12162A]/90 text-white hover:bg-black"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <textarea
             rows={2}
             maxLength={2500}
@@ -989,20 +907,77 @@ export function AdminAiSideChat({
                 void sendMessage();
               }
             }}
-            placeholder="Escribe tu mensaje o arrastra fotos…"
-            className="flex-1 resize-none bg-transparent px-1.5 py-1.5 text-sm text-[#F6F1E9] placeholder:text-[#C9CFD6]/60 focus:outline-none"
+            placeholder="Pregúntale a Galene o arrastra fotos…"
+            className="w-full resize-none bg-transparent px-1.5 py-1 text-sm text-[#F6F1E9] placeholder:text-[#C9CFD6]/60 focus:outline-none"
           />
-          <button
-            type="submit"
-            disabled={sending || uploadingImages || (!input.trim() && pendingImages.length === 0)}
-            aria-label="Enviar mensaje"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9CD92] text-[#1F2340] transition hover:bg-[#DFC07D] disabled:opacity-40"
-          >
-            <Send className="h-4 w-4" />
-          </button>
+
+          {/* Bottom Toolbar Inside Same Container (Images + Options Dropup + Send) */}
+          <div className="mt-1 flex items-center justify-between gap-2 pt-1">
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                disabled={sending || uploadingImages}
+                onClick={() => fileInputRef.current?.click()}
+                title="Adjuntar fotos"
+                aria-label="Adjuntar fotos"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#C9CFD6] transition hover:bg-[#272D52] hover:text-[#E9CD92] disabled:opacity-40"
+              >
+                {uploadingImages ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#E9CD92]" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDropupOpen((v) => !v)}
+                aria-expanded={dropupOpen}
+                className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-[#C9CFD6] transition hover:bg-[#272D52] hover:text-[#F6F1E9]"
+              >
+                {workflow ? (
+                  <WorkflowIcon id={workflow} className="h-3.5 w-3.5 shrink-0 text-[#E9CD92]" />
+                ) : (
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[#E9CD92]" />
+                )}
+                <span className="truncate">
+                  {activeWorkflowDef ? activeWorkflowDef.label : "Opciones"}
+                </span>
+                {workflow && activeQuickReplies.length > 0 && !sending && (
+                  <span className="shrink-0 text-[10px] text-[#E9CD92]">
+                    · {activeQuickReplies.length}
+                  </span>
+                )}
+                <ChevronUp
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                    dropupOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {remainingDaily !== null && remainingDaily <= 15 && (
+                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+                  {remainingDaily} rest.
+                </span>
+              )}
+              <button
+                type="submit"
+                disabled={
+                  sending || uploadingImages || (!input.trim() && pendingImages.length === 0)
+                }
+                aria-label="Enviar mensaje"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E9CD92] text-[#1F2340] transition hover:bg-[#DFC07D] disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
         </form>
-        <p className="text-[10px] text-[#C9CFD6]/75">
-          Todo se guarda solo como borrador para visualizarse antes de publicar.
+
+        <p className="mt-2 text-center text-[10px] text-[#C9CFD6]/65">
+          Todo se guarda solo como borrador antes de publicar.
         </p>
       </div>
     </div>
