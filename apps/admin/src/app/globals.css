@@ -226,6 +226,14 @@ body {
   animation: jxFlick 3.4s ease-in-out infinite;
 }
 
+.jx-chat-bleed .jx-l {
+  left: -150%;
+}
+
+.jx-chat-bleed .jx-r {
+  right: -150%;
+}
+
 @keyframes jxDraw {
   to {
     clip-path: inset(0 0 0 0);
