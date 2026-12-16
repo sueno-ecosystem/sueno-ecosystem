@@ -1,3 +1,5 @@
+# Documentation only — do NOT run `supabase config push`.
+# Site URL, Resend SMTP, and auth rate limits are managed directly in the Supabase Dashboard.
 project_id = "nysjjoesskchjxznjuor"
 
 [auth]
@@ -24,6 +26,12 @@ enable_confirmations = true
 max_frequency = "1m0s"
 otp_length = 8
 otp_expiry = 3600
+
+# [auth.email.smtp]
+# managed in dashboard (Resend SMTP configured with sender hola@galenesleep.com)
+
+# [auth.rate_limit]
+# managed in dashboard
 
 [functions.stripe-webhook]
 verify_jwt = false
