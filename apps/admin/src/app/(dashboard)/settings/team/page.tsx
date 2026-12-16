@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/service";
 import { getAdminSession } from "@/lib/auth";
-import { TeamManager, type PartnerCardItem } from "@/components/settings/TeamManager";
+import {
+  TeamManager,
+  type PartnerCardItem,
+  type TeamAdminItem,
+} from "@/components/settings/TeamManager";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +33,34 @@ export default async function TeamSettingsPage({
       canEdit ? supabase.from("partner_deals").select("*") : Promise.resolve({ data: [] }),
     ]);
 
+  let teamAdmins: TeamAdminItem[] = (admins ?? []).map((a) => ({
+    ...a,
+    email: a.user_id === session.userId ? session.email : null,
+    lastSignInAt: null,
+  }));
+
+  if (isServiceRoleConfigured() && (admins?.length ?? 0) > 0) {
+    const service = createServiceClient();
+    teamAdmins = await Promise.all(
+      (admins ?? []).map(async (a) => {
+        try {
+          const { data } = await service.auth.admin.getUserById(a.user_id);
+          return {
+            ...a,
+            email: data?.user?.email ?? (a.user_id === session.userId ? session.email : null),
+            lastSignInAt: data?.user?.last_sign_in_at ?? null,
+          };
+        } catch {
+          return {
+            ...a,
+            email: a.user_id === session.userId ? session.email : null,
+            lastSignInAt: null,
+          };
+        }
+      })
+    );
+  }
+
   const countByPartner = new Map<string, number>();
   for (const p of products ?? []) {
     countByPartner.set(p.partner_id, (countByPartner.get(p.partner_id) ?? 0) + 1);
@@ -42,7 +75,7 @@ export default async function TeamSettingsPage({
 
   return (
     <TeamManager
-      initialAdmins={admins ?? []}
+      initialAdmins={teamAdmins}
       initialPartners={partnerItems}
       currentUserId={session.userId}
       currentEmail={session.email}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Mail, ArrowRight, CheckCircle2, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { GaleneRingIntro } from "@/components/GaleneRingIntro";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "google" | "sent" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -13,6 +15,48 @@ export default function LoginPage() {
   const configured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
+
+  useEffect(() => {
+    if (!configured || typeof window === "undefined") return;
+    const rawHash = window.location.hash;
+    if (!rawHash || rawHash.length <= 1) return;
+
+    const hashParams = new URLSearchParams(rawHash.slice(1));
+    const accessToken = hashParams.get("access_token");
+    const refreshToken = hashParams.get("refresh_token");
+    const hashError = hashParams.get("error_description") || hashParams.get("error");
+
+    if (hashError && !accessToken) {
+      window.history.replaceState(null, "", window.location.pathname);
+      queueMicrotask(() => {
+        setStatus("error");
+        setError("El enlace expiró o ya fue usado. Solicita uno nuevo o entra con Google.");
+      });
+      return;
+    }
+
+    if (!accessToken || !refreshToken) return;
+
+    let cancelled = false;
+    const supabase = createClient();
+    void supabase.auth
+      .setSession({ access_token: accessToken, refresh_token: refreshToken })
+      .then(({ error: sessionError }) => {
+        if (cancelled) return;
+        window.history.replaceState(null, "", window.location.pathname);
+        if (sessionError) {
+          setStatus("error");
+          setError("No se pudo iniciar sesión desde este enlace. Intenta de nuevo.");
+          return;
+        }
+        router.replace("/");
+        router.refresh();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, router]);
 
   async function signInWithGoogle() {
     if (!configured) return;

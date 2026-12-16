@@ -7,7 +7,7 @@ import { ExternalLink, Handshake, Plus, Shield, Trash2, Users } from "lucide-rea
 import type { Database } from "@galene/shared";
 import type { AdminRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
-import { addAdminAction, removeAdminAction, updateAdminRoleAction } from "@/app/actions/admin";
+import { removeAdminAction, updateAdminRoleAction } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/format";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -15,6 +15,11 @@ import { StatusBadge } from "@/components/StatusBadge";
 type AdminRow = Database["public"]["Tables"]["admins"]["Row"];
 type PartnerRow = Database["public"]["Tables"]["partners"]["Row"];
 type PartnerDealRow = Database["public"]["Tables"]["partner_deals"]["Row"];
+
+export interface TeamAdminItem extends AdminRow {
+  email: string | null;
+  lastSignInAt: string | null;
+}
 
 export interface PartnerCardItem extends PartnerRow {
   productCount: number;
@@ -50,7 +55,7 @@ export function TeamManager({
   currentRole,
   initialTab = "galene",
 }: {
-  initialAdmins: AdminRow[];
+  initialAdmins: TeamAdminItem[];
   initialPartners?: PartnerCardItem[];
   currentUserId: string;
   currentEmail?: string | null;
@@ -62,7 +67,7 @@ export function TeamManager({
   const canEdit = currentRole === "owner" || currentRole === "editor";
 
   const [tab, setTab] = useState<"galene" | "aliados">(initialTab);
-  const [admins, setAdmins] = useState<AdminRow[]>(initialAdmins);
+  const [admins, setAdmins] = useState<TeamAdminItem[]>(initialAdmins);
   const [partners, setPartners] = useState<PartnerCardItem[]>(initialPartners);
   const [partnerFilter, setPartnerFilter] =
     useState<(typeof PARTNER_FILTERS)[number]>("all");
@@ -70,9 +75,9 @@ export function TeamManager({
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Add Admin state
+  // Invite Admin state
   const [newAdminOpen, setNewAdminOpen] = useState(false);
-  const [newUserId, setNewUserId] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
   const [newRole, setNewRole] = useState<AdminRole>("editor");
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [pendingChange, setPendingChange] = useState<{
@@ -92,23 +97,48 @@ export function TeamManager({
     [partners, partnerFilter]
   );
 
-  async function addAdmin(e: React.FormEvent) {
+  const trimmedInviteEmail = inviteEmail.trim().toLowerCase();
+  const looksExternalEmail =
+    trimmedInviteEmail.includes("@") &&
+    trimmedInviteEmail.includes(".") &&
+    !trimmedInviteEmail.endsWith("@galenesleep.com");
+
+  async function inviteAdmin(e: React.FormEvent) {
     e.preventDefault();
-    if (!isOwner || !newUserId.trim()) return;
+    if (!isOwner || !trimmedInviteEmail) return;
     setSavingAdmin(true);
     setToast(null);
     setErrorMsg(null);
-    const res = await addAdminAction(newUserId.trim(), newRole);
-    setSavingAdmin(false);
-    if (res.error || !res.data) {
-      setErrorMsg(res.error ?? "No se pudo agregar al miembro.");
-      return;
+    try {
+      const res = await fetch("/api/team/invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedInviteEmail, role: newRole }),
+      });
+      const json = (await res.json()) as {
+        data?: TeamAdminItem;
+        invited?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error ?? "No se pudo invitar al miembro.");
+        return;
+      }
+      setAdmins((prev) => [...prev, json.data!]);
+      setInviteEmail("");
+      setNewAdminOpen(false);
+      const roleLabel = ROLE_LABELS[newRole] ?? newRole;
+      setToast(
+        json.invited
+          ? `Invitación enviada a ${json.data.email ?? trimmedInviteEmail} (${roleLabel}). Ya puede entrar con el enlace o con Google.`
+          : `Acceso otorgado a ${json.data.email ?? trimmedInviteEmail} (${roleLabel}). Ya puede entrar con su cuenta o Google.`
+      );
+      router.refresh();
+    } catch {
+      setErrorMsg("No se pudo enviar la invitación.");
+    } finally {
+      setSavingAdmin(false);
     }
-    setAdmins((prev) => [...prev, res.data!]);
-    setNewUserId("");
-    setNewAdminOpen(false);
-    setToast("Miembro agregado al equipo Galene.");
-    router.refresh();
   }
 
   async function confirmChange() {
@@ -138,7 +168,11 @@ export function TeamManager({
         setErrorMsg(res.error ?? "No se pudo cambiar el rol.");
       } else {
         setAdmins((prev) =>
-          prev.map((a) => (a.user_id === pendingChange.userId ? res.data! : a))
+          prev.map((a) =>
+            a.user_id === pendingChange.userId
+              ? { ...a, role: res.data!.role }
+              : a
+          )
         );
         setToast("Rol actualizado.");
         router.refresh();
@@ -199,7 +233,7 @@ export function TeamManager({
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-medium text-accent-fg hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Agregar al equipo</span>
+            <span>Invitar al equipo</span>
           </button>
         )}
 
@@ -259,16 +293,24 @@ export function TeamManager({
         <div className="space-y-4">
           {newAdminOpen && isOwner && (
             <form
-              onSubmit={(e) => void addAdmin(e)}
+              onSubmit={(e) => void inviteAdmin(e)}
               className="space-y-3 rounded-2xl border border-accent/40 bg-bg-subtle p-5"
             >
-              <p className="text-xs font-semibold text-fg">Agregar miembro al equipo Galene</p>
+              <div>
+                <p className="text-xs font-semibold text-fg">Invitar miembro al equipo Galene</p>
+                <p className="mt-0.5 text-[11px] text-fg-muted">
+                  Enviaremos una invitación por correo desde hola@galenesleep.com y quedará con
+                  acceso inmediato en el panel.
+                </p>
+              </div>
               <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto]">
                 <input
-                  value={newUserId}
-                  onChange={(e) => setNewUserId(e.target.value)}
-                  placeholder="ID de usuario de Supabase (UUID)"
-                  className="h-10 rounded-lg border border-border bg-bg px-3 font-mono text-xs text-fg"
+                  type="email"
+                  required
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="nombre@galenesleep.com"
+                  className="h-10 rounded-lg border border-border bg-bg px-3 text-sm text-fg placeholder:text-fg-muted/60"
                 />
                 <select
                   value={newRole}
@@ -281,12 +323,17 @@ export function TeamManager({
                 </select>
                 <button
                   type="submit"
-                  disabled={savingAdmin || !newUserId.trim()}
+                  disabled={savingAdmin || !trimmedInviteEmail}
                   className="h-10 rounded-lg bg-accent px-4 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-50"
                 >
-                  {savingAdmin ? "Guardando…" : "Agregar"}
+                  {savingAdmin ? "Invitando…" : "Enviar invitación"}
                 </button>
               </div>
+              {looksExternalEmail && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  Correo externo — confirma que esta persona debe tener acceso al panel.
+                </p>
+              )}
             </form>
           )}
 
@@ -294,27 +341,36 @@ export function TeamManager({
             {admins.map((a) => {
               const isSelf = a.user_id === currentUserId;
               const role = a.role as AdminRole;
+              const displayEmail = a.email || (isSelf ? currentEmail : null);
+              const initial = (displayEmail?.[0] ?? "G").toUpperCase();
               return (
                 <div
                   key={a.user_id}
                   className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E6D9C2] bg-[#FBF8F3] p-5 text-[#1F2340] shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#161A31] font-serif text-lg text-[#E9CD92]">
-                        {isSelf && currentEmail ? currentEmail[0].toUpperCase() : "G"}
+                        {initial}
                       </span>
                       <div className="min-w-0">
-                        <p className="font-serif text-xl leading-snug text-[#1F2340]">
-                          {isSelf ? currentEmail || "Tú" : "Miembro Galene"}
+                        <p className="truncate font-serif text-xl leading-snug text-[#1F2340]">
+                          {displayEmail || (isSelf ? "Tú" : "Miembro Galene")}
                         </p>
-                        <p className="text-[11px] text-[#5A6B7E]">
-                          {isSelf ? "Sesión actual · " : ""}
-                          Desde {formatDateTime(a.created_at)}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#5A6B7E]">
+                          <span>
+                            {isSelf ? "Sesión actual · " : ""}
+                            Desde {formatDateTime(a.created_at)}
+                          </span>
+                          {!isSelf && !a.lastSignInAt && (
+                            <span className="rounded bg-[#EFE7D9] px-1.5 py-0.5 text-[10px] font-medium text-[#8A6528]">
+                              Pendiente de primer ingreso
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <span className="rounded-full bg-[#EFE7D9] px-2.5 py-0.5 text-[11px] font-medium text-[#6B5430]">
+                    <span className="shrink-0 rounded-full bg-[#EFE7D9] px-2.5 py-0.5 text-[11px] font-medium text-[#6B5430]">
                       {ROLE_LABELS[role] ?? role}
                     </span>
                   </div>
