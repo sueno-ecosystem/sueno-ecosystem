@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@galene/shared";
+import { getMediaBaseUrl } from "@/lib/site";
 
 export type StoreProduct = Database["public"]["Tables"]["store_products"]["Row"];
 export type StorePrice = Database["public"]["Tables"]["store_product_prices"]["Row"];
@@ -63,9 +64,7 @@ export function getWebStripeLivemode(): boolean {
 
 export function publicMediaUrl(key: string | null | undefined): string | null {
   if (!key) return null;
-  const base = (
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://media.galenesleep.com"
-  ).replace(/\/+$/, "");
+  const base = getMediaBaseUrl();
   return `${base}/${key.replace(/^\/+/, "")}`;
 }
 

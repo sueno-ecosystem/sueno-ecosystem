@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { getAdminStripeLivemode } from "@/lib/stripe";
+import { getSiteUrl } from "@/lib/site";
 import { getEmailTemplates } from "@/lib/settings";
 import {
   InventoryDashboardClient,
@@ -87,10 +88,7 @@ export default async function InventoryPage() {
     });
   }
 
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   return (
     <InventoryDashboardClient

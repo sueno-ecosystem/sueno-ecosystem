@@ -165,7 +165,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplatesMap = {
     {
       type: "button",
       label: "Explorar Galene",
-      url: "https://galenerituals.com",
+      url: "https://galenesleep.com",
       style: "midnight",
     },
     {

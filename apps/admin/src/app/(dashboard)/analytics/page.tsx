@@ -1,6 +1,7 @@
 import type { Json } from "@galene/shared";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminStripeLivemode } from "@/lib/stripe";
+import { getSiteUrl } from "@/lib/site";
 import { fetchPostHogAnalytics } from "@/lib/posthog";
 import {
   AnalyticsDashboardClient,
@@ -70,10 +71,7 @@ export default async function AnalyticsPage() {
   }
   const attribution = Array.from(attrMap.values()).sort((a, b) => b.waitlist - a.waitlist);
 
-  const defaultSiteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const defaultSiteUrl = getSiteUrl();
 
   return (
     <AnalyticsDashboardClient

@@ -993,7 +993,7 @@ export function BundleEditor({
             {/* Live Google Search Snippet */}
             <div className="flex flex-col justify-center rounded-xl border border-[#E6E0D6] bg-white p-4">
               <p className="text-[11px] text-[#5A6B7E]">
-                galenerituals.com › tienda › {slug || slugify(titleEs) || "paquete"}
+                galenesleep.com › tienda › {slug || slugify(titleEs) || "paquete"}
               </p>
               <p className="mt-1 text-base font-medium leading-snug text-[#1A0DAB]">
                 {(seoTitle.trim() || `${titleEs.trim() || "Paquete Galene"} | Galene`).slice(

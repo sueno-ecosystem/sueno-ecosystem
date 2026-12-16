@@ -7,7 +7,7 @@ export default async function AuditLogPage() {
     .from("audit_log")
     .select("*")
     .order("changed_at", { ascending: false })
-    .limit(200);
+    .limit(100);
 
   return <GlobalAuditTable rows={data ?? []} />;
 }

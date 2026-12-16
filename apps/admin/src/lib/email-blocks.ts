@@ -61,6 +61,8 @@ export const EmailBlockSchema = z.discriminatedUnion("type", [
     .strict(),
 ]);
 
+import { getSiteUrl } from "@/lib/site";
+
 export type EmailBlock = z.infer<typeof EmailBlockSchema>;
 
 export const EmailBlocksArraySchema = z.array(EmailBlockSchema).max(40);
@@ -115,7 +117,7 @@ export function replaceEmailVars(str: string, vars: EmailTemplateVars): string {
     recibo_stripe: vars.recibo_stripe?.trim() || "",
     transportadora: vars.transportadora?.trim() || "Por confirmar",
     guia: vars.guia?.trim() || "Por confirmar",
-    enlace: vars.enlace?.trim() || "https://galenerituals.com/tienda",
+    enlace: vars.enlace?.trim() || `${getSiteUrl()}/tienda`,
   };
 
   return str.replace(
@@ -405,7 +407,7 @@ export function renderGaleneBlocksToHtml({
           <tr>
             <td align="center" style="border-top:1px solid #E6E0D6;background-color:#F4EFE6;padding:18px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;line-height:1.6;color:#5A6B7E;">
               Galene · Noches en calma. Días enteros.<br/>
-              <a href="https://galenerituals.com" style="color:#8A6528;text-decoration:none;font-weight:600;">galenerituals.com</a>
+              <a href="${getSiteUrl()}" style="color:#8A6528;text-decoration:none;font-weight:600;">galenesleep.com</a>
             </td>
           </tr>
         </table>

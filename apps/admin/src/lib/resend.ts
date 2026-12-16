@@ -66,7 +66,7 @@ export async function sendGaleneEmail({
   }
 
   const envFrom = cleanHeader(
-    process.env.RESEND_FROM_EMAIL?.trim() || "Galene <hola@galenerituals.com>"
+    process.env.RESEND_FROM_EMAIL?.trim() || "Galene <hola@galenesleep.com>"
   );
   const verifiedAddr = extractAddress(envFrom);
   const safeDisplayName = senderName.replace(/[\r\n<>"]+/g, "").trim();

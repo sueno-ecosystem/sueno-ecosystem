@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { getMembershipEnabled } from "@/lib/settings";
+import { getSiteUrl } from "@/lib/site";
 import { ContentTabs } from "@/components/ContentTabs";
 import { PostsTable } from "@/components/posts/PostsTable";
 
@@ -36,10 +37,7 @@ export default async function PostsPage({
 
   const canEdit =
     session.status === "ok" && (session.role === "owner" || session.role === "editor");
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   const initialTypeFilter =
     params.type === "article" || params.type === "episode" || params.type === "video"

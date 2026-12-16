@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { getMediaBaseUrl } from "@/lib/site";
 import { isStoreEnabled } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
 import { AprendeClient } from "@/components/member/AprendeClient";
@@ -57,8 +58,7 @@ export default async function AprendePage() {
         ])
       : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
-  const mediaBaseUrl =
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://media.galenesleep.com";
+  const mediaBaseUrl = getMediaBaseUrl();
 
   return (
     <MemberShell

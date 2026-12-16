@@ -6,4 +6,4 @@
 - [ ] **OAuth providers (when partner accounts are ready):** Configure Apple & Google client IDs in Supabase Auth and flip `NEXT_PUBLIC_AUTH_APPLE_ENABLED` / `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` to `true`.
 - [ ] **Legal pages:** Owner publishes `legal.company`, `legal.privacy`, and `legal.terminos` in Admin → Contenido → Páginas del sitio so the "Borrador" badge clears.
 - [ ] **Podcast show:** Publish `podcast_show` in Admin → Contenido → Podcast once show name, bio, cover, and platform links are final.
-- [ ] **Domain switch:** Confirm `galenesleep.com` / `admin.galenesleep.com` redirect URLs in Supabase Auth and `NEXT_PUBLIC_SITE_URL` in Vercel when switching from `galenerituals.com`.
+- [ ] **Domain switch:** Confirm `galenesleep.com` / `admin.galenesleep.com` redirect URLs in Supabase Auth and `NEXT_PUBLIC_SITE_URL` in Vercel (remove legacy redirect URLs once 308 redirects are verified).

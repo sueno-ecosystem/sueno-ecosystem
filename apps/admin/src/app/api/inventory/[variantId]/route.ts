@@ -189,7 +189,7 @@ export async function POST(
     const webBaseUrl = (
       process.env.NEXT_PUBLIC_SITE_URL ||
       process.env.NEXT_PUBLIC_WEB_URL ||
-      "https://galenerituals.com"
+      "https://galenesleep.com"
     ).replace(/\/+$/, "");
 
     const cleanVariant =

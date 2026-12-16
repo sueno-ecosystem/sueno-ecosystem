@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { z } from "zod";
 import { captureServerEvent } from "@/lib/posthog-server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getSiteUrl } from "@/lib/site";
 import { cleanUtm } from "@/lib/utm";
 import {
@@ -39,6 +40,15 @@ const CheckoutSchema = z
  * own active Stripe Price (never a product-level price).
  */
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`checkout:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const secret = process.env.STRIPE_SECRET_KEY?.trim();
   if (!secret) {
     return Response.json(
@@ -109,6 +119,7 @@ export async function POST(req: Request) {
     distinct_id: distinctId,
   } = parsed.data;
   const quantity = parsed.data.quantity ?? 1;
+
   const utm = cleanUtm(parsed.data.utm);
   const livemode = getWebStripeLivemode();
 

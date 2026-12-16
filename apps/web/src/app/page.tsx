@@ -11,6 +11,7 @@ import { RibbonLayer } from "@/components/v3/RibbonLayer";
 import { resolveHeroHook } from "@/lib/hooks-v3";
 import { localizePath } from "@/lib/i18n";
 import { getRequestLocale } from "@/lib/i18n-server";
+import { getMediaBaseUrl } from "@/lib/site";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "./v3.css";
 
@@ -75,7 +76,7 @@ async function getPublishedTestimonials(): Promise<PublicTestimonial[]> {
       .limit(30);
 
     if (error || !data) return [];
-    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "") ?? "";
+    const mediaBase = getMediaBaseUrl();
     return data.map((row) => ({
       id: row.id,
       name: row.name,
@@ -119,7 +120,7 @@ async function getLatestPodcastDrop(): Promise<LatestPodcastDrop | null> {
       .maybeSingle();
 
     if (error || !data) return null;
-    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "") ?? "";
+    const mediaBase = getMediaBaseUrl();
     const durationMinutes =
       typeof data.duration_seconds === "number" && data.duration_seconds > 0
         ? Math.max(1, Math.round(data.duration_seconds / 60))

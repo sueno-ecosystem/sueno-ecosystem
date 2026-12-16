@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isServiceRoleConfigured } from "@/lib/supabase/service";
 import { getAdminSession } from "@/lib/auth";
 import { getAdminStripeLivemode, isAdminStripeConfigured } from "@/lib/stripe";
+import { getSiteUrl } from "@/lib/site";
 import type { StoreProductWithMeta } from "@/components/store-products/StoreProductsTable";
 import { UnifiedProductsTable } from "@/components/store-products/UnifiedProductsTable";
 
@@ -133,10 +134,7 @@ export default async function ProductsPage({
   }));
 
   const role = session.status === "ok" ? session.role : "reviewer";
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   return (
     <UnifiedProductsTable

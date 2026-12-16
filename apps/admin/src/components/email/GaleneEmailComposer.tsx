@@ -65,7 +65,7 @@ function createDefaultBlock(type: BlockKind): EmailBlock {
       return {
         type: "button",
         label: "Ver en Galene",
-        url: "https://galenerituals.com",
+        url: "https://galenesleep.com",
         style: "midnight",
       };
     case "divider":
@@ -119,7 +119,7 @@ export function GaleneEmailComposer({
     recibo_stripe: "https://pay.stripe.com/receipts/ejemplo",
     transportadora: "Servientrega",
     guia: "9123456789",
-    enlace: "https://galenerituals.com/tienda/antifaz-de-seda",
+    enlace: "https://galenesleep.com/tienda/antifaz-de-seda",
   };
 
   const palette = PALETTE_ITEMS.filter((item) => !item.receiptOnly || allowReceiptBlock);
@@ -321,7 +321,7 @@ export function GaleneEmailComposer({
         >
           <div className="flex items-center gap-2 text-[11px] text-[#5A6B7E]">
             <span className="font-semibold uppercase tracking-[0.14em] text-[#8A6528]">De:</span>
-            <span>{senderName.trim() || "Galene"} &lt;hola@galenerituals.com&gt;</span>
+            <span>{senderName.trim() || "Galene"} &lt;hola@galenesleep.com&gt;</span>
           </div>
           <div className="mt-1.5 flex items-center gap-2">
             <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6528]">
@@ -797,7 +797,7 @@ export function GaleneEmailComposer({
           <div className="border-t border-[#E6E0D6] bg-[#F4EFE6] px-6 py-4 text-center text-[11px] leading-relaxed text-[#5A6B7E]">
             Galene · Noches en calma. Días enteros.
             <br />
-            <span className="font-semibold text-[#8A6528]">galenerituals.com</span>
+            <span className="font-semibold text-[#8A6528]">galenesleep.com</span>
           </div>
         </div>
       </div>

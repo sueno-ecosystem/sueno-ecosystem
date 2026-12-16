@@ -121,9 +121,9 @@ export function FooterV3({
 
             <nav aria-label={isEn ? "Help" : "Ayuda"} className="ft-nav">
               <p className="ft-h">{isEn ? "Help" : "Ayuda"}</p>
-              <a href="mailto:hola@galenerituals.com">hola@galenerituals.com</a>
-              <a href="mailto:soporte@galenerituals.com">
-                soporte@galenerituals.com
+              <a href="mailto:hola@galenesleep.com">hola@galenesleep.com</a>
+              <a href="mailto:soporte@galenesleep.com">
+                soporte@galenesleep.com
               </a>
               <Link href={localizePath("/privacy", locale)}>
                 {isEn ? "Privacy" : "Privacidad"}

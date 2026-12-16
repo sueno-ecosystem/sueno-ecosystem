@@ -127,7 +127,7 @@ Strip `\r` and `\n` from any value placed in `subject`, `from`, or `replyTo`, an
 // Correct
 const cleanSubject = rawSubject.replace(/[\r\n]+/g, " ").trim().slice(0, 140);
 const replyTo = z.string().max(254).email().parse(rawReplyTo);
-await resend.emails.send({ from: "Galene <hello@galenerituals.com>", to, replyTo, subject: cleanSubject, html });
+await resend.emails.send({ from: "Galene <hola@galenesleep.com>", to, replyTo, subject: cleanSubject, html });
 ```
 
 ```ts
@@ -190,7 +190,7 @@ Rich content from the admin editor is stored as structured JSON blocks (not raw 
 // Correct
 export function isSafeHref(href: string): boolean {
   try {
-    const url = new URL(href, "https://galenerituals.com");
+    const url = new URL(href, "https://galenesleep.com");
     return url.protocol === "http:" || url.protocol === "https:" || url.protocol === "mailto:";
   } catch {
     return false;
@@ -386,13 +386,13 @@ redirect(searchParams.get("next") || "/"); // ?next=https://evil.com -> open red
 ```
 
 ### 6.2 `next/image` & SSRF
-`next/image` `remotePatterns` is restricted to `media.galenerituals.com` and the Supabase project domain. The server never fetches arbitrary URLs supplied by a user.
+`next/image` `remotePatterns` is restricted to `media.galenesleep.com` and the Supabase project domain. The server never fetches arbitrary URLs supplied by a user.
 
 ```ts
 // Correct
 images: {
   remotePatterns: [
-    { protocol: "https", hostname: "media.galenerituals.com" },
+    { protocol: "https", hostname: "media.galenesleep.com" },
     { protocol: "https", hostname: "*.supabase.co" },
   ],
 }
@@ -423,7 +423,10 @@ export const revalidate = 60; // on an admin or member page
 ## 7. Abuse & Limits
 
 ### 7.1 Rate limiting
-Rate-limit by IP on `/api/waitlist`, `/api/checkout`, and `/login` (via Vercel Firewall rules or server-side limiter).
+Rate-limit by IP on `/api/waitlist`, `/api/checkout`, and `/login`:
+- **Primary layer:** Vercel Firewall rate-limiting rules (or Upstash Redis `@upstash/ratelimit` if the Vercel plan does not include Firewall rate limits).
+- **Secondary defense-in-depth layer:** In-memory per-instance `checkRateLimit` in `apps/web/src/lib/rate-limit.ts` (note: in-memory limits reset across serverless cold starts and instances, so they never replace Vercel Firewall / Upstash).
+- **Trusted IP extraction:** On Vercel, read platform-populated headers in priority order (`x-real-ip` → `x-vercel-forwarded-for` → first entry of `x-forwarded-for` overwritten by Vercel Edge); never trust arbitrary client-invented headers.
 
 ### 7.2 Cloudflare Turnstile
 Public forms (waitlist, and checkout before creating a Stripe session) require a Cloudflare Turnstile token verified server-side against `https://challenges.cloudflare.com/turnstile/v0/siteverify`.
@@ -514,7 +517,7 @@ if (req.headers.get("x-cron-secret") === process.env.CRON_SECRET) { ... }
 ## 9. Security Headers
 
 Both `apps/web` and `apps/admin` enforce:
-- Strict **CSP** (nonce-based `script-src`, no `unsafe-inline` for scripts; allow only `'self'`, Stripe, PostHog via `/ingest`, Turnstile, `media.galenerituals.com`).
+- Strict **CSP** (nonce-based `script-src`, no `unsafe-inline` for scripts; allow only `'self'`, Stripe, PostHog via `/ingest`, Turnstile, `media.galenesleep.com`).
 - `frame-ancestors 'none'`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`

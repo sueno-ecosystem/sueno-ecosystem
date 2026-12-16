@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { Suspense } from "react";
 import { Cormorant_Garamond, Geist, Geist_Mono, Inter } from "next/font/google";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { getSiteUrl } from "@/lib/site";
@@ -42,6 +44,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/**
+ * Reads x-nonce inside <Suspense> so Next.js 16 binds the per-request CSP nonce
+ * to framework scripts on dynamic renders without blocking static /_not-found prerendering.
+ */
+async function NonceReader() {
+  await headers();
+  return null;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -49,6 +60,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <Suspense fallback={null}>
+          <NonceReader />
+        </Suspense>
         <AnalyticsProvider>{children}</AnalyticsProvider>
       </body>
     </html>

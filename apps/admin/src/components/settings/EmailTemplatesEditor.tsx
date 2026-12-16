@@ -118,7 +118,7 @@ export function EmailTemplatesEditor({
     recibo_stripe: "https://pay.stripe.com/receipts/ejemplo",
     transportadora: "Servientrega",
     guia: "9123456789",
-    enlace: "https://galenerituals.com/tienda/antifaz-de-seda",
+    enlace: "https://galenesleep.com/tienda/antifaz-de-seda",
   });
 
   function updateSubject(subject: string) {
@@ -277,7 +277,7 @@ export function EmailTemplatesEditor({
               maxLength={160}
               value={sender.replyTo}
               onChange={(e) => setSender((s) => ({ ...s, replyTo: e.target.value }))}
-              placeholder="tu@galenerituals.com"
+              placeholder="tu@galenesleep.com"
               className="h-9 w-full rounded-lg border border-[#DDD5C7] bg-white px-3 text-xs text-[#1F2340] focus:border-[#B8893E] focus:outline-none"
             />
           </div>

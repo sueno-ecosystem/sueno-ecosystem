@@ -1,8 +1,10 @@
 import { publicMediaUrl } from "@/lib/store";
 
+import { DEFAULT_SITE_URL } from "@/lib/site";
+
 function isSafeHref(href: string): boolean {
   try {
-    const u = new URL(href, "https://galenerituals.com");
+    const u = new URL(href, DEFAULT_SITE_URL);
     return u.protocol === "https:" || u.protocol === "http:" || u.protocol === "mailto:";
   } catch {
     return false;

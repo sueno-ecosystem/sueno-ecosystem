@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createWebServerSupabase, getMemberContext } from "@/lib/member-server";
 import { getRequestLocale } from "@/lib/i18n-server";
 import { localizePath } from "@/lib/i18n";
+import { getMediaBaseUrl } from "@/lib/site";
 import { isStoreEnabled, publicMediaUrl } from "@/lib/store";
 import { getPodcastShow, isSafeHttpUrl } from "@/lib/site-content";
 import { MemberShell } from "@/components/member/MemberShell";
@@ -53,8 +54,7 @@ export default async function ComunidadPage({
     : [{ data: [] }, { data: [] }, { data: [] }, { show: null }];
 
   const likedPostIds = (likedRes.data ?? []).map((r) => r.post_id);
-  const mediaBaseUrl =
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://media.galenesleep.com";
+  const mediaBaseUrl = getMediaBaseUrl();
 
   const podcastCover = publicMediaUrl(podcastShow?.cover_key ?? null);
   const podcastLinks = [

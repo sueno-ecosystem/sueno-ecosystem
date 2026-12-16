@@ -453,7 +453,7 @@ export default async function PrivacyPage() {
                   {isEn ? "Questions about your data?" : "¿Preguntas sobre tus datos?"}
                 </p>
                 <p className="pg-privacy-cta-sub">
-                  soporte@galenerituals.com ·{" "}
+                  soporte@galenesleep.com ·{" "}
                   <span className="pg-ph-night">
                     {isEn
                       ? "[LLC legal name and address]"
@@ -463,7 +463,7 @@ export default async function PrivacyPage() {
               </div>
               <a
                 className="btn-night"
-                href="mailto:soporte@galenerituals.com"
+                href="mailto:soporte@galenesleep.com"
               >
                 {isEn ? "Write to us" : "Escríbenos"}
               </a>

@@ -114,7 +114,7 @@ export function ClaimClient({
 
             <p className="pg-fine pg-claim-foot">
               {isEn ? "Not your purchase? Write to us at " : "¿No es tu compra? Escríbenos a "}
-              <a href="mailto:soporte@galenerituals.com">soporte@galenerituals.com</a>
+              <a href="mailto:soporte@galenesleep.com">soporte@galenesleep.com</a>
             </p>
           </>
         )}
@@ -174,7 +174,7 @@ export function ClaimClient({
                 {isEn ? "Sign in with another email" : "Entrar con otro correo"}
               </Link>
               <a
-                href="mailto:soporte@galenerituals.com"
+                href="mailto:soporte@galenesleep.com"
                 style={{
                   fontSize: "14px",
                   minHeight: "44px",
@@ -182,7 +182,7 @@ export function ClaimClient({
                   alignItems: "center",
                 }}
               >
-                soporte@galenerituals.com
+                soporte@galenesleep.com
               </a>
             </div>
           </>

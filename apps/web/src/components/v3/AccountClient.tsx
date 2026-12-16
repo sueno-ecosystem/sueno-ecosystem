@@ -244,8 +244,8 @@ export function AccountClient({
                 {isEn
                   ? "For any billing questions or changes, write to us at "
                   : "Para cualquier cambio o duda sobre pagos, escríbenos a "}
-                <a href="mailto:soporte@galenerituals.com">
-                  soporte@galenerituals.com
+                <a href="mailto:soporte@galenesleep.com">
+                  soporte@galenesleep.com
                 </a>
                 .
               </p>
@@ -406,8 +406,8 @@ export function AccountClient({
                     {isEn
                       ? "To confirm permanent deletion, email us from your account address at "
                       : "Para confirmar el borrado definitivo, escríbenos desde tu correo a "}
-                    <a href="mailto:soporte@galenerituals.com">
-                      soporte@galenerituals.com
+                    <a href="mailto:soporte@galenesleep.com">
+                      soporte@galenesleep.com
                     </a>
                     .
                   </p>

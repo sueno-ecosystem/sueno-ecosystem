@@ -125,8 +125,8 @@ export default async function Thanks() {
 
         <p className="pg-fine-night pg-thanks-help">
           {isEn ? "Need help? Write to us at " : "¿Algo no está bien? Escríbenos a "}
-          <a href="mailto:soporte@galenerituals.com">
-            soporte@galenerituals.com
+          <a href="mailto:soporte@galenesleep.com">
+            soporte@galenesleep.com
           </a>
         </p>
       </main>

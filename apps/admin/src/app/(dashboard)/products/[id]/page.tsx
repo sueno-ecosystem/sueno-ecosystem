@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isServiceRoleConfigured } from "@/lib/supabase/service";
 import { getAdminSession } from "@/lib/auth";
 import { getAdminStripeLivemode, isAdminStripeConfigured } from "@/lib/stripe";
+import { getSiteUrl } from "@/lib/site";
 import { StoreProductEditor } from "@/components/store-products/StoreProductEditor";
 import type { OptionWithValues } from "@/components/store-products/VariantsTab";
 
@@ -86,10 +87,7 @@ export default async function ProductDetailPage({
       .map((v) => ({ value: v.value, swatch_hex: v.swatch_hex })),
   }));
 
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   const storeConfigured = isAdminStripeConfigured() && isServiceRoleConfigured();
 

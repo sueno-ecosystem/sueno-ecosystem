@@ -1,7 +1,7 @@
 project_id = "nysjjoesskchjxznjuor"
 
 [auth]
-site_url = "https://galenerituals.com"
+site_url = "https://galenesleep.com"
 enable_signup = false
 additional_redirect_urls = [
   "http://localhost:3000/**",

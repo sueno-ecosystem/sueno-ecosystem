@@ -1,16 +1,15 @@
-const FALLBACK_SITE_URL = "https://galenerituals.com";
+export const DEFAULT_SITE_URL = "https://galenesleep.com";
+export const DEFAULT_ADMIN_URL = "https://admin.galenesleep.com";
+export const DEFAULT_MEDIA_BASE_URL = "https://media.galenesleep.com";
+export const GALENE_SUPPORT_EMAIL = "soporte@galenesleep.com";
+export const GALENE_HELLO_EMAIL = "hola@galenesleep.com";
 
 function isAllowedOrigin(origin: string): boolean {
   try {
     const url = new URL(origin);
     if (url.protocol !== "https:" && url.protocol !== "http:") return false;
     const host = url.hostname.toLowerCase();
-    if (
-      host === "galenerituals.com" ||
-      host === "www.galenerituals.com" ||
-      host === "galenesleep.com" ||
-      host === "www.galenesleep.com"
-    ) {
+    if (host === "galenesleep.com" || host === "www.galenesleep.com") {
       return true;
     }
     if (host === "localhost" || host === "127.0.0.1") return true;
@@ -46,5 +45,19 @@ export function getSiteUrl(requestOrigin?: string): string {
     return `https://${vercelUrl}`;
   }
 
-  return FALLBACK_SITE_URL;
+  return DEFAULT_SITE_URL;
+}
+
+export function getAdminUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_ADMIN_URL?.trim().replace(/\/+$/, "") ||
+    DEFAULT_ADMIN_URL
+  );
+}
+
+export function getMediaBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim().replace(/\/+$/, "") ||
+    DEFAULT_MEDIA_BASE_URL
+  );
 }

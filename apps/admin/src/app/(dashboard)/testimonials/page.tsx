@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { getMembershipEnabled } from "@/lib/settings";
+import { getSiteUrl } from "@/lib/site";
 import { ContentTabs } from "@/components/ContentTabs";
 import { TestimonialsBuilder } from "@/components/testimonials/TestimonialsBuilder";
 
@@ -21,10 +22,7 @@ export default async function TestimonialsPage() {
     .limit(100);
 
   const role = session.status === "ok" ? session.role : "reviewer";
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   return (
     <div className="space-y-4">

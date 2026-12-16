@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isServiceRoleConfigured } from "@/lib/supabase/service";
 import { getAdminSession } from "@/lib/auth";
+import { getSiteUrl } from "@/lib/site";
 import { isAdminStripeConfigured } from "@/lib/stripe";
 import { NewProductClient } from "@/components/store-products/NewProductClient";
 
@@ -29,10 +30,7 @@ export default async function NewProductPage({
       supabase.from("trigger_tags").select("*").order("sort", { ascending: true }),
     ]);
 
-  const webBaseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_WEB_URL ||
-    "https://galenerituals.com";
+  const webBaseUrl = getSiteUrl();
 
   const storeConfigured = isAdminStripeConfigured() && isServiceRoleConfigured();
   const initialSource =

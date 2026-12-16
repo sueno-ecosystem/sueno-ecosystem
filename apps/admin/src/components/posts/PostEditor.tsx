@@ -136,7 +136,7 @@ export function PostEditor({
   initialSeriesId = null,
   role,
   membershipEnabled = false,
-  webBaseUrl = "https://galenerituals.com",
+  webBaseUrl = "https://galenesleep.com",
 }: {
   initialPost: PostRow | null;
   defaultType?: "article" | "episode" | "video";

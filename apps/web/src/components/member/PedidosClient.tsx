@@ -240,7 +240,7 @@ export function PedidosClient({
                         <p className="mt-2 text-[15px] text-[#1F2340]">{order.amountLabel}</p>
                         <div className="mt-3 flex flex-wrap gap-4 text-sm">
                           <a
-                            href="mailto:soporte@galenerituals.com"
+                            href="mailto:soporte@galenesleep.com"
                             className="underline underline-offset-4"
                           >
                             {isEn

@@ -55,7 +55,7 @@ export function PostsTable({
   likesByPostId,
   pillars,
   canEdit,
-  webBaseUrl = "https://galenerituals.com",
+  webBaseUrl = "https://galenesleep.com",
   membershipEnabled = false,
   initialTypeFilter = "all",
 }: {
