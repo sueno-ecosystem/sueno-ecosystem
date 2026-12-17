@@ -181,16 +181,23 @@ export default async function PrivacyPage() {
 
             <div className="pg-hide-sm">
               <div aria-hidden="true" className="jx pg-privacy-ring">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="pg-ring-img jx-ring"
-                  alt=""
-                  src="/brand/galene-ring.webp"
-                />
+                <div className="jx-ring-clip">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className="pg-ring-img"
+                    alt=""
+                    decoding="async"
+                    src="/brand/galene-ring.webp"
+                  />
+                </div>
                 <div className="jx-ln jx-l" />
                 <div className="jx-ln jx-r" />
-                <div className="jx-head jx-hl" />
-                <div className="jx-head jx-hr" />
+                <div className="jx-head-track jx-hl-track">
+                  <div className="jx-head jx-hl" />
+                </div>
+                <div className="jx-head-track jx-hr-track">
+                  <div className="jx-head jx-hr" />
+                </div>
                 <div className="jx-flame jx-flame-l" />
                 <div className="jx-flame jx-flame-r" />
               </div>

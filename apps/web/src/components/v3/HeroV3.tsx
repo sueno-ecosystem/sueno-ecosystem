@@ -127,13 +127,13 @@ export function HeroV3({
         if (runId === runIdRef.current) {
           setPhase("live");
         }
-      }, 2080);
+      }, 3020);
       doneTimerRef.current = window.setTimeout(() => {
         doneTimerRef.current = null;
         if (runId === runIdRef.current) {
           setPhase("done");
         }
-      }, 2500);
+      }, 3550);
     },
     [clearTimers]
   );

@@ -330,6 +330,17 @@ main.ma-wrap {
   position: relative;
   width: 100%;
   margin: 0 auto;
+  contain: layout style;
+}
+
+.jx-ring-clip {
+  position: relative;
+  z-index: 3;
+  opacity: 0;
+  clip-path: inset(-35% 100% -15% -15%);
+  will-change: clip-path, opacity;
+  transform: translateZ(0);
+  animation: jxRingReveal 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.85s both;
 }
 
 .jx-ringimg {
@@ -338,6 +349,7 @@ main.ma-wrap {
   display: block;
   width: 100%;
   height: auto;
+  transform: translateZ(0);
   filter: drop-shadow(0 -6px 16px rgba(233, 205, 146, 0.42))
     drop-shadow(0 -16px 34px rgba(184, 137, 62, 0.24));
 }
@@ -354,52 +366,79 @@ main.ma-wrap {
   left: -60%;
   right: 84.4%;
   background: linear-gradient(90deg, rgba(246, 241, 233, 0), #f6f1e9 60%, #e9cd92);
-  clip-path: inset(0 100% 0 0);
-  animation: jxDraw 1.6s cubic-bezier(0.55, 0.06, 0.42, 0.96) 0.4s both;
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: jxLineDraw 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
 }
 
 .jx-r {
   left: 84.2%;
   right: -60%;
   background: linear-gradient(90deg, #e9cd92, #f6f1e9 40%, rgba(246, 241, 233, 0));
-  clip-path: inset(0 100% 0 0);
-  animation: jxDraw 1.4s cubic-bezier(0.3, 0.6, 0.3, 1) 2.75s both;
-}
-
-.jx-ring {
-  position: relative;
-  z-index: 3;
-  clip-path: inset(0 100% 0 0);
-  animation: jxDraw 0.8s linear 1.95s both;
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: jxLineDraw 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
 }
 
 .jx-fade {
   opacity: 0;
-  animation: jxIn 1.2s ease-out 3.6s both;
+  transform: translate3d(0, 10px, 0);
+  will-change: transform, opacity;
+  animation: jxTextUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
 }
 
-.jx-head {
+.jx-head-track {
   position: absolute;
   z-index: 4;
   bottom: 12.3%;
+  height: 0;
+  pointer-events: none;
+}
+
+.jx-hl-track {
+  left: -60%;
+  right: 84.4%;
+}
+
+.jx-hr-track {
+  left: 84.2%;
+  right: -60%;
+}
+
+.jx-head {
+  position: relative;
+  width: 100%;
+  height: 0;
+  transform: translate3d(0%, 0, 0);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.jx-head::before {
+  content: "";
+  position: absolute;
+  left: -80px;
+  top: -8px;
   width: 90px;
   height: 16px;
-  margin: 0 0 -8px -80px;
   border-radius: 50%;
   background: radial-gradient(closest-side,
       rgba(255, 248, 232, 0.95),
       rgba(233, 205, 146, 0.45) 55%,
       transparent);
   filter: blur(1.5px);
-  opacity: 0;
 }
 
 .jx-hl {
-  animation: jxHeadL 1.6s cubic-bezier(0.55, 0.06, 0.42, 0.96) 0.4s both;
+  animation: jxHeadMove 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
 }
 
 .jx-hr {
-  animation: jxHeadR 1.4s cubic-bezier(0.3, 0.6, 0.3, 1) 2.75s both;
+  animation: jxHeadMove 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
 }
 
 .jx-flame {
@@ -419,7 +458,7 @@ main.ma-wrap {
   );
   filter: blur(7px);
   opacity: 0;
-  animation: jxIn 0.8s ease-out 2.1s both;
+  animation: jxIn 0.55s ease-out 1.00s both;
 }
 
 .jx-flame-l {
@@ -428,43 +467,51 @@ main.ma-wrap {
 
 .jx-flame-r {
   left: 84.2%;
-  animation-delay: 2.2s;
+  animation-delay: 1.15s;
 }
 
 .jx-quote {
   opacity: 0;
-  animation: jxIn 1.2s ease-out 3.6s both;
+  transform: translate3d(0, 10px, 0);
+  will-change: transform, opacity;
+  animation: jxTextUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
 }
 
-@keyframes jxDraw {
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes jxHeadL {
+@keyframes jxLineDraw {
   0% {
-    left: -60%;
+    transform: scaleX(0);
     opacity: 0;
   }
 
-  15% {
-    opacity: 1;
-  }
-
-  90% {
+  8% {
     opacity: 1;
   }
 
   100% {
-    left: 15.6%;
-    opacity: 0;
+    transform: scaleX(1);
+    opacity: 1;
   }
 }
 
-@keyframes jxHeadR {
+@keyframes jxRingReveal {
   0% {
-    left: 84.2%;
+    clip-path: inset(-35% 100% -15% -15%);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  100% {
+    clip-path: inset(-35% -15% -15% -15%);
+    opacity: 1;
+  }
+}
+
+@keyframes jxHeadMove {
+  0% {
+    transform: translate3d(0%, 0, 0);
     opacity: 0;
   }
 
@@ -473,12 +520,24 @@ main.ma-wrap {
   }
 
   85% {
-    opacity: 1;
+    opacity: 0.95;
   }
 
   100% {
-    left: 160%;
+    transform: translate3d(100%, 0, 0);
     opacity: 0;
+  }
+}
+
+@keyframes jxTextUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -1145,18 +1204,27 @@ main.ma-wrap {
 /* ==================== REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
 
-  .jx-ln,
-  .jx-ring {
-    clip-path: none;
-    animation: none;
-  }
-
-  .jx-flame,
-  .jx-quote {
+  .jx-ln {
+    transform: scaleX(1);
     opacity: 1;
     animation: none;
   }
 
+  .jx-ring-clip {
+    clip-path: none;
+    opacity: 1;
+    animation: none;
+  }
+
+  .jx-flame,
+  .jx-fade,
+  .jx-quote {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .jx-head-track,
   .jx-head {
     display: none;
   }

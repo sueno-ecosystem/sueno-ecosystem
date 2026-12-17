@@ -22,19 +22,26 @@ export function RingIntro({
       <div aria-hidden="true" className="jx">
         <div className="jx-ln jx-l" />
         <div className="jx-ln jx-r" />
-        <div className="jx-head jx-hl" />
-        <div className="jx-head jx-hr" />
+        <div className="jx-head-track jx-hl-track">
+          <div className="jx-head jx-hl" />
+        </div>
+        <div className="jx-head-track jx-hr-track">
+          <div className="jx-head jx-hr" />
+        </div>
         <div className="jx-flame jx-flame-l" />
         <div className="jx-flame jx-flame-r" />
-        <Image
-          src="/brand/galene-ring.webp"
-          alt=""
-          width={1670}
-          height={975}
-          priority={priority}
-          unoptimized
-          className="jx-ringimg jx-ring"
-        />
+        <div className="jx-ring-clip">
+          <Image
+            src="/brand/galene-ring.webp"
+            alt=""
+            width={1670}
+            height={975}
+            priority={priority}
+            unoptimized
+            decoding="async"
+            className="jx-ringimg"
+          />
+        </div>
       </div>
 
       {quote ? (

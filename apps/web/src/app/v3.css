@@ -598,67 +598,67 @@ header.hb-top {
   border-radius: 10px;
 }
 
-/* Sequential Hero Choreography (~2.45s total, one beat at a time) */
+/* Sequential Hero Choreography (~3.50s total, one beat at a time) */
 .hb-pin.hb-play .hb-lnL {
-  animation: hbLineDraw 0.35s cubic-bezier(0.37, 0, 0.63, 1) 0s both;
+  animation: hbLineDraw 0.52s cubic-bezier(0.37, 0, 0.63, 1) 0s both;
 }
 
 .hb-pin.hb-play .hb-ring-clip {
-  animation: hbRingReveal 0.42s cubic-bezier(0.37, 0, 0.63, 1) 0.32s both;
+  animation: hbRingReveal 0.64s cubic-bezier(0.37, 0, 0.63, 1) 0.48s both;
 }
 
 .hb-pin.hb-play .hb-lnL::before {
-  animation: hbFadeToFull 0.35s ease-out 0.38s both;
+  animation: hbFadeToFull 0.50s ease-out 0.56s both;
 }
 
 .hb-pin.hb-play .hb-halo {
-  animation: hbHaloIn 0.45s ease-out 0.34s both;
+  animation: hbHaloIn 0.62s ease-out 0.50s both;
 }
 
 .hb-pin.hb-play .hb-joint {
-  animation: hbFadeToFull 0.35s ease-out 0.40s both;
+  animation: hbFadeToFull 0.50s ease-out 0.58s both;
 }
 
 .hb-pin.hb-play .hb-headRing {
-  animation: hbHeadRingMove 0.42s cubic-bezier(0.37, 0, 0.63, 1) 0.32s both;
+  animation: hbHeadRingMove 0.64s cubic-bezier(0.37, 0, 0.63, 1) 0.48s both;
 }
 
 .hb-pin.hb-play .hb-lnR {
-  animation: hbLineDraw 0.32s cubic-bezier(0.37, 0, 0.63, 1) 0.68s both;
+  animation: hbLineDraw 0.50s cubic-bezier(0.37, 0, 0.63, 1) 1.06s both;
 }
 
 .hb-pin.hb-play .hb-headR {
-  animation: hbHeadRMove 0.34s cubic-bezier(0.37, 0, 0.63, 1) 0.68s both;
+  animation: hbHeadRMove 0.52s cubic-bezier(0.37, 0, 0.63, 1) 1.06s both;
 }
 
 .hb-pin.hb-play .hb-sea {
-  animation: hbLineDraw 0.34s cubic-bezier(0.37, 0, 0.63, 1) 0.98s both;
+  animation: hbLineDraw 0.52s cubic-bezier(0.37, 0, 0.63, 1) 1.52s both;
 }
 
 .hb-pin.hb-play .hb-spark {
-  animation: hbSparkMove 0.36s cubic-bezier(0.37, 0, 0.63, 1) 0.98s both;
+  animation: hbSparkMove 0.54s cubic-bezier(0.37, 0, 0.63, 1) 1.52s both;
 }
 
 .hb-pin.hb-play .hb-night {
-  animation: hbNightReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(1.08s + var(--i) * 24ms) both;
+  animation: hbNightReveal 0.50s cubic-bezier(0.22, 1, 0.36, 1) calc(1.66s + var(--i) * 32ms) both;
 }
 
 .hb-pin.hb-play .hb-title h1 {
-  animation: hbTextUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1.28s both;
+  animation: hbTextUp 0.60s cubic-bezier(0.22, 1, 0.36, 1) 1.96s both;
 }
 
 .hb-pin.hb-play .hb-sub {
-  animation: hbSubUp 0.40s cubic-bezier(0.22, 1, 0.36, 1) 1.72s both;
+  animation: hbSubUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 2.54s both;
 }
 
 .hb-pin.hb-play .hb-cta {
   visibility: visible;
-  animation: hbCtaUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) 2.08s both;
+  animation: hbCtaUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 3.02s both;
 }
 
 .hb-pin.hb-play header.hb-top {
   visibility: visible;
-  animation: hbTopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 2.08s both;
+  animation: hbTopIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 3.02s both;
 }
 
 .hb-pin.hb-live header.hb-top,
