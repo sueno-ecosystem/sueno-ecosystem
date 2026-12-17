@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 interface RibbonGeometry {
   w: number;
   h: number;
+  heroBottom: number;
   band: string;
   top: string;
   bottom: string;
@@ -18,6 +19,7 @@ interface RibbonGeometry {
 const DEFAULT_RIBBON: RibbonGeometry = {
   w: 1440,
   h: 100,
+  heroBottom: 0,
   band: "",
   top: "",
   bottom: "",
@@ -67,6 +69,10 @@ export function RibbonLayer({
     if (!W || !Hh) return;
 
     const rootRect = root.getBoundingClientRect();
+    const heroEl = root.querySelector<HTMLElement>('[data-section="hero"]');
+    const heroBottom = heroEl
+      ? Math.max(0, Math.round(heroEl.getBoundingClientRect().bottom - rootRect.top))
+      : 0;
     const secs = Array.from(root.querySelectorAll<HTMLElement>("[data-ribbon]"));
 
     const band: string[] = [];
@@ -82,6 +88,7 @@ export function RibbonLayer({
     for (const sec of secs) {
       const secRect = sec.getBoundingClientRect();
       const y0 = secRect.top - rootRect.top;
+      if (heroBottom > 0 && y0 < heroBottom - 80) continue;
       const h = sec.offsetHeight;
       const isArcSec = Boolean(sec.dataset.arcText);
 
@@ -126,7 +133,7 @@ export function RibbonLayer({
       bot.push(buildLine(I));
 
       if (isArcSec) {
-        arcTop = Math.max(0, Math.round(y0 - 40));
+        arcTop = Math.max(heroBottom, Math.round(y0 - 40));
         arcH = Math.round(h + 80);
         const loc = (pts: readonly [number, number][]): [number, number][] =>
           pts.map((q) => [q[0], q[1] - arcTop]);
@@ -146,6 +153,7 @@ export function RibbonLayer({
     setRib({
       w: W,
       h: Hh,
+      heroBottom,
       band: band.join(""),
       top: top.join(""),
       bottom: bot.join(""),
@@ -193,7 +201,12 @@ export function RibbonLayer({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [rib.arc, rib.font, rib.w]);
+  }, [arcText, rib.arc, rib.font, rib.w]);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(layoutRibbon);
+    return () => cancelAnimationFrame(raf);
+  }, [arcText, layoutRibbon]);
 
   // Layout observer
   useEffect(() => {
@@ -325,6 +338,11 @@ export function RibbonLayer({
           viewBox={`0 0 ${rib.w} ${rib.h}`}
           width={rib.w}
           height={rib.h}
+          style={
+            rib.heroBottom > 0
+              ? { clipPath: `inset(${rib.heroBottom}px 0 0 0)` }
+              : undefined
+          }
         >
           <defs>
             <linearGradient id="ribFill" x1="0" y1="0" x2="1" y2="0">
@@ -352,53 +370,52 @@ export function RibbonLayer({
       ) : null}
 
       {/* Section 2 dedicated small SVG layer for textPath + inner-edge glint */}
-      <svg
-        aria-hidden="true"
-        className="v3-arc-layer"
-        viewBox={`0 0 ${rib.w} ${rib.arcH}`}
-        width={rib.w}
-        height={rib.arcH}
-        style={{
-          top: `${rib.arcTop}px`,
-          visibility: rib.arcTop > 0 ? "visible" : "hidden",
-        }}
-      >
-        <defs>
-          <radialGradient id="edgeHeadG">
-            <stop offset="0" stopColor="#fffaf0" />
-            <stop offset="0.22" stopColor="#f6e3b4" />
-            <stop offset="0.5" stopColor="#d4a95c" stopOpacity="0.65" />
-            <stop offset="1" stopColor="#B8893E" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <path ref={arcMidPathRef} id="arcTextPath" d={rib.arc} fill="none" />
-        <g ref={edgeGroupRef} fill="none" data-edge="in" opacity="0">
-          <path ref={edgePathRef} pathLength={1} d={rib.inn} stroke="none" />
-          <g ref={edgeHeadRef} data-head="1">
-            <circle r="9" fill="url(#edgeHeadG)" opacity="0.55" />
-            <circle r="1.4" fill="#fffaf0" opacity="0.9" />
-          </g>
-        </g>
-        <text
-          fill="#1F2340"
-          style={{
-            fontFamily: 'var(--font-cormorant), "Cormorant Garamond", serif',
-            fontWeight: 500,
-            fontSize: `${rib.font}px`,
-            letterSpacing: "0.005em",
-          }}
+      {rib.arc && rib.arcTop > 0 ? (
+        <svg
+          aria-hidden="true"
+          className="v3-arc-layer"
+          viewBox={`0 0 ${rib.w} ${rib.arcH}`}
+          width={rib.w}
+          height={rib.arcH}
+          style={{ top: `${rib.arcTop}px` }}
         >
-          <textPath
-            ref={arcTextRef}
-            href="#arcTextPath"
-            startOffset="50%"
-            textAnchor="middle"
-            dominantBaseline="middle"
+          <defs>
+            <radialGradient id="edgeHeadG">
+              <stop offset="0" stopColor="#fffaf0" />
+              <stop offset="0.22" stopColor="#f6e3b4" />
+              <stop offset="0.5" stopColor="#d4a95c" stopOpacity="0.65" />
+              <stop offset="1" stopColor="#B8893E" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <path ref={arcMidPathRef} id="arcTextPath" d={rib.arc} fill="none" />
+          <g ref={edgeGroupRef} fill="none" data-edge="in" opacity="0">
+            <path ref={edgePathRef} pathLength={1} d={rib.inn} stroke="none" />
+            <g ref={edgeHeadRef} data-head="1">
+              <circle r="9" fill="url(#edgeHeadG)" opacity="0.55" />
+              <circle r="1.4" fill="#fffaf0" opacity="0.9" />
+            </g>
+          </g>
+          <text
+            fill="#1F2340"
+            style={{
+              fontFamily: 'var(--font-cormorant), "Cormorant Garamond", serif',
+              fontWeight: 500,
+              fontSize: `${rib.font}px`,
+              letterSpacing: "0.005em",
+            }}
           >
-            {arcText}
-          </textPath>
-        </text>
-      </svg>
+            <textPath
+              ref={arcTextRef}
+              href="#arcTextPath"
+              startOffset="50%"
+              textAnchor="middle"
+              dominantBaseline="middle"
+            >
+              {arcText}
+            </textPath>
+          </text>
+        </svg>
+      ) : null}
 
       {children}
     </div>
