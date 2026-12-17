@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LocaleToggle } from "@/components/shared/LocaleToggle";
 import { registerSuperProperties } from "@/lib/analytics";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -26,26 +26,7 @@ const NIGHT_LINES = [
   { top: "100.000%", height: "1.70px", i: 15, o: 0.540 },
 ] as const;
 
-const seg = (p: number, a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
-const ease = (x: number) => x * x * (3 - 2 * x);
-
-const ZERO_VARS: Record<string, string> = {
-  "--t": "0",
-  "--m": "0",
-  "--r": "0",
-  "--rl": "0",
-  "--f": "0",
-  "--n": "0",
-};
-
-const ONE_VARS: Record<string, string> = {
-  "--t": "1",
-  "--m": "1",
-  "--r": "1",
-  "--rl": "1",
-  "--f": "1",
-  "--n": "1",
-};
+type HeroPhase = "idle" | "playing" | "live" | "done";
 
 export function HeroV3({
   hookId,
@@ -57,261 +38,137 @@ export function HeroV3({
   locale?: Locale;
 }) {
   const isEn = locale === "en";
-  const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef(0);
-  const prepRaf1Ref = useRef(0);
-  const prepRaf2Ref = useRef(0);
-  const decodeTimerRef = useRef<number | null>(null);
   const runIdRef = useRef(0);
-  const t0Ref = useRef(0);
-  const pausedAtRef = useRef(0);
-  const nightsAtRef = useRef(0);
-  const visibleRef = useRef(true);
-  const startedRef = useRef(false);
-  const finishedRef = useRef(false);
-  const lastVarsRef = useRef<Record<string, string>>({});
-  const lastClassesRef = useRef<{ shown: boolean; live: boolean; done: boolean }>({
-    shown: false,
-    live: false,
-    done: false,
-  });
+  const raf1Ref = useRef(0);
+  const raf2Ref = useRef(0);
+  const decodeTimerRef = useRef<number | null>(null);
+  const liveTimerRef = useRef<number | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
+  const [phase, setPhase] = useState<HeroPhase>("idle");
 
-  const applyVars = useCallback(
-    (
-      el: HTMLElement,
-      vars: Record<string, string>,
-      shown: boolean,
-      live: boolean,
-      done: boolean
-    ) => {
-      const prevVars = lastVarsRef.current;
-      for (const [k, v] of Object.entries(vars)) {
-        if (prevVars[k] !== v) {
-          el.style.setProperty(k, v);
-          prevVars[k] = v;
-        }
-      }
-      const prevCls = lastClassesRef.current;
-      if (prevCls.shown !== shown) {
-        el.classList.toggle("hb-shown", shown);
-        prevCls.shown = shown;
-      }
-      if (prevCls.live !== live) {
-        el.classList.toggle("hb-live", live);
-        prevCls.live = live;
-      }
-      if (prevCls.done !== done) {
-        el.classList.toggle("hb-done", done);
-        prevCls.done = done;
-      }
-    },
-    []
-  );
-
-  const stopRaf = useCallback(() => {
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
+  const clearTimers = useCallback(() => {
+    if (raf1Ref.current) {
+      cancelAnimationFrame(raf1Ref.current);
+      raf1Ref.current = 0;
     }
-  }, []);
-
-  const cancelPrep = useCallback(() => {
-    if (prepRaf1Ref.current) {
-      cancelAnimationFrame(prepRaf1Ref.current);
-      prepRaf1Ref.current = 0;
-    }
-    if (prepRaf2Ref.current) {
-      cancelAnimationFrame(prepRaf2Ref.current);
-      prepRaf2Ref.current = 0;
+    if (raf2Ref.current) {
+      cancelAnimationFrame(raf2Ref.current);
+      raf2Ref.current = 0;
     }
     if (decodeTimerRef.current !== null) {
       clearTimeout(decodeTimerRef.current);
       decodeTimerRef.current = null;
     }
+    if (liveTimerRef.current !== null) {
+      clearTimeout(liveTimerRef.current);
+      liveTimerRef.current = null;
+    }
+    if (doneTimerRef.current !== null) {
+      clearTimeout(doneTimerRef.current);
+      doneTimerRef.current = null;
+    }
   }, []);
 
-  const startLoop = useCallback(() => {
-    const el = pinRef.current;
-    if (!el || finishedRef.current || !visibleRef.current || !startedRef.current) return;
+  const beginSequence = useCallback(
+    async (waitForAssets: boolean) => {
+      runIdRef.current += 1;
+      const runId = runIdRef.current;
+      clearTimers();
 
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (still) {
-      applyVars(el, ONE_VARS, true, true, true);
-      finishedRef.current = true;
-      stopRaf();
-      return;
-    }
-
-    const tick = (now: number) => {
-      if (!visibleRef.current) {
-        rafRef.current = 0;
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        setPhase("done");
         return;
       }
 
-      if (!t0Ref.current) {
-        t0Ref.current = now;
+      setPhase("idle");
+
+      if (waitForAssets) {
+        const img = pinRef.current?.querySelector<HTMLImageElement>(".hb-ring");
+        const imgReady =
+          img && typeof img.decode === "function"
+            ? img.decode().catch(() => {})
+            : Promise.resolve();
+        const fontsReady =
+          document.fonts?.ready?.catch(() => {}) ?? Promise.resolve();
+
+        await Promise.race([
+          Promise.all([imgReady, fontsReady]),
+          new Promise<void>((resolve) => {
+            decodeTimerRef.current = window.setTimeout(() => {
+              decodeTimerRef.current = null;
+              resolve();
+            }, 180);
+          }),
+        ]);
+        if (decodeTimerRef.current !== null) {
+          clearTimeout(decodeTimerRef.current);
+          decodeTimerRef.current = null;
+        }
       }
 
-      const p = Math.min(1, Math.max(0, (now - t0Ref.current) / 4200));
-      const f = ease(seg(p, 0.74, 0.94));
-      if (f >= 0.999 && !nightsAtRef.current) nightsAtRef.current = now;
-      if (f < 0.5) nightsAtRef.current = 0;
-      const n = nightsAtRef.current
-        ? Math.min(1, Math.max(0, (now - nightsAtRef.current) / 1600))
-        : 0;
+      if (runId !== runIdRef.current) return;
 
-      const done = p >= 1 && nightsAtRef.current > 0 && now - nightsAtRef.current >= 1650;
-      if (done) {
-        applyVars(el, ONE_VARS, true, true, true);
-        finishedRef.current = true;
-        rafRef.current = 0;
-        return;
-      }
-
-      applyVars(
-        el,
-        {
-          "--t": ease(seg(p, 0.02, 0.24)).toFixed(4),
-          "--m": ease(seg(p, 0.24, 0.38)).toFixed(4),
-          "--r": ease(seg(p, 0.28, 0.54)).toFixed(4),
-          "--rl": ease(seg(p, 0.54, 0.76)).toFixed(4),
-          "--f": f.toFixed(4),
-          "--n": n.toFixed(4),
-        },
-        f > 0.01,
-        f > 0.6,
-        false
-      );
-
-      rafRef.current = requestAnimationFrame(tick);
-    };
-
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(tick);
-    }
-  }, [applyVars, stopRaf]);
-
-  const beginSequence = useCallback(async () => {
-    const el = pinRef.current;
-    if (!el) return;
-
-    runIdRef.current += 1;
-    const runId = runIdRef.current;
-
-    cancelPrep();
-    stopRaf();
-    t0Ref.current = 0;
-    pausedAtRef.current = 0;
-    nightsAtRef.current = 0;
-    startedRef.current = false;
-    finishedRef.current = false;
-
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (still) {
-      applyVars(el, ONE_VARS, true, true, true);
-      startedRef.current = true;
-      finishedRef.current = true;
-      return;
-    }
-
-    applyVars(el, ZERO_VARS, false, false, false);
-
-    const img = el.querySelector<HTMLImageElement>(".hb-ring");
-    if (img && typeof img.decode === "function") {
-      await Promise.race([
-        img.decode().catch(() => {}),
-        new Promise<void>((resolve) => {
-          decodeTimerRef.current = window.setTimeout(() => {
-            decodeTimerRef.current = null;
+      await new Promise<void>((resolve) => {
+        raf1Ref.current = requestAnimationFrame(() => {
+          raf1Ref.current = 0;
+          raf2Ref.current = requestAnimationFrame(() => {
+            raf2Ref.current = 0;
             resolve();
-          }, 150);
-        }),
-      ]);
-      if (decodeTimerRef.current !== null) {
-        clearTimeout(decodeTimerRef.current);
-        decodeTimerRef.current = null;
-      }
-    }
-
-    if (runId !== runIdRef.current) return;
-
-    await new Promise<void>((resolve) => {
-      prepRaf1Ref.current = requestAnimationFrame(() => {
-        prepRaf1Ref.current = 0;
-        prepRaf2Ref.current = requestAnimationFrame(() => {
-          prepRaf2Ref.current = 0;
-          resolve();
+          });
         });
       });
-    });
 
-    if (runId !== runIdRef.current) return;
+      if (runId !== runIdRef.current) return;
 
-    startedRef.current = true;
-    if (visibleRef.current && !finishedRef.current) {
-      startLoop();
-    }
-  }, [applyVars, cancelPrep, startLoop, stopRaf]);
+      setPhase("playing");
+      liveTimerRef.current = window.setTimeout(() => {
+        liveTimerRef.current = null;
+        if (runId === runIdRef.current) {
+          setPhase("live");
+        }
+      }, 2080);
+      doneTimerRef.current = window.setTimeout(() => {
+        doneTimerRef.current = null;
+        if (runId === runIdRef.current) {
+          setPhase("done");
+        }
+      }, 2500);
+    },
+    [clearTimers]
+  );
 
   useEffect(() => {
     registerSuperProperties({ hook: hookId });
   }, [hookId]);
 
   useEffect(() => {
-    const section = sectionRef.current;
-    let io: IntersectionObserver | undefined;
-    if (section && typeof IntersectionObserver !== "undefined") {
-      io = new IntersectionObserver(
-        (entries) => {
-          const nextVisible = entries.some((e) => e.isIntersecting);
-          const wasVisible = visibleRef.current;
-          visibleRef.current = nextVisible;
-          if (!nextVisible && wasVisible) {
-            if (
-              !finishedRef.current &&
-              startedRef.current &&
-              t0Ref.current > 0 &&
-              !pausedAtRef.current
-            ) {
-              pausedAtRef.current = performance.now();
-            }
-            stopRaf();
-          } else if (nextVisible && !wasVisible && !finishedRef.current) {
-            if (pausedAtRef.current > 0 && t0Ref.current > 0) {
-              const delta = performance.now() - pausedAtRef.current;
-              t0Ref.current += delta;
-              if (nightsAtRef.current > 0) {
-                nightsAtRef.current += delta;
-              }
-              pausedAtRef.current = 0;
-            }
-            if (startedRef.current) {
-              startLoop();
-            }
-          }
-        },
-        { threshold: 0.01 }
-      );
-      io.observe(section);
-    }
-
-    void beginSequence();
+    const startTimer = window.setTimeout(() => {
+      void beginSequence(true);
+    }, 0);
     return () => {
+      clearTimeout(startTimer);
       runIdRef.current += 1;
-      io?.disconnect();
-      cancelPrep();
-      stopRaf();
+      clearTimers();
     };
-  }, [beginSequence, cancelPrep, startLoop, stopRaf]);
+  }, [beginSequence, clearTimers]);
 
   const handleReplay = useCallback(() => {
-    void beginSequence();
+    void beginSequence(false);
   }, [beginSequence]);
 
+  const pinClassName = [
+    "hb-pin",
+    phase === "playing" || phase === "live" || phase === "done" ? "hb-play" : "",
+    phase === "live" || phase === "done" ? "hb-live" : "",
+    phase === "done" ? "hb-done" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <section id="v3top" ref={sectionRef} data-section="hero" className="hb-hs">
-      <div ref={pinRef} className="hb-pin">
+    <section id="v3top" data-section="hero" className="hb-hs">
+      <div ref={pinRef} className={pinClassName}>
         <div className="hb-art" aria-hidden="true">
           <div className="hb-box">
             <div className="hb-halo" />
@@ -387,26 +244,12 @@ export function HeroV3({
           </nav>
         </header>
 
-        <div className="hb-kicker">
-          {isEn ? "Awake again at 4am." : "Otra vez despierta a las 4am."}
-          <small>
-            {isEn ? "A broken night. Another one." : "Una noche rota. Otra más."}
-          </small>
-        </div>
-
         <div className="hb-title">
           <h1>{isEn ? "Calm nights. Whole days." : hookText}</h1>
-          <p>
-            <span className="hb-m1">
-              {isEn
-                ? "Calm mends what the night breaks."
-                : "La calma une lo que la noche rompe."}
-            </span>
-            <span className="hb-m2">
-              {isEn
-                ? "A long life is about 30,000 nights. Galene walks with you through every one."
-                : "Una vida larga son unas 30.000 noches. Galene te acompaña en cada una."}
-            </span>
+          <p className="hb-sub">
+            {isEn
+              ? "A long life is about 30,000 nights. Galene walks with you through every one."
+              : "Una vida larga son unas 30.000 noches. Galene te acompaña en cada una."}
           </p>
           <a className="hb-cta btn-night" href="#v3offer">
             {isEn ? "Start free" : "Empieza gratis"}
