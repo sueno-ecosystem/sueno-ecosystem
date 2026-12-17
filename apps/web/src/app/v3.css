@@ -640,7 +640,7 @@ header.hb-top {
 }
 
 .hb-pin.hb-play .hb-night {
-  animation: hbNightReveal 0.50s cubic-bezier(0.22, 1, 0.36, 1) calc(1.66s + var(--i) * 32ms) both;
+  animation: hbNightReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) calc(1.95s + var(--i) * 240ms) both;
 }
 
 .hb-pin.hb-play .hb-title h1 {

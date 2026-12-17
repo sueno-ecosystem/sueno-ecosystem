@@ -133,7 +133,7 @@ export function HeroV3({
         if (runId === runIdRef.current) {
           setPhase("done");
         }
-      }, 3550);
+      }, 6600);
     },
     [clearTimers]
   );
