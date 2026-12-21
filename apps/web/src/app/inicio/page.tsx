@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
@@ -13,7 +14,6 @@ import {
   publicMediaUrl,
 } from "@/lib/store";
 import { MemberShell } from "@/components/member/MemberShell";
-import { RingIntro } from "@/components/shared/RingIntro";
 import {
   ProductCard,
   type ProductCardItem,
@@ -158,90 +158,102 @@ export default async function InicioPage() {
       storeEnabled={storeEnabled}
       isSignedIn={Boolean(member.userId)}
     >
-      <main className="ma-wrap pt-11">
-        <p className="ma-cap m-0 text-[#5A6B7E]">
-          {isEn ? "Your space in Galene" : "Tu espacio en Galene"}
-        </p>
-        <h1 className="ma-serif mt-2 text-[clamp(42px,4.8vw,64px)] leading-[1.04]">
-          {isEn
-            ? member.firstName
-              ? `Good evening, ${member.firstName}.`
-              : "Good evening."
-            : member.firstName
-              ? `Buenas noches, ${member.firstName}.`
-              : "Buenas noches."}
-        </h1>
-
-        <section className="ma-night mt-7 grid items-center gap-6 overflow-hidden rounded-[28px] px-7 py-7 sm:grid-cols-[1fr_280px] sm:px-9">
-          <div>
-            {member.membershipEnabled ? (
-              <>
-                <p className="ma-cap m-0 text-[#C9CFD6]">
-                  {member.isMember
-                    ? isEn
-                      ? "Your membership · Active"
-                      : "Tu membresía · Activa"
-                    : isEn
-                      ? "Galene Membership"
-                      : "Membresía Galene"}
-                </p>
-                <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
-                  {member.isMember
-                    ? isEn
-                      ? "Your access is active."
-                      : "Tu acceso está activo."
-                    : isEn
-                      ? "Access all videos and the community."
-                      : "Accede a todos los videos y a la comunidad."}
-                </p>
-                <p className="mt-2 text-[15px] text-[#C9CFD6]">
-                  {member.isMember
-                    ? isEn
-                      ? "You have access to all videos, community discussions, and The 4am Journal in the app."
-                      : "Tienes acceso a todos los videos, a comentar en la comunidad y al Diario de las 4am en la app."
-                    : isEn
-                      ? "Some lessons and essays are free. Membership unlocks the full archive."
-                      : "Algunas lecciones y escritos son gratis. Con la membresía desbloqueas todo el archivo."}
-                </p>
-                {!member.isMember && (
-                  <div className="mt-5">
-                    <Link href={localizePath("/join", locale)} className="ma-btn-night">
-                      {isEn ? "Learn about membership" : "Conocer la membresía"}
-                    </Link>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="ma-cap m-0 text-[#C9CFD6]">
-                  {isEn ? "Welcome to Galene" : "Bienvenida a Galene"}
-                </p>
-                <p className="ma-serif mt-2 text-[30px] leading-[1.15]">
-                  {isEn
-                    ? "A calm space to understand your nights."
-                    : "Un espacio tranquilo para entender tus noches."}
-                </p>
-                <p className="mt-2 text-[15px] text-[#C9CFD6]">
-                  {isEn
-                    ? "All videos, essays, and episodes are open to you. Comment, save favorites, and take your time."
-                    : "Todos los videos, escritos y episodios están abiertos para ti. Crea una cuenta gratuita para comentar y guardar tus favoritos."}
-                </p>
-                {!member.userId && (
-                  <div className="mt-5">
-                    <Link href={localizePath("/join", locale)} className="ma-btn-night">
-                      {isEn ? "Create your free account" : "Crea tu cuenta gratis"}
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-          <div className="hidden sm:block">
-            <RingIntro maxWidth={260} />
-          </div>
+      <main className="w-full overflow-x-hidden pb-6">
+        {/* Centered Editorial Greeting */}
+        <section className="mx-auto max-w-[760px] px-6 pt-10 text-center">
+          <p className="ma-cap m-0 text-[#8A6528]">
+            {isEn ? "Your space in Galene" : "Tu espacio en Galene"}
+          </p>
+          <h1 className="ma-serif mt-2 text-[clamp(42px,4.8vw,64px)] leading-[1.04] text-[#1F2340]">
+            {isEn
+              ? member.firstName
+                ? `Good evening, ${member.firstName}.`
+                : "Good evening."
+              : member.firstName
+                ? `Buenas noches, ${member.firstName}.`
+                : "Buenas noches."}
+          </h1>
+          <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-relaxed text-[#5A6B7E]">
+            {isEn
+              ? "A quiet place to understand your nights without rush."
+              : "Un lugar tranquilo para entender tus noches sin afán."}
+          </p>
         </section>
 
-        <h2 className="ma-serif mt-16 text-[34px]">
+        {/* Full-Width Horizontal Top-Down Galene Ring Band */}
+        <div className="relative my-6 w-full overflow-hidden" aria-hidden="true">
+          <Image
+            src="/brand/galene-ring-top.webp"
+            alt=""
+            width={3840}
+            height={640}
+            unoptimized
+            decoding="async"
+            className="mx-auto block h-[58px] w-[108%] max-w-none object-cover sm:h-[78px] md:h-[96px]"
+            style={{
+              filter:
+                "drop-shadow(0 -4px 14px rgba(233, 205, 146, 0.5)) drop-shadow(0 12px 20px rgba(31, 35, 64, 0.22))",
+            }}
+          />
+        </div>
+
+        <div className="ma-wrap pt-2">
+          {/* Latest Published Podcast or Video Drop */}
+          {latestEpisode ? (
+            <Link
+              href={localizePath(`/comunidad/${latestEpisode.slug}`, locale)}
+              className="ma-night block rounded-[28px] px-7 py-7 text-[#F6F1E9] no-underline shadow-[0_22px_50px_rgba(31,35,64,0.22)] transition hover:brightness-105 sm:px-9"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="ma-cap m-0 text-[#E9CD92]">
+                  {isEn ? "Latest drop · Podcast" : "Lo último · Podcast"}
+                </p>
+                {latestEpisode.episode_number ? (
+                  <span className="text-xs tracking-[0.14em] text-[#C9CFD6]">
+                    EP. {latestEpisode.episode_number}
+                  </span>
+                ) : null}
+              </div>
+              <h2 className="ma-serif mt-2.5 text-[clamp(28px,3.4vw,40px)] leading-[1.1] text-[#F6F1E9]">
+                {isEn
+                  ? latestEpisode.title || latestEpisode.title_es
+                  : latestEpisode.title_es || latestEpisode.title}
+              </h2>
+              <div className="mt-5 flex items-center gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] border-[#E9CD92]/75 bg-[#B8893E]/20">
+                  <svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true">
+                    <path d="M2 1.5v15L15 9z" fill="#E9CD92" />
+                  </svg>
+                </span>
+                <div className="flex h-8 flex-1 items-center justify-between gap-[2px]" aria-hidden="true">
+                  {WAVE_HEIGHTS.map((h, i) => (
+                    <i
+                      key={i}
+                      className="w-[2.5px] shrink-0 rounded-full"
+                      style={{
+                        height: `${Math.max(20, h)}%`,
+                        background: i < 11 ? "#E9CD92" : "rgba(246,241,233,0.28)",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </Link>
+          ) : videos[0] ? (
+            <Link
+              href={localizePath(`/aprende?video=${encodeURIComponent(videos[0].slug)}`, locale)}
+              className="ma-night block rounded-[28px] px-7 py-7 text-[#F6F1E9] no-underline shadow-[0_22px_50px_rgba(31,35,64,0.22)] transition hover:brightness-105 sm:px-9"
+            >
+              <p className="ma-cap m-0 text-[#E9CD92]">
+                {isEn ? "Latest drop · Video" : "Lo último · Video"}
+              </p>
+              <h2 className="ma-serif mt-2.5 text-[clamp(28px,3.4vw,40px)] leading-[1.1] text-[#F6F1E9]">
+                {isEn ? videos[0].title || videos[0].title_es : videos[0].title_es || videos[0].title}
+              </h2>
+            </Link>
+          ) : null}
+
+        <h2 className="ma-serif mt-12 text-[34px]">
           {isEn ? "This week" : "Esta semana"}
         </h2>
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -511,6 +523,7 @@ export default async function InicioPage() {
             </div>
           </section>
         )}
+        </div>
       </main>
     </MemberShell>
   );

@@ -710,6 +710,7 @@ export type Database = {
         Row: {
           access: string
           apple_podcasts_url: string | null
+          audio_key: string | null
           body: NonNullable<Json>
           body_es: Json | null
           cover_key: string | null
@@ -734,6 +735,7 @@ export type Database = {
           status: string
           title: string
           title_es: string | null
+          transcript_cues: Json
           type: string
           updated_at: string
           updated_by: string | null
@@ -768,6 +770,7 @@ export type Database = {
           status?: string
           title: string
           title_es?: string | null
+          transcript_cues?: Json
           type: string
           updated_at?: string
           updated_by?: string | null
@@ -777,6 +780,7 @@ export type Database = {
         Update: {
           access?: string
           apple_podcasts_url?: string | null
+          audio_key?: string | null
           body?: NonNullable<Json>
           body_es?: Json | null
           cover_key?: string | null
@@ -801,6 +805,7 @@ export type Database = {
           status?: string
           title?: string
           title_es?: string | null
+          transcript_cues?: Json
           type?: string
           updated_at?: string
           updated_by?: string | null
@@ -1890,6 +1895,7 @@ export type Database = {
           summary_es: string | null
           title: string
           title_es: string | null
+          transcript_cues: Json
           updated_at: string
           video_key: string | null
         }
@@ -1915,6 +1921,7 @@ export type Database = {
           summary_es?: string | null
           title: string
           title_es?: string | null
+          transcript_cues?: Json
           updated_at?: string
           video_key?: string | null
         }
@@ -1939,6 +1946,7 @@ export type Database = {
           summary_es?: string | null
           title?: string
           title_es?: string | null
+          transcript_cues?: Json
           updated_at?: string
           video_key?: string | null
         }

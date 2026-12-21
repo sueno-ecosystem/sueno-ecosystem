@@ -10,18 +10,16 @@ import {
   Text,
   View,
 } from "react-native";
-import { BreathingModal } from "@/components/BreathingModal";
-import { GaleneRingMark } from "@/components/GaleneRingMark";
-import { JournalComposerModal } from "@/components/JournalComposerModal";
+import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
-import { addJournalEntry } from "@/lib/journal";
-import { getSupabase, mediaPublicUrl } from "@/lib/supabase";
+import { loadJournalEntries, type JournalEntry } from "@/lib/journal";
+import { getSupabase } from "@/lib/supabase";
 
 const WAVE_HEIGHTS = [
-  30, 55, 40, 70, 90, 60, 45, 80, 100, 65, 50, 75, 40, 60, 85, 55, 35, 70, 95,
-  60, 45, 30, 55, 75, 40, 65, 50, 35, 60, 45,
+  24, 48, 36, 68, 92, 58, 44, 80, 96, 64, 46, 72, 38, 56, 84, 52, 32, 64, 88,
+  54, 38, 62, 46, 74, 52, 36,
 ];
 
 interface PostTeaser {
@@ -39,13 +37,6 @@ interface PostTeaser {
   duration_seconds: number | null;
 }
 
-function formatDuration(sec: number | null): string {
-  if (!sec || sec <= 0) return "";
-  const mins = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return `${mins}:${String(rem).padStart(2, "0")}`;
-}
-
 export default function InicioScreen() {
   const { isEn } = useLocale();
   const { user } = useAuth();
@@ -53,11 +44,14 @@ export default function InicioScreen() {
 
   const [pinnedPost, setPinnedPost] = useState<PostTeaser | null>(null);
   const [latestEpisode, setLatestEpisode] = useState<PostTeaser | null>(null);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [breathingOpen, setBreathingOpen] = useState(false);
 
   const loadContent = useCallback(async () => {
+    loadJournalEntries()
+      .then((list) => setJournalEntries(list.slice(0, 3)))
+      .catch(() => {});
+
     const supabase = getSupabase();
     if (!supabase) {
       setRefreshing(false);
@@ -98,7 +92,6 @@ export default function InicioScreen() {
     (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ||
     null;
 
-  const pinnedCover = mediaPublicUrl(pinnedPost?.cover_key);
   const pinnedTitle = pinnedPost
     ? isEn
       ? pinnedPost.title || pinnedPost.title_es
@@ -115,28 +108,10 @@ export default function InicioScreen() {
       ? latestEpisode.title || latestEpisode.title_es
       : latestEpisode.title_es || latestEpisode.title
     : null;
-  const episodeExcerpt = latestEpisode
-    ? isEn
-      ? latestEpisode.excerpt || latestEpisode.excerpt_es
-      : latestEpisode.excerpt_es || latestEpisode.excerpt
-    : null;
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Exact match to web MemberHeader on mobile */}
-      <View style={styles.header}>
-        <Text style={styles.wordmark}>GALENE</Text>
-        <View style={styles.headerRight}>
-          <Pressable
-            onPress={() => router.push("/(tabs)/profile")}
-            style={styles.avatarCircle}
-          >
-            <Text style={styles.avatarLetter}>
-              {(firstName?.[0] || user?.email?.[0] || "G").toUpperCase()}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+      <MemberTopBar />
 
       <ScrollView
         style={styles.scroll}
@@ -153,205 +128,143 @@ export default function InicioScreen() {
           />
         }
       >
-        {/* Greeting — exact match to web /inicio */}
-        <Text style={styles.kicker}>
-          {isEn ? "YOUR SPACE IN GALENE" : "TU ESPACIO EN GALENE"}
-        </Text>
-        <Text style={styles.greeting}>
-          {isEn
-            ? firstName
-              ? `Good evening, ${firstName}.`
-              : "Good evening."
-            : firstName
-              ? `Buenas noches, ${firstName}.`
-              : "Buenas noches."}
-        </Text>
-
-        {/* Midnight Hero Card (ma-night rounded-[28px]) */}
-        <View style={styles.nightCard}>
-          <View style={styles.ringWrap}>
-            <GaleneRingMark width={144} />
-          </View>
-          <Text style={styles.nightKicker}>
-            {isEn ? "WELCOME TO GALENE" : "BIENVENIDA A GALENE"}
+        {/* Centered Editorial Greeting */}
+        <View style={styles.heroHead}>
+          <Text style={styles.kicker}>
+            {isEn ? "YOUR SPACE IN GALENE" : "TU ESPACIO EN GALENE"}
           </Text>
-          <Text style={styles.nightTitle}>
+          <Text style={styles.greeting}>
             {isEn
-              ? "A calm space to understand your nights."
-              : "Un espacio tranquilo para entender tus noches."}
+              ? firstName
+                ? `Good evening, ${firstName}.`
+                : "Good evening."
+              : firstName
+                ? `Buenas noches, ${firstName}.`
+                : "Buenas noches."}
           </Text>
-          <Text style={styles.nightCopy}>
+          <Text style={styles.heroLead}>
             {isEn
-              ? "Write what you carry in The 4am Journal, breathe for a minute, or explore the community."
-              : "Escribe lo que cargas en el Diario de las 4am, respira un minuto o explora la comunidad."}
+              ? "A quiet place to understand your nights without rush."
+              : "Un lugar tranquilo para entender tus noches sin afán."}
           </Text>
-
-          <View style={styles.heroActions}>
-            <Pressable
-              onPress={() => setComposerOpen(true)}
-              style={({ pressed }) => [
-                styles.btnNight,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                style={styles.btnNightText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {isEn ? "4am Journal" : "Escribir en el diario"}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setBreathingOpen(true)}
-              style={({ pressed }) => [
-                styles.btnSubtle,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                style={styles.btnSubtleText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {isEn ? "Breathe 1 min" : "Respirar 1 min"}
-              </Text>
-            </Pressable>
-          </View>
         </View>
 
-        {/* Esta semana — exact match to web /inicio */}
-        <Text style={styles.sectionTitle}>
-          {isEn ? "This week" : "Esta semana"}
-        </Text>
+        {/* Full-Width Horizontal Top-Down Galene Ring Band */}
+        <View style={styles.ringBandWrap}>
+          <Image
+            source={require("@/assets/images/galene-ring-top.webp")}
+            style={styles.ringBandImg}
+            resizeMode="cover"
+          />
+        </View>
 
-        {/* Pinned Essay Card (ma-card) */}
-        {pinnedPost ? (
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: "/post/[slug]",
-                params: { slug: pinnedPost.slug },
-              })
-            }
-            style={({ pressed }) => [styles.essayCard, pressed && styles.pressed]}
-          >
-            <View style={styles.essayThumb}>
-              {pinnedCover ? (
-                <Image
-                  source={{ uri: pinnedCover }}
-                  style={styles.essayImage}
-                  resizeMode="cover"
-                />
-              ) : null}
-              <Text style={styles.essayThumbLabel}>
-                {isEn ? "WRITTEN BY GALENE" : "ESCRITO POR GALENE"}
-              </Text>
-            </View>
-            <View style={styles.essayBody}>
-              {pinnedPost.pillar ? (
-                <View style={styles.pillarPill}>
-                  <Text style={styles.pillarText}>{pinnedPost.pillar}</Text>
-                </View>
-              ) : null}
-              <Text style={styles.essayTitle}>{pinnedTitle}</Text>
-              {pinnedExcerpt ? (
-                <Text style={styles.essayExcerpt} numberOfLines={3}>
-                  {pinnedExcerpt}
+        {/* Latest Published Drop Card (replaces Ritual de las 4am box) */}
+        <View style={styles.bodyPad}>
+          {latestEpisode ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/post/[slug]",
+                  params: { slug: latestEpisode.slug },
+                })
+              }
+              style={({ pressed }) => [
+                styles.podcastCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.dropTopRow}>
+                <Text style={styles.nightKicker}>
+                  {isEn ? "LATEST DROP · PODCAST" : "LO ÚLTIMO · PODCAST"}
                 </Text>
-              ) : null}
-            </View>
-          </Pressable>
-        ) : (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>
-              {isEn
-                ? "This week's essay is coming soon."
-                : "Próximamente el escrito de esta semana."}
-            </Text>
-          </View>
-        )}
-
-        {/* Latest Podcast Episode Card (ma-card-night with waveform) */}
-        {latestEpisode ? (
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: "/post/[slug]",
-                params: { slug: latestEpisode.slug },
-              })
-            }
-            style={({ pressed }) => [
-              styles.podcastCard,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.nightKicker}>
-              {isEn ? "NEW EPISODE · PODCAST" : "NUEVO EPISODIO · PODCAST"}
-            </Text>
-            <Text style={styles.podcastTitle}>
-              {latestEpisode.episode_number
-                ? `Ep. ${latestEpisode.episode_number} · `
-                : ""}
-              {episodeTitle}
-            </Text>
-            {episodeExcerpt ? (
-              <Text style={styles.podcastExcerpt} numberOfLines={3}>
-                {episodeExcerpt}
-              </Text>
-            ) : null}
-
-            <View style={styles.waveRow}>
-              <View style={styles.playCircle}>
-                <Text style={styles.playTriangle}>▶</Text>
+                {latestEpisode.episode_number ? (
+                  <Text style={styles.epLabel}>EP. {latestEpisode.episode_number}</Text>
+                ) : null}
               </View>
-              <View style={styles.waveBars}>
-                {WAVE_HEIGHTS.map((h, i) => (
-                  <View
-                    key={i}
-                    style={[
-                      styles.waveBar,
-                      {
-                        height: Math.max(6, Math.round((h / 100) * 32)),
-                        backgroundColor:
-                          i < 12
-                            ? GaleneColors.luna
-                            : "rgba(246, 241, 233, 0.32)",
-                      },
-                    ]}
-                  />
-                ))}
+              <Text style={styles.podcastTitle}>{episodeTitle}</Text>
+
+              <View style={styles.waveRow}>
+                <View style={styles.playCircle}>
+                  <Text style={styles.playTriangle}>▶</Text>
+                </View>
+                <View style={styles.waveBars}>
+                  {WAVE_HEIGHTS.map((h, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.waveBar,
+                        {
+                          height: Math.max(5, Math.round((h / 100) * 26)),
+                          backgroundColor:
+                            i < 10
+                              ? GaleneColors.lunaSoft
+                              : "rgba(246, 241, 233, 0.28)",
+                        },
+                      ]}
+                    />
+                  ))}
+                </View>
               </View>
-            </View>
+            </Pressable>
+          ) : null}
 
-            {latestEpisode.duration_seconds ? (
-              <Text style={styles.durationText}>
-                {formatDuration(latestEpisode.duration_seconds)}
-              </Text>
-            ) : null}
-          </Pressable>
-        ) : null}
+          {/* Unified Esta semana mixed chronological feed */}
+          <Text style={styles.sectionTitle}>
+            {isEn ? "This week" : "Esta semana"}
+          </Text>
 
-        <Text style={styles.footerNote}>
-          {isEn
-            ? "Galene accompanies, never diagnoses."
-            : "Galene acompaña, no diagnostica."}
-        </Text>
+          {pinnedPost ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/post/[slug]",
+                  params: { slug: pinnedPost.slug },
+                })
+              }
+              style={({ pressed }) => [styles.essayCard, pressed && styles.pressed]}
+            >
+              <View style={styles.essayBody}>
+                <Text style={styles.cardKicker}>
+                  {pinnedPost.type === "video"
+                    ? "VIDEO"
+                    : isEn
+                      ? "ESSAY"
+                      : "ESCRITO"}
+                </Text>
+                <Text style={styles.essayTitle}>{pinnedTitle}</Text>
+                {pinnedExcerpt ? (
+                  <Text style={styles.essayExcerpt} numberOfLines={2}>
+                    {pinnedExcerpt}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          ) : null}
+
+          {journalEntries.map((entry) => (
+            <Pressable
+              key={entry.id}
+              onPress={() => router.push("/(tabs)/journal")}
+              style={({ pressed }) => [styles.essayCard, pressed && styles.pressed]}
+            >
+              <View style={styles.essayBody}>
+                <Text style={styles.cardKicker}>
+                  {isEn ? "4AM JOURNAL" : "DIARIO DE LAS 4AM"}
+                </Text>
+                <Text style={styles.journalPreview} numberOfLines={2}>
+                  “{entry.text}”
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+
+          <Text style={styles.footerNote}>
+            {isEn
+              ? "Galene accompanies, never diagnoses."
+              : "Galene acompaña, no diagnostica."}
+          </Text>
+        </View>
       </ScrollView>
-
-      <JournalComposerModal
-        visible={composerOpen}
-        onClose={() => setComposerOpen(false)}
-        onSave={async (input) => {
-          await addJournalEntry(input);
-        }}
-      />
-
-      <BreathingModal
-        visible={breathingOpen}
-        onClose={() => setBreathingOpen(false)}
-      />
     </SafeAreaView>
   );
 }
@@ -361,74 +274,82 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GaleneColors.marfil,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: GaleneColors.marfil,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
-  },
-  wordmark: {
-    fontFamily: GaleneFonts.serifMedium,
-    color: GaleneColors.ink,
-    fontSize: 19,
-    letterSpacing: 6.5,
-  },
-  headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  avatarCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: GaleneColors.noche,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarLetter: {
-    fontFamily: GaleneFonts.serifMedium,
-    color: GaleneColors.marfil,
-    fontSize: 15,
-  },
   scroll: {
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: 22,
     paddingBottom: 116,
+  },
+  heroHead: {
+    paddingHorizontal: 24,
+    alignItems: "center",
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marea,
-    fontSize: 10.5,
+    color: GaleneColors.lunaDark,
+    fontSize: 10,
     letterSpacing: 2.2,
+    textAlign: "center",
   },
   greeting: {
     marginTop: 6,
     fontFamily: GaleneFonts.serif,
     color: GaleneColors.ink,
-    fontSize: 40,
-    lineHeight: 43,
+    fontSize: 38,
+    lineHeight: 42,
+    textAlign: "center",
   },
-  nightCard: {
-    marginTop: 22,
-    backgroundColor: GaleneColors.noche,
-    borderRadius: 28,
-    padding: 24,
+  heroLead: {
+    marginTop: 8,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: "center",
+    maxWidth: 280,
   },
-  ringWrap: {
+  ringBandWrap: {
+    width: "100%",
+    marginTop: 18,
+    marginBottom: 22,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "106%",
+    height: 46,
+    alignSelf: "center",
+  },
+  bodyPad: {
+    paddingHorizontal: 20,
+  },
+  dropTopRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 18,
+    justifyContent: "space-between",
+  },
+  epLabel: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.bruma,
+    fontSize: 10.5,
+    letterSpacing: 1.6,
+  },
+  cardKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaDark,
+    fontSize: 9.5,
+    letterSpacing: 1.8,
+    marginBottom: 4,
+  },
+  journalPreview: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.ink,
+    fontSize: 20,
+    lineHeight: 25,
   },
   nightKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.bruma,
+    color: GaleneColors.lunaSoft,
     fontSize: 10,
     letterSpacing: 2.2,
   },

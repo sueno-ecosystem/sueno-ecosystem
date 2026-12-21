@@ -10,8 +10,9 @@ import { createPublicSupabase, isSafeExternalUrl, isStoreEnabled, publicMediaUrl
 import { MemberShell } from "@/components/member/MemberShell";
 import { RichTextRenderer } from "@/components/member/RichTextRenderer";
 import { PostComments } from "@/components/member/PostComments";
+import { PostMediaSection } from "@/components/member/PostMediaSection";
 import { LikeButton } from "@/components/shared/LikeButton";
-import { VideoPlayer } from "@/components/VideoPlayer";
+import { parseTranscriptCues } from "@/lib/transcript";
 import type { PostTeaser } from "@/components/member/ComunidadFeedClient";
 
 export const instant = false;
@@ -83,15 +84,6 @@ export async function generateMetadata({
   });
 }
 
-function formatDateEs(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("es-CO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 export default async function ComunidadPostPage({
   params,
 }: {
@@ -134,8 +126,6 @@ export default async function ComunidadPostPage({
     : teaser!.excerpt_es || teaser!.excerpt;
   const coverKey = fullPost ? fullPost.cover_key : teaser!.cover_key;
   const pillar = fullPost ? fullPost.pillar : teaser!.pillar;
-  const publishedAt = fullPost ? fullPost.published_at : teaser!.published_at;
-  const access = fullPost ? fullPost.access : teaser!.access;
   const coverUrl = publicMediaUrl(coverKey);
 
   // Optional linked video metadata + likes count + own like status
@@ -146,7 +136,7 @@ export default async function ComunidadPostPage({
       linkedVideoId
         ? supabase
             .from("videos")
-            .select("id, title, title_es, poster_key, captions_key, captions_es_key")
+            .select("id, title, title_es, poster_key, captions_key, captions_es_key, transcript_cues")
             .eq("id", linkedVideoId)
             .maybeSingle()
         : Promise.resolve({ data: null }),
@@ -167,6 +157,27 @@ export default async function ComunidadPostPage({
 
   const initialLikesCount = likeCountRow?.likes_count ?? teaser?.likes_count ?? 0;
   const initialLiked = Boolean(myLikeRow);
+
+  const isEpisode = fullPost?.type === "episode" || teaser?.type === "episode";
+  const episodeNumber = fullPost?.episode_number ?? teaser?.episode_number ?? null;
+  const isVideoPost = Boolean(linkedVideo && !locked);
+  const topLabel = isEpisode ? "PODCAST" : isVideoPost ? "VIDEO" : "ESCRITO";
+  const goldSublabel = isEpisode
+    ? episodeNumber
+      ? `EPISODIO ${episodeNumber}`
+      : "PODCAST"
+    : pillar
+      ? pillar.toUpperCase()
+      : "ESCRITO POR GALENE";
+  const postRecord = fullPost as Record<string, unknown> | null;
+  const videoRecord = linkedVideo as Record<string, unknown> | null;
+  const transcriptCues = parseTranscriptCues(
+    videoRecord?.transcript_cues ?? postRecord?.transcript_cues
+  );
+  const audioUrl =
+    typeof postRecord?.audio_key === "string"
+      ? publicMediaUrl(postRecord.audio_key)
+      : null;
 
   const episodeJsonLd =
     fullPost && fullPost.type === "episode" && fullPost.access === "free"
@@ -203,88 +214,121 @@ export default async function ComunidadPostPage({
           {JSON.stringify(episodeJsonLd).replace(/</g, "\\u003c")}
         </script>
       )}
-      <main className="mx-auto w-full max-w-[760px] px-[max(24px,4vw)] pt-11">
-        <Link href="/comunidad" className="ma-meta no-underline hover:underline">
-          ← Comunidad
-        </Link>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {pillar && <span className="ma-badge ma-b-sel">{pillar}</span>}
-          {member.membershipEnabled && access === "members" && (
-            <span className="ma-badge ma-b-mem">Solo miembros</span>
-          )}
-        </div>
-
-        <h1 className="ma-serif mt-3.5 text-[clamp(40px,4.6vw,58px)] leading-[1.05]">
-          {fullPost?.type === "episode" && fullPost.episode_number
-            ? `Ep. ${fullPost.episode_number} · ${title}`
-            : title}
-        </h1>
-
-        <div className="mt-5 flex items-center gap-3">
-          <span className="ma-av bg-[#B8893E] text-white" aria-hidden="true">
-            G
+      <main className="mx-auto w-full max-w-[760px] px-[max(24px,4vw)] pt-8 pb-14">
+        {/* Top Bar: Circular Back Arrow + Centered Type Label */}
+        <div className="flex items-center justify-between pb-2">
+          <Link
+            href="/comunidad"
+            aria-label="Volver a Comunidad"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E0D6] bg-[#FBF8F3] text-[#1F2340] no-underline transition-colors hover:border-[#1F2340]/35"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </Link>
+          <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#8A6528]">
+            {topLabel}
           </span>
-          <div>
-            <p className="m-0 text-[15px] font-medium text-[#1F2340]">Galene</p>
-            <p className="ma-meta m-0">{formatDateEs(publishedAt)}</p>
-          </div>
+          <span className="w-9" aria-hidden="true" />
         </div>
 
-        {linkedVideo && !locked ? (
-          <div className="mt-8">
-            <VideoPlayer
-              videoId={linkedVideo.id}
-              title={linkedVideo.title_es || linkedVideo.title}
-              posterUrl={publicMediaUrl(linkedVideo.poster_key)}
-              captionsEnUrl={publicMediaUrl(linkedVideo.captions_key)}
-              captionsEsUrl={publicMediaUrl(linkedVideo.captions_es_key)}
+        {/* Title at Top + Gold Sublabel + Like Pill */}
+        <div className="mt-4 flex items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <h1 className="ma-serif m-0 text-[clamp(34px,4.2vw,50px)] leading-[1.06] text-[#1F2340]">
+              {title}
+            </h1>
+            <p className="m-0 pt-0.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#8A6528]">
+              {goldSublabel}
+            </p>
+          </div>
+          <div className="mt-1 shrink-0">
+            <LikeButton
+              postId={postId}
+              initialCount={initialLikesCount}
+              initialLiked={initialLiked}
+              canLike={member.canParticipate}
             />
           </div>
+        </div>
+
+        {isVideoPost && linkedVideo ? (
+          <div className="mt-6">
+            <PostMediaSection
+              mode="video"
+              postId={postId}
+              title={title}
+              isMember={member.canParticipate}
+              membershipEnabled={member.membershipEnabled}
+              firstName={member.firstName}
+              commentsEnabled={member.commentsEnabled}
+              cues={transcriptCues}
+              video={{
+                id: linkedVideo.id,
+                posterUrl: publicMediaUrl(linkedVideo.poster_key),
+                captionsEnUrl: publicMediaUrl(linkedVideo.captions_key),
+                captionsEsUrl: publicMediaUrl(linkedVideo.captions_es_key),
+              }}
+            />
+          </div>
+        ) : isEpisode && !locked ? (
+          <div className="mt-6 space-y-6">
+            <PostMediaSection
+              mode="podcast"
+              postId={postId}
+              title={title}
+              isMember={member.canParticipate}
+              membershipEnabled={member.membershipEnabled}
+              firstName={member.firstName}
+              commentsEnabled={member.commentsEnabled}
+              cues={transcriptCues}
+              audioUrl={audioUrl}
+              durationSeconds={fullPost?.duration_seconds}
+            />
+            {fullPost && (
+              <div className="flex flex-wrap gap-3">
+                {isSafeExternalUrl(fullPost.youtube_url) && (
+                  <a
+                    href={fullPost.youtube_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ma-pill no-underline"
+                  >
+                    Ver en YouTube
+                  </a>
+                )}
+                {isSafeExternalUrl(fullPost.apple_podcasts_url) && (
+                  <a
+                    href={fullPost.apple_podcasts_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ma-pill no-underline"
+                  >
+                    Apple Podcasts
+                  </a>
+                )}
+                {isSafeExternalUrl(fullPost.spotify_url) && (
+                  <a
+                    href={fullPost.spotify_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ma-pill no-underline"
+                  >
+                    Spotify
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         ) : coverUrl ? (
-          <div className="mt-8 overflow-hidden rounded-[18px] border border-[#E6E0D6]">
+          <div className="mt-6 overflow-hidden rounded-[18px] border border-[#E6E0D6]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={coverUrl} alt={title} className="max-h-[420px] w-full object-cover" />
           </div>
         ) : null}
 
-        {fullPost && fullPost.type === "episode" && (
-          <div className="mt-6 flex flex-wrap gap-3">
-            {isSafeExternalUrl(fullPost.youtube_url) && (
-              <a
-                href={fullPost.youtube_url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ma-pill no-underline"
-              >
-                Ver en YouTube
-              </a>
-            )}
-            {isSafeExternalUrl(fullPost.apple_podcasts_url) && (
-              <a
-                href={fullPost.apple_podcasts_url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ma-pill no-underline"
-              >
-                Apple Podcasts
-              </a>
-            )}
-            {isSafeExternalUrl(fullPost.spotify_url) && (
-              <a
-                href={fullPost.spotify_url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ma-pill no-underline"
-              >
-                Spotify
-              </a>
-            )}
-          </div>
-        )}
-
         {locked ? (
-          <div className="ma-card mt-9 space-y-4">
+          <div className="ma-card mt-8 space-y-4">
             {excerpt && <p className="text-[17px] leading-relaxed text-[#2B3050]">{excerpt}</p>}
             <div className="border-t border-[#E6E0D6] pt-5">
               <p className="ma-cap m-0 text-[#5A6B7E]">Solo miembros</p>
@@ -299,35 +343,32 @@ export default async function ComunidadPostPage({
               </div>
             </div>
           </div>
-        ) : (
-          <div className="mt-9">
-            <RichTextRenderer body={fullPost.body_es || fullPost.body} />
-            <div className="mt-8 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-6 py-4 text-sm leading-relaxed text-[#5A6B7E]">
-              Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
-              sientes muy cansada de día, vale la pena hablarlo con tu médica.
+        ) : !isVideoPost && !isEpisode && fullPost ? (
+          <>
+            <div className="mt-8 border-t border-[#E6E0D6] pt-6">
+              <RichTextRenderer body={fullPost.body_es || fullPost.body} />
+              <div className="mt-8 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-6 py-4 text-sm leading-relaxed text-[#5A6B7E]">
+                Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
+                sientes muy cansada de día, vale la pena hablarlo con tu médica.
+              </div>
             </div>
+
+            <div className="mt-8 border-t border-[#E6E0D6] pt-6">
+              <PostComments
+                postId={postId}
+                isMember={member.canParticipate}
+                membershipEnabled={member.membershipEnabled}
+                firstName={member.firstName}
+                commentsEnabled={member.commentsEnabled}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-[#E6D9C2] bg-[#F3EBDD] px-6 py-4 text-sm leading-relaxed text-[#5A6B7E]">
+            Galene acompaña, no diagnostica. Si te despiertas así casi todas las noches o te
+            sientes muy cansada de día, vale la pena hablarlo con tu médica.
           </div>
         )}
-
-        <div className="mt-8 flex items-center gap-4 border-y border-[#E6E0D6] py-3">
-          <LikeButton
-            postId={postId}
-            initialCount={initialLikesCount}
-            initialLiked={initialLiked}
-            canLike={member.canParticipate}
-          />
-          <a href="#comentarios" className="ma-meta no-underline hover:text-[#1F2340]">
-            Ir a comentarios
-          </a>
-        </div>
-
-        <PostComments
-          postId={postId}
-          isMember={member.canParticipate}
-          membershipEnabled={member.membershipEnabled}
-          firstName={member.firstName}
-          commentsEnabled={member.commentsEnabled}
-        />
       </main>
     </MemberShell>
   );

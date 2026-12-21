@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { FilterDropdown } from "@/components/FilterDropdown";
+import { GaleneRingMark } from "@/components/GaleneRingMark";
 import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
@@ -186,12 +187,21 @@ export default function StoreScreen() {
           />
         }
       >
-        <Text style={styles.title}>{isEn ? "Store" : "Tienda"}</Text>
-        <Text style={styles.lead}>
-          {isEn
-            ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
-            : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
-        </Text>
+        {/* Midnight Hero with Main Galene Ring on Horizon + Centered Title */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroRingWrap}>
+            <GaleneRingMark width={132} animated={false} />
+          </View>
+          <Text style={styles.heroKicker}>
+            {isEn ? "ATELIER & CURATED" : "ATELIER Y SELECCIÓN"}
+          </Text>
+          <Text style={styles.title}>{isEn ? "Store" : "Tienda"}</Text>
+          <Text style={styles.lead}>
+            {isEn
+              ? "What we craft in Colombia, and what we curate for the night."
+              : "Lo que hacemos en Colombia, y lo que elegimos para tu noche."}
+          </Text>
+        </View>
 
         <View style={styles.ddRow}>
           <FilterDropdown
@@ -289,18 +299,40 @@ const styles = StyleSheet.create({
     paddingTop: 26,
     paddingBottom: 116,
   },
+  heroCard: {
+    backgroundColor: GaleneColors.noche,
+    borderRadius: 26,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 24,
+    alignItems: "center",
+  },
+  heroRingWrap: {
+    marginBottom: 14,
+  },
+  heroKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    textAlign: "center",
+    marginBottom: 6,
+  },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.ink,
-    fontSize: 40,
-    lineHeight: 42,
+    color: GaleneColors.marfil,
+    fontSize: 38,
+    lineHeight: 40,
+    textAlign: "center",
   },
   lead: {
-    marginTop: 10,
+    marginTop: 8,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marea,
-    fontSize: 14.5,
-    lineHeight: 22,
+    color: GaleneColors.bruma,
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: "center",
+    maxWidth: 270,
   },
   ddRow: {
     flexDirection: "row",

@@ -260,8 +260,9 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 16,
+    paddingTop: 20,
+    paddingBottom: 18,
+    alignItems: "center",
     borderBottomWidth: 1,
     borderBottomColor: GaleneColors.marfilLine,
   },
@@ -271,12 +272,14 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     letterSpacing: 2.2,
     marginBottom: 4,
+    textAlign: "center",
   },
   title: {
     fontFamily: GaleneFonts.serif,
     color: GaleneColors.ink,
-    fontSize: 34,
-    lineHeight: 37,
+    fontSize: 36,
+    lineHeight: 39,
+    textAlign: "center",
   },
   scroll: {
     flex: 1,

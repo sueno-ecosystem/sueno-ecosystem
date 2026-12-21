@@ -6,6 +6,7 @@ import {
   ProductCard,
   type ProductCardItem,
 } from "@/components/shared/ProductCard";
+import { RingIntro } from "@/components/shared/RingIntro";
 import type { Locale } from "@/lib/i18n";
 
 export interface StoreCatalogCard extends ProductCardItem {
@@ -42,14 +43,23 @@ export function TiendaCatalogClient({
 
   return (
     <div>
-      <h1 className="ma-serif m-0 text-[clamp(44px,5vw,68px)] leading-[1.02]">
-        {isEn ? "Store" : "Tienda"}
-      </h1>
-      <p className="mt-3 max-w-[600px] text-[#5A6B7E]">
-        {isEn
-          ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
-          : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
-      </p>
+      {/* Midnight Hero with Main Galene Ring on Horizon + Centered Editorial Title */}
+      <section className="ma-night mb-9 rounded-[28px] px-6 pb-8 pt-6 text-center text-[#F6F1E9] shadow-[0_20px_48px_rgba(31,35,64,0.18)]">
+        <div className="mx-auto max-w-[200px]">
+          <RingIntro maxWidth={200} />
+        </div>
+        <p className="ma-cap m-0 mt-3 text-[#E9CD92]">
+          {isEn ? "Atelier & Curated" : "Atelier y Selección"}
+        </p>
+        <h1 className="ma-serif m-0 mt-1.5 text-[clamp(42px,5vw,64px)] leading-[1.02] text-[#F6F1E9]">
+          {isEn ? "Store" : "Tienda"}
+        </h1>
+        <p className="mx-auto mt-3 max-w-[540px] text-[15px] leading-relaxed text-[#C9CFD6]">
+          {isEn
+            ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
+            : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
+        </p>
+      </section>
 
       <div className="dd-row mt-7">
         <FilterDropdown

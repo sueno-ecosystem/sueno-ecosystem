@@ -133,47 +133,42 @@ export function ComunidadFeedClient({
 
   return (
     <div>
-      {/* Profile header */}
-      <section className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-        <span className="ring-av h-24 w-24 p-[3px]">
-          <span className="!border-[3px] !text-[40px]">G</span>
-        </span>
-        <div>
-          <h1 className="ma-serif m-0 text-[clamp(40px,4.4vw,56px)] leading-[1.02]">
-            {isEn ? "Community" : "Comunidad"}
-          </h1>
-          <p className="mt-1.5 text-[15px]">
-            <strong className="font-medium">Galene</strong>{" "}
-            <span className="ma-meta">
-              {isEn
-                ? "· essays, episodes, and quiet conversation"
-                : "· escritos, episodios y conversación tranquila"}
-            </span>
-          </p>
-          <div className="mt-3 flex flex-wrap gap-7 text-sm">
-            <span>
-              <strong className="mr-1.5 text-[17px] font-medium">{teasers.length}</strong>
-              {isEn ? "posts" : "publicaciones"}
-            </span>
-            <span>
-              <strong className="mr-1.5 text-[17px] font-medium">{episodeCount}</strong>
-              {isEn ? "episodes" : "episodios"}
-            </span>
-          </div>
-          <div className="mt-3.5 flex flex-wrap gap-2.5">
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
-              <YouTubeIcon size={16} />
-              YouTube
-            </span>
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
-              <ApplePodcastsIcon size={16} />
-              Apple Podcasts
-            </span>
-            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
-              <InstagramIcon size={16} />
-              Instagram
-            </span>
-          </div>
+      {/* Centered Comunidad Header (matches Inicio) */}
+      <section className="mx-auto flex max-w-[640px] flex-col items-center border-b border-[#E6E0D6] pb-8 text-center">
+        <p className="ma-cap m-0 text-[#8A6528]">
+          {isEn ? "Audio & Video" : "Audio y Video"}
+        </p>
+        <h1 className="ma-serif m-0 mt-2 text-[clamp(42px,4.6vw,60px)] leading-[1.02] text-[#1F2340]">
+          {isEn ? "Community" : "Comunidad"}
+        </h1>
+        <p className="mt-2.5 max-w-[460px] text-[15px] leading-relaxed text-[#5A6B7E]">
+          {isEn
+            ? "Podcast episodes, short videos, and calm essays."
+            : "Episodios del podcast, videos breves y escritos en calma."}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-6 text-sm text-[#1F2340]">
+          <span>
+            <strong className="mr-1.5 text-[17px] font-medium">{teasers.length}</strong>
+            {isEn ? "posts" : "publicaciones"}
+          </span>
+          <span>
+            <strong className="mr-1.5 text-[17px] font-medium">{episodeCount}</strong>
+            {isEn ? "episodes" : "episodios"}
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
+            <YouTubeIcon size={16} />
+            YouTube
+          </span>
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
+            <ApplePodcastsIcon size={16} />
+            Apple Podcasts
+          </span>
+          <span className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E6E0D6] bg-white px-3.5 text-xs text-[#1F2340]">
+            <InstagramIcon size={16} />
+            Instagram
+          </span>
         </div>
       </section>
 
@@ -392,49 +387,44 @@ export function ComunidadFeedClient({
                       </div>
                     </>
                   ) : post.type === "episode" ? (
-                    /* Audio-only podcast card with waveform */
+                    /* Redesigned Galene Marfil/Gold Editorial Podcast Card */
                     <Link
                       href={`/comunidad/${post.slug}`}
-                      className="grid gap-4 bg-[#1F2340] p-4 text-[#F6F1E9] no-underline sm:grid-cols-[120px_1fr] sm:items-center"
+                      className="block rounded-[22px] border border-[#E6E0D6] bg-[#FBF8F3] p-5 text-[#1F2340] no-underline transition hover:border-[#B8893E]"
                     >
-                      <div className="ma-thumb ma-thumb-art t3 h-[120px]">
-                        {cover ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={cover}
-                            alt={title}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="ma-thumb-moon" aria-hidden="true" />
-                        )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#8A6528]">
+                          PODCAST{post.episode_number ? ` · EP. ${post.episode_number}` : ""}
+                        </span>
+                        <span className="text-xs font-medium text-[#5A6B7E]">
+                          {isEn ? "Listen →" : "Escuchar →"}
+                        </span>
                       </div>
-                      <div>
-                        <p className="ma-cap m-0 text-[#C9CFD6]">
-                          Episodio {post.episode_number ?? "[11]"}
-                          {post.duration_seconds
-                            ? ` · ${Math.max(1, Math.round(post.duration_seconds / 60))} min`
-                            : ""}
+                      <h3 className="ma-serif mt-2 text-[25px] leading-[1.12] text-[#1F2340]">
+                        {title}
+                      </h3>
+                      {excerpt && (
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#5A6B7E]">
+                          {excerpt}
                         </p>
-                        <p className="ma-serif mt-1.5 text-[26px] leading-[1.15]">{title}</p>
-                        <div className="mt-2.5 flex items-center gap-3.5">
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] border-[#B8893E]">
-                            <svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true">
-                              <path d="M2 1.5v15L15 9z" fill="#F6F1E9" />
-                            </svg>
-                          </span>
-                          <div className="flex h-9 flex-1 items-center gap-[3px]" aria-hidden="true">
-                            {WAVE_BARS.map((h, i) => (
-                              <i
-                                key={i}
-                                className="flex-1 rounded-[2px]"
-                                style={{
-                                  height: `${h}%`,
-                                  background: i < 11 ? "#B8893E" : "rgba(246,241,233,0.35)",
-                                }}
-                              />
-                            ))}
-                          </div>
+                      )}
+                      <div className="mt-4 flex items-center gap-3.5">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1F2340] text-[#F6F1E9]">
+                          <svg width="11" height="13" viewBox="0 0 16 18" aria-hidden="true">
+                            <path d="M2 1.5v15L15 9z" fill="#F6F1E9" />
+                          </svg>
+                        </span>
+                        <div className="flex h-6 flex-1 items-center justify-between gap-[2px]" aria-hidden="true">
+                          {WAVE_BARS.map((h, i) => (
+                            <i
+                              key={i}
+                              className="w-[2px] shrink-0 rounded-full"
+                              style={{
+                                height: `${Math.max(22, h)}%`,
+                                background: i < 11 ? "#B8893E" : "#D6CFC3",
+                              }}
+                            />
+                          ))}
                         </div>
                       </div>
                     </Link>

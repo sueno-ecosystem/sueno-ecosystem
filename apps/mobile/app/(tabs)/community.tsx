@@ -122,12 +122,17 @@ export default function CommunityScreen() {
           />
         }
       >
-        <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
-        <Text style={styles.lead}>
-          {isEn
-            ? "Stories, essays, and podcast episodes for calm nights."
-            : "Escritos, guías y episodios del podcast para volver a la calma."}
-        </Text>
+        <View style={styles.heroHead}>
+          <Text style={styles.heroKicker}>
+            {isEn ? "AUDIO & VIDEO" : "AUDIO Y VIDEO"}
+          </Text>
+          <Text style={styles.title}>{isEn ? "Community" : "Comunidad"}</Text>
+          <Text style={styles.lead}>
+            {isEn
+              ? "Podcast episodes, short videos, and calm essays."
+              : "Episodios del podcast, videos breves y escritos en calma."}
+          </Text>
+        </View>
 
         {/* Exact match to web ComunidadFeedClient FilterDropdown row */}
         <View style={styles.ddRow}>
@@ -269,18 +274,33 @@ const styles = StyleSheet.create({
     paddingTop: 26,
     paddingBottom: 116,
   },
+  heroHead: {
+    alignItems: "center",
+    paddingHorizontal: 8,
+  },
+  heroKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaDark,
+    fontSize: 10,
+    letterSpacing: 2.2,
+    textAlign: "center",
+    marginBottom: 6,
+  },
   title: {
     fontFamily: GaleneFonts.serif,
     color: GaleneColors.ink,
     fontSize: 40,
     lineHeight: 42,
+    textAlign: "center",
   },
   lead: {
-    marginTop: 10,
+    marginTop: 8,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.marea,
-    fontSize: 14.5,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+    maxWidth: 290,
   },
   ddRow: {
     flexDirection: "row",
