@@ -327,7 +327,6 @@ export function AppShowcaseV3({ locale = "es" }: { locale?: Locale }) {
   const isEn = locale === "en";
   const sectionRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState<ScreenIndex>(2);
-  const [interacted, setInteracted] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -390,11 +389,10 @@ export function AppShowcaseV3({ locale = "es" }: { locale?: Locale }) {
     };
   }, []);
 
-  const ringRot = `${(activeIndex - 2) * 32}deg`;
+  const ringX = `${(activeIndex - 2) * 14}px`;
 
   const handleSelect = (id: ScreenIndex) => {
     setActiveIndex(id);
-    setInteracted(true);
   };
 
   return (
@@ -446,23 +444,22 @@ export function AppShowcaseV3({ locale = "es" }: { locale?: Locale }) {
           })}
         </div>
 
-        {/* 4K 2D top-view Galene ring overposed cleanly ON TOP of the fanned app screens */}
+        {/* 4K horizontal top-down Galene ring band overposed cleanly ON TOP of the 5 fanned app screens */}
         <div
           aria-hidden="true"
           className="v3-top-ring-overlay"
           style={
             {
-              "--ring-rot": ringRot,
-              "--ring-scale": interacted ? "1.02" : "1",
+              "--ring-x": ringX,
             } as CSSProperties
           }
         >
-          <div className="v3-top-ring-orbit">
+          <div className="v3-top-ring-float">
             <Image
               src="/brand/galene-ring-top.webp"
               alt=""
               width={3840}
-              height={3840}
+              height={640}
               unoptimized
               decoding="async"
               className="v3-top-ring-img"

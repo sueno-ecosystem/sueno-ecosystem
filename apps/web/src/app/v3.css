@@ -1955,37 +1955,40 @@ header.hb-top {
   color: #E9CD92;
 }
 
-/* Overposed 4K 2D top-view Galene ring floating ON TOP of the 5 fanned screens */
+/* Overposed 4K horizontal top-down Galene ring band floating ON TOP of the 5 fanned screens */
 .v3-top-ring-overlay {
   position: absolute;
   z-index: 10;
   pointer-events: none;
-  width: clamp(330px, 46vw, 560px);
-  aspect-ratio: 1 / 1;
+  top: 68%;
+  left: 50%;
+  width: clamp(340px, 84vw, 1020px);
+  aspect-ratio: 6 / 1;
   opacity: 0;
-  transform: scale(0.92) rotate(calc(var(--ring-rot, 0deg) - 14deg));
-  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease-out;
+  transform: translate3d(-50%, calc(-50% + 14px), 0) scaleX(0.92);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease-out;
   will-change: transform, opacity;
 }
 
 .v3-app.is-revealed .v3-top-ring-overlay {
   opacity: 1;
-  transform: scale(var(--ring-scale, 1)) rotate(var(--ring-rot, 0deg));
+  transform: translate3d(calc(-50% + var(--ring-x, 0px)), -50%, 0) scaleX(1);
 }
 
-.v3-top-ring-orbit {
+.v3-top-ring-float {
   width: 100%;
   height: 100%;
-  animation: v3TopRingSpin 60s linear infinite;
+  animation: v3TopRingFloat 6.5s ease-in-out infinite;
   will-change: transform;
 }
 
-@keyframes v3TopRingSpin {
-  from {
-    transform: rotate(0deg);
+@keyframes v3TopRingFloat {
+  0%,
+  100% {
+    transform: translate3d(0, -3px, 0);
   }
-  to {
-    transform: rotate(360deg);
+  50% {
+    transform: translate3d(0, 3px, 0);
   }
 }
 
@@ -1995,8 +1998,8 @@ header.hb-top {
   height: 100%;
   object-fit: contain;
   transform: translateZ(0);
-  filter: drop-shadow(0 16px 30px rgba(10, 12, 26, 0.42))
-    drop-shadow(0 0 22px rgba(233, 205, 146, 0.24));
+  filter: drop-shadow(0 18px 26px rgba(10, 12, 26, 0.52))
+    drop-shadow(0 -4px 16px rgba(233, 205, 146, 0.24));
 }
 
 .v3-app-pills {
@@ -2059,7 +2062,7 @@ header.hb-top {
   }
 
   .v3-top-ring-overlay {
-    width: clamp(320px, 50vw, 490px);
+    width: clamp(320px, 88vw, 820px);
   }
 }
 
@@ -2098,7 +2101,8 @@ header.hb-top {
   }
 
   .v3-top-ring-overlay {
-    width: min(92vw, 396px);
+    top: 69%;
+    width: min(96vw, 520px);
   }
 }
 
@@ -3197,10 +3201,10 @@ header.hb-top {
 
   .v3-top-ring-overlay {
     opacity: 1;
-    transform: none;
+    transform: translate3d(-50%, -50%, 0);
   }
 
-  .v3-top-ring-orbit {
+  .v3-top-ring-float {
     animation: none;
   }
 
