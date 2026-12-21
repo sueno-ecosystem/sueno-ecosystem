@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { FilterDropdown } from "@/components/FilterDropdown";
-import { GaleneRingMark } from "@/components/GaleneRingMark";
 import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
@@ -187,11 +186,8 @@ export default function StoreScreen() {
           />
         }
       >
-        {/* Midnight Hero with Main Galene Ring on Horizon + Centered Title */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroRingWrap}>
-            <GaleneRingMark width={132} animated={false} />
-          </View>
+        {/* Centered Marfil Editorial Header (matches Inicio & Comunidad) */}
+        <View style={styles.heroWrap}>
           <Text style={styles.heroKicker}>
             {isEn ? "ATELIER & CURATED" : "ATELIER Y SELECCIÓN"}
           </Text>
@@ -202,6 +198,38 @@ export default function StoreScreen() {
               : "Lo que hacemos en Colombia, y lo que elegimos para tu noche."}
           </Text>
         </View>
+
+        {/* Full-Width Side-to-Side Horizontal Galene Ring Band */}
+        <View style={styles.ringBandWrap}>
+          <Image
+            source={require("@/assets/images/galene-ring-top.webp")}
+            style={styles.ringBandImg}
+            resizeMode="cover"
+          />
+        </View>
+
+        {/* Featured Latest Product Open Preview */}
+        {items[0] ? (
+          <View style={styles.featuredCard}>
+            {items[0].imageUrl ? (
+              <Image
+                source={{ uri: items[0].imageUrl }}
+                style={styles.featuredImg}
+                resizeMode="cover"
+              />
+            ) : null}
+            <View style={styles.featuredBody}>
+              <Text style={styles.featuredKicker}>
+                {isEn ? "LATEST IN STORE" : "LO ÚLTIMO EN TIENDA"}
+              </Text>
+              <Text style={styles.featuredTitle}>{items[0].name}</Text>
+              <Text style={styles.featuredSubline}>{items[0].subline}</Text>
+              {!isIOS && items[0].priceLabel ? (
+                <Text style={styles.featuredPrice}>{items[0].priceLabel}</Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.ddRow}>
           <FilterDropdown
@@ -299,20 +327,13 @@ const styles = StyleSheet.create({
     paddingTop: 26,
     paddingBottom: 116,
   },
-  heroCard: {
-    backgroundColor: GaleneColors.noche,
-    borderRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 24,
+  heroWrap: {
     alignItems: "center",
-  },
-  heroRingWrap: {
-    marginBottom: 14,
+    paddingTop: 6,
   },
   heroKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
     fontSize: 10,
     letterSpacing: 2.2,
     textAlign: "center",
@@ -320,7 +341,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
+    color: GaleneColors.noche,
     fontSize: 38,
     lineHeight: 40,
     textAlign: "center",
@@ -328,11 +349,61 @@ const styles = StyleSheet.create({
   lead: {
     marginTop: 8,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.marea,
     fontSize: 13.5,
     lineHeight: 20,
     textAlign: "center",
     maxWidth: 270,
+  },
+  ringBandWrap: {
+    width: "112%",
+    alignSelf: "center",
+    marginTop: 18,
+    marginBottom: 20,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "100%",
+    height: 46,
+  },
+  featuredCard: {
+    backgroundColor: GaleneColors.noche,
+    borderRadius: 24,
+    overflow: "hidden",
+    marginBottom: 14,
+  },
+  featuredImg: {
+    width: "100%",
+    height: 150,
+  },
+  featuredBody: {
+    padding: 18,
+  },
+  featuredKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2,
+    marginBottom: 6,
+  },
+  featuredTitle: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.marfil,
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  featuredSubline: {
+    marginTop: 6,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.bruma,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  featuredPrice: {
+    marginTop: 10,
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 13.5,
   },
   ddRow: {
     flexDirection: "row",

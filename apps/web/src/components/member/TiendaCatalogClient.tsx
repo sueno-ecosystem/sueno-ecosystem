@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilterDropdown } from "@/components/shared/FilterDropdown";
 import {
   ProductCard,
   type ProductCardItem,
 } from "@/components/shared/ProductCard";
-import { RingIntro } from "@/components/shared/RingIntro";
 import type { Locale } from "@/lib/i18n";
 
 export interface StoreCatalogCard extends ProductCardItem {
@@ -41,25 +42,120 @@ export function TiendaCatalogClient({
     return base;
   }, [items, collection, category, sortBy]);
 
+  const featured = items[0] ?? null;
+  const isDefaultView =
+    collection === "all" && category === "all" && sortBy === "featured";
+  const gridItems =
+    isDefaultView && featured
+      ? filtered.filter((it) => it.id !== featured.id)
+      : filtered;
+
   return (
     <div>
-      {/* Midnight Hero with Main Galene Ring on Horizon + Centered Editorial Title */}
-      <section className="ma-night mb-9 rounded-[28px] px-6 pb-8 pt-6 text-center text-[#F6F1E9] shadow-[0_20px_48px_rgba(31,35,64,0.18)]">
-        <div className="mx-auto max-w-[200px]">
-          <RingIntro maxWidth={200} />
-        </div>
-        <p className="ma-cap m-0 mt-3 text-[#E9CD92]">
+      {/* Centered Marfil Editorial Header (matches Inicio & Comunidad) */}
+      <section className="pt-2 text-center">
+        <p className="ma-cap m-0 text-[#8A6528]">
           {isEn ? "Atelier & Curated" : "Atelier y Selección"}
         </p>
-        <h1 className="ma-serif m-0 mt-1.5 text-[clamp(42px,5vw,64px)] leading-[1.02] text-[#F6F1E9]">
+        <h1 className="ma-serif m-0 mt-1.5 text-[clamp(42px,5vw,64px)] leading-[1.02] text-[#1F2340]">
           {isEn ? "Store" : "Tienda"}
         </h1>
-        <p className="mx-auto mt-3 max-w-[540px] text-[15px] leading-relaxed text-[#C9CFD6]">
+        <p className="mx-auto mt-3 max-w-[540px] text-[15px] leading-relaxed text-[#5A6B7E]">
           {isEn
             ? "What we craft in Colombia, and what we curate from partner brands. Everything designed for the night."
             : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas. Todo pensado para la noche."}
         </p>
       </section>
+
+      {/* Full-Width Side-to-Side Horizontal Galene Ring Band */}
+      <div className="relative my-6 w-full overflow-hidden" aria-hidden="true">
+        <Image
+          src="/brand/galene-ring-top.webp"
+          alt=""
+          width={3840}
+          height={640}
+          unoptimized
+          decoding="async"
+          className="mx-auto block h-[58px] w-[108%] max-w-none object-cover sm:h-[78px] md:h-[96px]"
+          style={{
+            filter:
+              "drop-shadow(0 -6px 14px rgba(233,205,146,0.45)) drop-shadow(0 12px 22px rgba(31,35,64,0.22))",
+          }}
+        />
+      </div>
+
+      {/* Featured Latest Product Open Preview */}
+      {featured ? (
+        <section className="mb-8 overflow-hidden rounded-[26px] bg-[#1F2340] text-[#F6F1E9] shadow-[0_18px_42px_rgba(31,35,64,0.18)]">
+          <div className="grid items-stretch md:grid-cols-12">
+            <div className="relative min-h-[220px] bg-[#181B33] md:col-span-5">
+              {featured.images[0] ? (
+                <Image
+                  src={featured.images[0]}
+                  alt={featured.name}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <div
+                  className="h-full w-full"
+                  style={{
+                    background:
+                      "radial-gradient(ellipse at 32% 30%, #4E5E76, #1B203B 74%)",
+                  }}
+                />
+              )}
+              <span className="ma-cap absolute left-4 top-4 rounded-full border border-[#E9CD92]/45 bg-[#1F2340]/80 px-3 py-1 text-[10px] text-[#E9CD92]">
+                {isEn ? "Latest in store" : "Lo último en tienda"}
+              </span>
+            </div>
+            <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-7">
+              <div>
+                <p className="ma-cap m-0 text-[#E9CD92]">
+                  {featured.badge === "atelier"
+                    ? "Galene Atelier"
+                    : featured.badge === "paquete"
+                      ? isEn
+                        ? "Night bundle"
+                        : "Paquete de noche"
+                      : "La Selección"}
+                </p>
+                <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
+                  <h2 className="ma-serif m-0 text-[clamp(26px,3.2vw,36px)] leading-[1.08] text-[#F6F1E9]">
+                    {featured.name}
+                  </h2>
+                  <span className="text-[16px] font-medium text-[#E9CD92]">
+                    {featured.priceLabel}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#C9CFD6]">
+                  {featured.subline}
+                </p>
+              </div>
+              <div className="mt-6 flex items-center justify-end">
+                {featured.external ? (
+                  <a
+                    href={featured.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-full border border-[#E9CD92]/55 px-5 py-2.5 text-[13px] font-medium text-[#E9CD92] transition hover:bg-[#E9CD92]/10"
+                  >
+                    {featured.ctaLabel}
+                  </a>
+                ) : (
+                  <Link
+                    href={featured.href}
+                    className="inline-flex items-center rounded-full border border-[#E9CD92]/55 px-5 py-2.5 text-[13px] font-medium text-[#E9CD92] transition hover:bg-[#E9CD92]/10"
+                  >
+                    {isEn ? "Open preview →" : "Ver producto →"}
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <div className="dd-row mt-7">
         <FilterDropdown
@@ -113,19 +209,19 @@ export function TiendaCatalogClient({
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {gridItems.length === 0 && !featured ? (
         <div className="ma-card mt-8 text-center text-sm text-[#5A6B7E]">
           {isEn
             ? "No products match these filters."
             : "No hay productos que coincidan con los filtros."}
         </div>
-      ) : (
+      ) : gridItems.length > 0 ? (
         <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-7 lg:grid-cols-4">
-          {filtered.map((item) => (
+          {gridItems.map((item) => (
             <ProductCard key={item.id} item={item} />
           ))}
         </div>
-      )}
+      ) : null}
 
       <p className="ma-meta mt-6">
         {isEn
