@@ -2317,45 +2317,6 @@ header.hb-top {
   filter: blur(3px);
 }
 
-.v3-app-pills {
-  position: relative;
-  z-index: 2;
-  max-width: 1320px;
-  margin: clamp(56px, 6.5vw, 88px) auto 0;
-  padding: 0 24px;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.v3-app-pill {
-  background: rgba(201, 207, 214, 0.45);
-  border: 1px solid transparent;
-  color: #1F2340;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-}
-
-.v3-app-pill:hover {
-  border-color: rgba(31, 35, 64, 0.24);
-}
-
-.v3-app-pill.is-active {
-  background: #1F2340;
-  color: #F6F1E9;
-}
-
-.v3-app-pill:focus-visible {
-  outline: 2px solid #1F2340;
-  outline-offset: 2px;
-}
-
 @media (max-width: 1279px) {
   .v3-app-stage {
     --card-w: clamp(216px, 20.5vw, 250px);

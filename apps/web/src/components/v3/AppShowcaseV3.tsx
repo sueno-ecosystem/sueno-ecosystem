@@ -10,8 +10,6 @@ type ScreenTone = "profile" | "journal" | "home" | "community" | "store";
 interface ScreenMeta {
   id: ScreenIndex;
   tone: ScreenTone;
-  pillEs: string;
-  pillEn: string;
   labelEs: string;
   labelEn: string;
 }
@@ -20,40 +18,30 @@ const SCREENS: readonly ScreenMeta[] = [
   {
     id: 0,
     tone: "profile",
-    pillEs: "Perfil",
-    pillEn: "Profile",
     labelEs: "Ajustes y privacidad",
     labelEn: "Settings and privacy",
   },
   {
     id: 1,
     tone: "journal",
-    pillEs: "Diario",
-    pillEn: "Journal",
     labelEs: "Diario de las 4am",
     labelEn: "The 4am Journal",
   },
   {
     id: 2,
     tone: "home",
-    pillEs: "Inicio",
-    pillEn: "Home",
     labelEs: "Tu espacio en Galene",
     labelEn: "Your space in Galene",
   },
   {
     id: 3,
     tone: "community",
-    pillEs: "Comunidad",
-    pillEn: "Community",
     labelEs: "Comunidad y podcast",
     labelEn: "Community and podcast",
   },
   {
     id: 4,
     tone: "store",
-    pillEs: "Tienda",
-    pillEn: "Store",
     labelEs: "Atelier y La Selección",
     labelEn: "Atelier and La Selección",
   },
@@ -629,26 +617,6 @@ export function AppShowcaseV3({ locale = "es" }: { locale?: Locale }) {
             <span className="v3-top-ring-shine" aria-hidden="true" />
           </div>
         </div>
-      </div>
-
-      <div
-        className="v3-app-pills"
-        role="group"
-        aria-label={isEn ? "App sections" : "Secciones de la app"}
-      >
-        {SCREENS.map((screen) => (
-          <button
-            key={screen.id}
-            type="button"
-            aria-pressed={activeIndex === screen.id}
-            onClick={() => handleSelect(screen.id)}
-            className={`v3-pill v3-app-pill ${
-              activeIndex === screen.id ? "is-active" : ""
-            }`}
-          >
-            {isEn ? screen.pillEn : screen.pillEs}
-          </button>
-        ))}
       </div>
     </section>
   );
