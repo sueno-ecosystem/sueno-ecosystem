@@ -1513,6 +1513,7 @@ header.hb-top {
 .v3-app-stage {
   --card-w: clamp(248px, 18.5vw, 304px);
   --card-h: clamp(508px, 37.5vw, 616px);
+  --ring-h: clamp(118px, 17vw, 240px);
   --fan-1: clamp(205px, 17vw, 290px);
   --fan-2: clamp(390px, 32.5vw, 555px);
   position: relative;
@@ -1569,25 +1570,25 @@ header.hb-top {
 .v3-app-card[data-offset="-1"] {
   z-index: 4;
   transform: translate3d(calc(var(--fan-1) * -1), 16px, 0) scale(0.89);
-  opacity: 0.96;
+  opacity: 1;
 }
 
 .v3-app-card[data-offset="1"] {
   z-index: 4;
   transform: translate3d(var(--fan-1), 16px, 0) scale(0.89);
-  opacity: 0.96;
+  opacity: 1;
 }
 
 .v3-app-card[data-offset="-2"] {
   z-index: 3;
   transform: translate3d(calc(var(--fan-2) * -1), 34px, 0) scale(0.79);
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .v3-app-card[data-offset="2"] {
   z-index: 3;
   transform: translate3d(var(--fan-2), 34px, 0) scale(0.79);
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .v3-app-card:not([data-offset="0"]):hover {
@@ -2182,10 +2183,10 @@ header.hb-top {
   position: absolute;
   z-index: 10;
   pointer-events: none;
-  top: 91%;
+  top: calc(50% + var(--card-h) / 2 - var(--ring-h) * 0.14);
   left: 50%;
   width: 124%;
-  height: clamp(96px, 16.5vw, 232px);
+  height: var(--ring-h);
   opacity: 0;
   transform: translate3d(-50%, calc(-50% + 14px), 0) scaleX(0.96);
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease-out;
@@ -2320,7 +2321,7 @@ header.hb-top {
   position: relative;
   z-index: 2;
   max-width: 1320px;
-  margin: clamp(64px, 7vw, 96px) auto 0;
+  margin: clamp(56px, 6.5vw, 88px) auto 0;
   padding: 0 24px;
   display: flex;
   justify-content: center;
@@ -2398,11 +2399,6 @@ header.hb-top {
 
   .v3-app-card-screen {
     border-radius: 25px;
-  }
-
-  .v3-app-card[data-offset="-2"],
-  .v3-app-card[data-offset="2"] {
-    opacity: 0.5;
   }
 
   .v3-sc-topbar {
