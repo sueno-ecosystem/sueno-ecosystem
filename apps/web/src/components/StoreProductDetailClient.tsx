@@ -174,14 +174,8 @@ export function StoreProductDetailClient({
       />
 
       <div>
-        <span className="ma-badge ma-b-gal">Galene Atelier</span>
-
-        <h1 className="ma-serif mt-3.5 text-[clamp(36px,4vw,46px)] leading-[1.05]">
-          {product.name}
-        </h1>
-
         {product.description && (
-          <p className="mt-4 whitespace-pre-line text-[15.5px] leading-relaxed text-[#5A6B7E]">
+          <p className="whitespace-pre-line text-[15.5px] leading-relaxed text-[#5A6B7E]">
             {product.description}
           </p>
         )}

@@ -305,13 +305,7 @@ export default async function TiendaProductPage({
             <ProductGallery slides={slides} />
 
             <div>
-              <span className="ma-badge bg-[#B8893E] text-[#161A31]">Paquete curado · Galene</span>
-
-              <h1 className="ma-serif mt-3.5 text-[clamp(36px,4vw,46px)] leading-[1.05]">
-                {item.bundle.title_es || item.bundle.title}
-              </h1>
-
-              <div className="mt-3 flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {item.bundle.price_cents !== null && (
                   <p className="ma-serif m-0 text-[28px]">
                     {formatMinorPrice(item.bundle.price_cents, "usd")}
@@ -449,16 +443,8 @@ export default async function TiendaProductPage({
             <ProductGallery slides={slides} />
 
             <div>
-              <span className="ma-badge ma-b-sel">
-                {`La Selección · ${item.partnerName}`}
-              </span>
-
-              <h1 className="ma-serif mt-3.5 text-[clamp(36px,4vw,46px)] leading-[1.05]">
-                {item.product.name}
-              </h1>
-
               {item.product.price_cents !== null && (
-                <p className="ma-serif mt-2.5 text-[28px]">
+                <p className="ma-serif text-[28px]">
                   {formatMinorPrice(item.product.price_cents, item.product.currency)}
                 </p>
               )}
