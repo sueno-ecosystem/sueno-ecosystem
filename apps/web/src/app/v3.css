@@ -1483,7 +1483,7 @@ header.hb-top {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: clamp(88px, 9vw, 148px) 0;
+  padding: clamp(64px, 7vw, 112px) 0 clamp(72px, 8vw, 124px);
   text-align: center;
   overflow-x: hidden;
   overflow-y: visible;
@@ -1503,7 +1503,7 @@ header.hb-top {
 }
 
 .v3-app-title {
-  margin: 18px auto 0;
+  margin: 12px auto 0;
   max-width: 900px;
 }
 
@@ -1514,7 +1514,7 @@ header.hb-top {
   --fan-1: clamp(205px, 17vw, 290px);
   --fan-2: clamp(390px, 32.5vw, 555px);
   position: relative;
-  margin: clamp(42px, 5.5vw, 72px) 0 0;
+  margin: clamp(20px, 2.4vw, 32px) 0 0;
   width: 100%;
   max-width: none;
   height: clamp(520px, 41vw, 650px);
