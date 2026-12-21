@@ -47,7 +47,7 @@ function formatDuration(sec: number | null): string {
 }
 
 export default function InicioScreen() {
-  const { isEn, locale, setLocale } = useLocale();
+  const { isEn } = useLocale();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -127,14 +127,6 @@ export default function InicioScreen() {
       <View style={styles.header}>
         <Text style={styles.wordmark}>GALENE</Text>
         <View style={styles.headerRight}>
-          <Pressable
-            onPress={() => setLocale(locale === "es" ? "en" : "es")}
-            style={styles.localePill}
-          >
-            <Text style={styles.localeText}>
-              {locale === "es" ? "ES" : "EN"}
-            </Text>
-          </Pressable>
           <Pressable
             onPress={() => router.push("/(tabs)/profile")}
             style={styles.avatarCircle}
@@ -389,20 +381,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  localePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: GaleneColors.marfilLine,
-    backgroundColor: GaleneColors.marfilCard,
-  },
-  localeText: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.ink,
-    fontSize: 11,
-    letterSpacing: 1,
   },
   avatarCircle: {
     width: 34,

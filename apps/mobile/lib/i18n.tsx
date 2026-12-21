@@ -32,8 +32,18 @@ const LocaleContext = createContext<LocaleContextValue>({
   setLocale: () => {},
 });
 
+function detectDeviceLocale(): Locale {
+  try {
+    const raw = Intl.DateTimeFormat().resolvedOptions().locale?.toLowerCase() ?? "";
+    if (raw.startsWith("en")) return "en";
+  } catch {
+    // Fallback to Spanish if device locale is unavailable
+  }
+  return "es";
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("es");
+  const [locale, setLocaleState] = useState<Locale>(() => detectDeviceLocale());
 
   useEffect(() => {
     AsyncStorage.getItem(LOCALE_STORAGE_KEY)

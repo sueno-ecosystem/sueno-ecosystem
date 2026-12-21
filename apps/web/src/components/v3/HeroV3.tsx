@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LocaleToggle } from "@/components/shared/LocaleToggle";
 import { registerSuperProperties } from "@/lib/analytics";
 import { localizePath, type Locale } from "@/lib/i18n";
 
@@ -233,7 +232,6 @@ export function HeroV3({
             <Link href={localizePath("/tienda", locale)} className="hb-lang-inline">
               {isEn ? "Store" : "Tienda"}
             </Link>
-            <LocaleToggle locale={locale} variant="night" />
             <Link
               className="btn-night"
               href={localizePath("/join", locale)}

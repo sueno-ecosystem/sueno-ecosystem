@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { LocaleToggle } from "@/components/shared/LocaleToggle";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 export function PageHeaderV3({
   hideNav = false,
   locale = "es",
-  theme = "day",
 }: {
   hideNav?: boolean;
   locale?: Locale;
@@ -18,7 +16,7 @@ export function PageHeaderV3({
       <Link className="pg-mark" href={localizePath("/", locale)}>
         GALENE
       </Link>
-      {!hideNav ? (
+      {!hideNav && (
         <nav
           aria-label={isEn ? "Primary" : "Principal"}
           className="pg-nav"
@@ -26,13 +24,10 @@ export function PageHeaderV3({
           <Link href={localizePath("/tienda", locale)}>
             {isEn ? "Store" : "Tienda"}
           </Link>
-          <LocaleToggle locale={locale} variant={theme} />
           <Link href={localizePath("/join", locale)} className="pg-nav-cta">
             {isEn ? "Sign in" : "Entrar"}
           </Link>
         </nav>
-      ) : (
-        <LocaleToggle locale={locale} variant={theme} />
       )}
     </header>
   );

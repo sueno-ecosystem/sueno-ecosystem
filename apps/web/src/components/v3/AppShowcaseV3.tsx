@@ -96,12 +96,11 @@ function DockIcon({ tone }: { tone: ScreenTone }) {
   );
 }
 
-function MiniTopBar({ isEn }: { isEn: boolean }) {
+function MiniTopBar() {
   return (
     <div className="v3-sc-topbar" aria-hidden="true">
       <span className="v3-sc-wordmark">GALENE</span>
       <div className="v3-sc-topbar-right">
-        <span className="v3-sc-locale-pill">{isEn ? "EN" : "ES"}</span>
         <span className="v3-sc-avatar">G</span>
       </div>
     </div>
@@ -138,7 +137,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "home") {
     return (
       <>
-        <MiniTopBar isEn={isEn} />
+        <MiniTopBar />
         <div className="v3-sc-scroll">
           <div className="v3-sc-greet">
             <span className="v3-sc-kicker">
@@ -215,7 +214,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "journal") {
     return (
       <>
-        <MiniTopBar isEn={isEn} />
+        <MiniTopBar />
         <div className="v3-sc-scroll">
           <div className="v3-sc-page-row">
             <div>
@@ -286,7 +285,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "community") {
     return (
       <>
-        <MiniTopBar isEn={isEn} />
+        <MiniTopBar />
         <div className="v3-sc-scroll">
           <div className="v3-sc-head-block">
             <p className="v3-sc-serif-page">
@@ -355,7 +354,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "store") {
     return (
       <>
-        <MiniTopBar isEn={isEn} />
+        <MiniTopBar />
         <div className="v3-sc-scroll">
           <div className="v3-sc-head-block">
             <p className="v3-sc-serif-page">{isEn ? "Store" : "Tienda"}</p>
@@ -420,7 +419,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
 
   return (
     <>
-      <MiniTopBar isEn={isEn} />
+      <MiniTopBar />
       <div className="v3-sc-scroll">
         <div className="v3-sc-prof-head">
           <span className="v3-sc-kicker">{isEn ? "SETTINGS" : "AJUSTES"}</span>

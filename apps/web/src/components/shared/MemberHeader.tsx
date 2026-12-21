@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { AvatarMenu } from "@/components/shared/AvatarMenu";
-import { LocaleToggle } from "@/components/shared/LocaleToggle";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 export type MemberNavSection =
@@ -48,7 +47,6 @@ export function MemberHeader({
         </nav>
 
         <div className="flex items-center justify-end gap-3">
-          <LocaleToggle locale={locale} variant="day" />
           <Link
             href={localizePath("/join?next=/inicio", locale)}
             className="ma-nav-cta"
@@ -94,7 +92,6 @@ export function MemberHeader({
         </nav>
 
         <div className="flex items-center justify-end gap-3">
-          <LocaleToggle locale={locale} variant="day" />
           <AvatarMenu
             firstName={firstName}
             avatarUrl={avatarUrl}

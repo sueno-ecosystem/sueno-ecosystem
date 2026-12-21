@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   LOCALE_COOKIE,
   LOCALE_HEADER,
+  localizePath,
   resolveEnToInternal,
   resolveSpanishAlias,
+  type Locale,
 } from "@/lib/i18n";
 
 const r2AccountId = process.env.R2_ACCOUNT_ID?.trim();
@@ -45,6 +47,52 @@ function applySecurityHeaders(response: NextResponse, csp: string): NextResponse
 
 const SKIP_LOCALE_RE =
   /^\/(?:api\/|auth\/|ingest\/|robots\.txt$|sitemap\.xml$|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|css|js|map)$)/i;
+
+const BOT_UA_RE =
+  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|twitterbot|whatsapp|linkedinbot|applebot|google-inspectiontool|lighthouse/i;
+
+const SPANISH_COUNTRIES = new Set([
+  "ES", "MX", "CO", "AR", "PE", "VE", "CL", "EC", "GT", "CU",
+  "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "PR", "GQ",
+]);
+
+const ENGLISH_COUNTRIES = new Set(["US", "GB", "CA", "AU", "NZ", "IE"]);
+
+function isBotRequest(request: NextRequest): boolean {
+  const ua = request.headers.get("user-agent") ?? "";
+  return BOT_UA_RE.test(ua);
+}
+
+function detectPreferredLocale(request: NextRequest): Locale {
+  const acceptLang = request.headers.get("accept-language");
+  if (acceptLang) {
+    const candidates = acceptLang
+      .split(",")
+      .map((part) => {
+        const [rawTag, ...params] = part.trim().split(";");
+        const tag = rawTag?.trim().toLowerCase() ?? "";
+        const qParam = params.find((p) => p.trim().toLowerCase().startsWith("q="));
+        const q = qParam ? Number.parseFloat(qParam.split("=")[1] ?? "1") : 1;
+        return { tag, q: Number.isFinite(q) ? q : 0 };
+      })
+      .filter((c) => c.tag && c.q > 0)
+      .sort((a, b) => b.q - a.q);
+
+    for (const c of candidates) {
+      const primary = c.tag.split("-")[0];
+      if (primary === "en") return "en";
+      if (primary === "es") return "es";
+    }
+  }
+
+  const country = request.headers.get("x-vercel-ip-country")?.trim().toUpperCase();
+  if (country) {
+    if (SPANISH_COUNTRIES.has(country)) return "es";
+    if (ENGLISH_COUNTRIES.has(country)) return "en";
+  }
+
+  return "es";
+}
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -100,11 +148,34 @@ export function proxy(request: NextRequest) {
     return applySecurityHeaders(response, csp);
   }
 
-  // 3. Default Spanish routes
+  // 3. Default Spanish routes (auto-redirect first-time English browsers, never bots)
+  const isNavMethod = request.method === "GET" || request.method === "HEAD";
+  const isPrefetch =
+    Boolean(request.headers.get("next-router-prefetch")) ||
+    request.headers.get("purpose") === "prefetch";
+  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
+
+  if (isNavMethod && !isPrefetch && !isBotRequest(request)) {
+    if (cookieLocale === "en" && pathname === "/") {
+      const redirectUrl = new URL(`/en${request.nextUrl.search}`, request.url);
+      const redirectRes = NextResponse.redirect(redirectUrl, 307);
+      redirectRes.headers.append("Vary", "Accept-Language");
+      return applySecurityHeaders(redirectRes, csp);
+    }
+    if (!cookieLocale && detectPreferredLocale(request) === "en") {
+      const target = localizePath(`${pathname}${request.nextUrl.search}`, "en");
+      const redirectUrl = new URL(target, request.url);
+      const redirectRes = NextResponse.redirect(redirectUrl, 307);
+      redirectRes.headers.append("Vary", "Accept-Language");
+      return applySecurityHeaders(redirectRes, csp);
+    }
+  }
+
   requestHeaders.set(LOCALE_HEADER, "es");
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
+  response.headers.append("Vary", "Accept-Language");
   return applySecurityHeaders(response, csp);
 }
 

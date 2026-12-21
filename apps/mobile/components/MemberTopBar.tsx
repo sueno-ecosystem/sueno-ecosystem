@@ -3,10 +3,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
-import { useLocale } from "@/lib/i18n";
 
 export function MemberTopBar({ dark = false }: { dark?: boolean }) {
-  const { locale, setLocale } = useLocale();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -20,14 +18,6 @@ export function MemberTopBar({ dark = false }: { dark?: boolean }) {
     <View style={[styles.header, dark && styles.headerDark]}>
       <Text style={[styles.wordmark, dark && styles.wordmarkDark]}>GALENE</Text>
       <View style={styles.right}>
-        <Pressable
-          onPress={() => setLocale(locale === "es" ? "en" : "es")}
-          style={[styles.localePill, dark && styles.localePillDark]}
-        >
-          <Text style={[styles.localeText, dark && styles.localeTextDark]}>
-            {locale === "es" ? "ES" : "EN"}
-          </Text>
-        </Pressable>
         <Pressable
           onPress={() => router.push("/(tabs)/profile")}
           style={[styles.avatarCircle, dark && styles.avatarCircleDark]}
@@ -69,27 +59,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  localePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: GaleneColors.marfilLine,
-    backgroundColor: GaleneColors.marfilCard,
-  },
-  localePillDark: {
-    borderColor: GaleneColors.hairlineStrong,
-    backgroundColor: GaleneColors.nocheDeep,
-  },
-  localeText: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.ink,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  localeTextDark: {
-    color: GaleneColors.marfil,
   },
   avatarCircle: {
     width: 34,
