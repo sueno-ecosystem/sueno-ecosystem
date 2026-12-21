@@ -110,7 +110,6 @@ function MiniTopBar() {
 function MiniDock({ active, isEn }: { active: ScreenTone; isEn: boolean }) {
   const items: { key: ScreenTone; label: string }[] = [
     { key: "home", label: isEn ? "Home" : "Inicio" },
-    { key: "journal", label: isEn ? "Journal" : "Diario" },
     { key: "community", label: isEn ? "Community" : "Comunidad" },
     { key: "store", label: isEn ? "Store" : "Tienda" },
     { key: "profile", label: isEn ? "Profile" : "Perfil" },

@@ -69,6 +69,7 @@ export function MemberHeader({
     ...(storeEnabled
       ? [{ key: "tienda" as const, href: localizePath("/tienda", locale), label: isEn ? "Store" : "Tienda" }]
       : []),
+    { key: "account", href: localizePath("/account", locale), label: isEn ? "Profile" : "Perfil" },
   ];
 
   return (
