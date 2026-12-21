@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { FaqList } from "@/components/FaqList";
 import { LandingTracker } from "@/components/LandingTracker";
 import { FooterV3 } from "@/components/v3/FooterV3";
+import { AppShowcaseV3 } from "@/components/v3/AppShowcaseV3";
 import { GenerationsV3, type PublicTestimonial } from "@/components/v3/GenerationsV3";
 import { HeroV3 } from "@/components/v3/HeroV3";
 import { NightsTimelineV3 } from "@/components/v3/NightsTimelineV3";
@@ -313,78 +314,7 @@ export default async function Home({
         <NightsTimelineV3 locale={locale} />
 
         {/* 6 · THE APP */}
-        <section id="v3app" data-ribbon="1" data-section="app" className="v3-app">
-          <p className="v3-pill v3-app-kicker">
-            {isEn
-              ? "The 4am Journal · a Galene journal"
-              : "Diario de las 4am · un diario de Galene"}
-          </p>
-          <h2 className="v3-h2 v3-app-title">
-            {isEn ? "For when you wake up." : "Para cuando te despiertas."}
-          </h2>
-
-          <div className="v3-phone-shell">
-            <div className="v3-phone-screen">
-              <svg
-                width="56"
-                height="32"
-                viewBox="0 0 34 20"
-                aria-hidden="true"
-                className="v3-phone-logo"
-              >
-                <path
-                  d="M1 12h8M25 12h8"
-                  stroke="#C9CFD6"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M9 12a8 8 0 0 1 16 0"
-                  fill="none"
-                  stroke="#B8893E"
-                  strokeWidth="1.4"
-                />
-                <path
-                  d="M1 17h32"
-                  stroke="#C9CFD6"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <p className="v3-phone-headline">
-                {isEn
-                  ? "You are awake. That is okay."
-                  : "Estás despierta. Está bien."}
-              </p>
-              <p className="v3-phone-sub">
-                {isEn
-                  ? "Waking up is not taking years off your life."
-                  : "Despertarte no te está quitando años."}
-              </p>
-              <div className="v3-phone-prompts">
-                <span className="v3-phone-prompt">
-                  {isEn ? "Write what I am carrying" : "Escribir lo que cargo"}
-                </span>
-                <span className="v3-phone-prompt">
-                  {isEn ? "Breathe for a minute" : "Respirar un minuto"}
-                </span>
-                <span className="v3-phone-prompt">
-                  {isEn ? "Listen to something calm" : "Escuchar algo en calma"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="v3-app-pills">
-            <span className="v3-pill v3-app-pill">
-              {isEn ? "Journal" : "Diario"}
-            </span>
-            <span className="v3-pill v3-app-pill">
-              {isEn ? "Learn" : "Aprender"}
-            </span>
-            <span className="v3-pill v3-app-pill">La Selección</span>
-          </div>
-        </section>
+        <AppShowcaseV3 locale={locale} />
 
         {/* 7 · THE MASK */}
         <section data-section="mask" className="v3-mask-sec">
