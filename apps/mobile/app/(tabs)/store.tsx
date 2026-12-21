@@ -199,13 +199,15 @@ export default function StoreScreen() {
           </Text>
         </View>
 
-        {/* Full-Width Side-to-Side Horizontal Galene Ring Band */}
+        {/* Main Galene Ring with Side-to-Side Horizon */}
         <View style={styles.ringBandWrap}>
+          <View style={styles.ringHorizonLine} />
           <Image
-            source={require("@/assets/images/galene-ring-top.webp")}
+            source={require("@/assets/images/galene-ring.webp")}
             style={styles.ringBandImg}
-            resizeMode="cover"
+            resizeMode="contain"
           />
+          <View style={styles.ringHorizonLine} />
         </View>
 
         {/* Featured Latest Product Open Preview */}
@@ -358,13 +360,24 @@ const styles = StyleSheet.create({
   ringBandWrap: {
     width: "112%",
     alignSelf: "center",
-    marginTop: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 14,
     marginBottom: 20,
-    overflow: "hidden",
+  },
+  ringHorizonLine: {
+    flex: 1,
+    height: 1.5,
+    marginTop: 22,
+    backgroundColor: GaleneColors.lunaDark,
+    opacity: 0.72,
   },
   ringBandImg: {
-    width: "100%",
-    height: 46,
+    width: 120,
+    height: 70,
+    marginHorizontal: -16,
+    zIndex: 2,
   },
   featuredCard: {
     backgroundColor: GaleneColors.noche,

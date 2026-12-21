@@ -67,21 +67,37 @@ export function TiendaCatalogClient({
         </p>
       </section>
 
-      {/* Full-Width Side-to-Side Horizontal Galene Ring Band */}
-      <div className="relative my-6 w-full overflow-hidden" aria-hidden="true">
-        <Image
-          src="/brand/galene-ring-top.webp"
-          alt=""
-          width={3840}
-          height={640}
-          unoptimized
-          decoding="async"
-          className="mx-auto block h-[58px] w-[108%] max-w-none object-cover sm:h-[78px] md:h-[96px]"
-          style={{
-            filter:
-              "drop-shadow(0 -6px 14px rgba(233,205,146,0.45)) drop-shadow(0 12px 22px rgba(31,35,64,0.22))",
-          }}
-        />
+      {/* Main Galene Ring with Side-to-Side Horizon */}
+      <div className="relative my-7 w-full" aria-hidden="true">
+        <div className="relative flex w-full items-center justify-center">
+          <span
+            className="h-[1.5px] flex-1"
+            style={{
+              marginTop: "22px",
+              background: "linear-gradient(90deg, rgba(184,137,62,0.08), #8A6528)",
+            }}
+          />
+          <Image
+            src="/brand/galene-ring.webp"
+            alt=""
+            width={1670}
+            height={975}
+            unoptimized
+            decoding="async"
+            className="relative z-10 -mx-5 block h-auto w-[140px] shrink-0 sm:-mx-7 sm:w-[176px]"
+            style={{
+              filter:
+                "drop-shadow(0 -6px 16px rgba(233,205,146,0.45)) drop-shadow(0 -14px 28px rgba(184,137,62,0.22))",
+            }}
+          />
+          <span
+            className="h-[1.5px] flex-1"
+            style={{
+              marginTop: "22px",
+              background: "linear-gradient(90deg, #8A6528, rgba(184,137,62,0.08))",
+            }}
+          />
+        </div>
       </div>
 
       {/* Featured Latest Product Open Preview */}
