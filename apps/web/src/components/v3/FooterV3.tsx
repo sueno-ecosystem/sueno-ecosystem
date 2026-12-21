@@ -34,6 +34,7 @@ export function FooterV3({
                   width={1670}
                   height={975}
                   unoptimized
+                  decoding="async"
                   className="ft-ring-img"
                 />
                 <div className="ft-ring-ln ft-ring-ln-l" />

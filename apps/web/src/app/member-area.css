@@ -340,7 +340,6 @@ main.ma-wrap {
   clip-path: inset(-35% 100% -15% -15%);
   will-change: clip-path, opacity;
   transform: translateZ(0);
-  animation: jxRingReveal 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.85s both;
 }
 
 .jx-ringimg {
@@ -370,7 +369,6 @@ main.ma-wrap {
   transform-origin: left center;
   opacity: 0;
   will-change: transform, opacity;
-  animation: jxLineDraw 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
 }
 
 .jx-r {
@@ -381,14 +379,12 @@ main.ma-wrap {
   transform-origin: left center;
   opacity: 0;
   will-change: transform, opacity;
-  animation: jxLineDraw 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
 }
 
 .jx-fade {
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   will-change: transform, opacity;
-  animation: jxTextUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
 }
 
 .jx-head-track {
@@ -433,14 +429,6 @@ main.ma-wrap {
   filter: blur(1.5px);
 }
 
-.jx-hl {
-  animation: jxHeadMove 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
-}
-
-.jx-hr {
-  animation: jxHeadMove 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
-}
-
 .jx-flame {
   position: absolute;
   z-index: 4;
@@ -458,7 +446,6 @@ main.ma-wrap {
   );
   filter: blur(7px);
   opacity: 0;
-  animation: jxIn 0.55s ease-out 1.00s both;
 }
 
 .jx-flame-l {
@@ -467,14 +454,72 @@ main.ma-wrap {
 
 .jx-flame-r {
   left: 84.2%;
-  animation-delay: 1.15s;
 }
 
 .jx-quote {
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   will-change: transform, opacity;
+}
+
+/* Decode-gated playback (~3.50s total) */
+.jx-play .jx-l {
+  animation: jxLineDraw 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
+}
+
+.jx-play .jx-ring-clip {
+  animation: jxRingReveal 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.85s both;
+}
+
+.jx-play .jx-r {
+  animation: jxLineDraw 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
+}
+
+.jx-play .jx-hl {
+  animation: jxHeadMove 0.85s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
+}
+
+.jx-play .jx-hr {
+  animation: jxHeadMove 0.80s cubic-bezier(0.37, 0, 0.63, 1) 1.65s both;
+}
+
+.jx-play .jx-flame {
+  animation: jxIn 0.55s ease-out 1.00s both;
+}
+
+.jx-play .jx-flame-r {
+  animation-delay: 1.15s;
+}
+
+.jx-play .jx-fade,
+.jx-play .jx-quote {
   animation: jxTextUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
+}
+
+.jx-done .jx-ring-clip {
+  clip-path: none;
+  opacity: 1;
+}
+
+.jx-done .jx-ln {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.jx-done .jx-flame,
+.jx-done .jx-fade,
+.jx-done .jx-quote {
+  opacity: 1;
+  transform: none;
+}
+
+.jx-done .jx-ring-clip,
+.jx-done .jx-l,
+.jx-done .jx-r,
+.jx-done .jx-head,
+.jx-done .jx-fade,
+.jx-done .jx-quote {
+  will-change: auto;
 }
 
 @keyframes jxLineDraw {

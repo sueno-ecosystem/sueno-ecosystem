@@ -208,6 +208,7 @@ export function AccountClient({
                     width={1670}
                     height={975}
                     unoptimized
+                    decoding="async"
                     className="pg-ring-img"
                   />
                   <div className="pg-ring-ln-l" />

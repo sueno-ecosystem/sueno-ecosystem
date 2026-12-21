@@ -1311,6 +1311,7 @@ header.hb-top {
 .v3-life-stage-wrap {
   position: relative;
   margin-top: 6px;
+  contain: layout style;
 }
 
 .v3-life-svg {
@@ -1334,6 +1335,7 @@ header.hb-top {
 
 .v3-life-ring-reveal {
   width: 100%;
+  transform: translateZ(0);
   will-change: clip-path, opacity;
   clip-path: inset(-80% 100% -20% -30%);
   opacity: 0;
@@ -1351,6 +1353,7 @@ header.hb-top {
   display: block;
   width: 100%;
   height: auto;
+  transform: translateZ(0);
   filter: drop-shadow(0 -4px 10px rgba(233, 205, 146, 0.48))
     drop-shadow(0 -10px 22px rgba(184, 137, 62, 0.28));
 }
@@ -1921,7 +1924,7 @@ header.hb-top {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 8px 0;
+  padding: 36px 0 18px;
 }
 
 .ft-ring-glow {
@@ -1946,6 +1949,7 @@ header.hb-top {
   height: auto;
   position: relative;
   z-index: 3;
+  transform: translateZ(0);
   filter: drop-shadow(0 -6px 16px rgba(233, 205, 146, 0.42)) drop-shadow(0 -16px 34px rgba(184, 137, 62, 0.24));
 }
 

@@ -55,6 +55,7 @@ export default async function Thanks() {
             height={975}
             priority
             unoptimized
+            decoding="async"
             className="pg-ring-img"
           />
           <div className="pg-ring-ln-l" />

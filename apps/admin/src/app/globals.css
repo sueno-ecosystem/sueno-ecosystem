@@ -117,7 +117,6 @@ body {
   clip-path: inset(-35% 100% -15% -15%);
   will-change: clip-path, opacity;
   transform: translateZ(0);
-  animation: jxRingReveal 1.25s cubic-bezier(0.37, 0, 0.63, 1) 1.1s both;
 }
 
 .jx-ringimg {
@@ -147,7 +146,6 @@ body {
   transform-origin: left center;
   opacity: 0;
   will-change: transform, opacity;
-  animation: jxLineDraw 1.1s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
 }
 
 .jx-r {
@@ -158,7 +156,6 @@ body {
   transform-origin: left center;
   opacity: 0;
   will-change: transform, opacity;
-  animation: jxLineDraw 1.2s cubic-bezier(0.37, 0, 0.63, 1) 2.3s both;
 }
 
 .jx-head-track {
@@ -205,14 +202,6 @@ body {
   filter: blur(1.5px);
 }
 
-.jx-hl {
-  animation: jxHeadMove 1.1s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
-}
-
-.jx-hr {
-  animation: jxHeadMove 1.2s cubic-bezier(0.37, 0, 0.63, 1) 2.3s both;
-}
-
 .jx-flame {
   position: absolute;
   z-index: 4;
@@ -230,7 +219,6 @@ body {
   );
   filter: blur(7px);
   opacity: 0;
-  animation: jxIn 0.65s ease-out 1.35s both;
 }
 
 .jx-flame-l {
@@ -239,7 +227,56 @@ body {
 
 .jx-flame-r {
   left: 84.2%;
+}
+
+/* Decode-gated playback (~3.50s total) */
+.jx-play .jx-l {
+  animation: jxLineDraw 1.1s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
+}
+
+.jx-play .jx-ring-clip {
+  animation: jxRingReveal 1.25s cubic-bezier(0.37, 0, 0.63, 1) 1.1s both;
+}
+
+.jx-play .jx-r {
+  animation: jxLineDraw 1.2s cubic-bezier(0.37, 0, 0.63, 1) 2.3s both;
+}
+
+.jx-play .jx-hl {
+  animation: jxHeadMove 1.1s cubic-bezier(0.37, 0, 0.63, 1) 0.05s both;
+}
+
+.jx-play .jx-hr {
+  animation: jxHeadMove 1.2s cubic-bezier(0.37, 0, 0.63, 1) 2.3s both;
+}
+
+.jx-play .jx-flame {
+  animation: jxIn 0.65s ease-out 1.35s both;
+}
+
+.jx-play .jx-flame-r {
   animation-delay: 1.55s;
+}
+
+.jx-done .jx-ring-clip {
+  clip-path: none;
+  opacity: 1;
+}
+
+.jx-done .jx-ln {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.jx-done .jx-flame {
+  opacity: 1;
+}
+
+.jx-done .jx-ring-clip,
+.jx-done .jx-l,
+.jx-done .jx-r,
+.jx-done .jx-head {
+  will-change: auto;
 }
 
 .jx-compact .jx-ln {

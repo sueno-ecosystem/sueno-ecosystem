@@ -683,7 +683,7 @@ export function AdminAiSideChat({
       >
         {!workflow ? (
           <div className="flex min-h-full flex-col items-center justify-center px-4 text-center">
-            <div className="-mx-8 flex w-[calc(100%+4rem)] justify-center overflow-x-clip py-2">
+            <div className="-mx-8 flex w-[calc(100%+4rem)] justify-center overflow-x-clip pt-7 pb-2">
               <GaleneRingIntro maxWidth={184} className="jx-chat-bleed" />
             </div>
             <p className="mt-4 font-serif text-2xl font-medium leading-tight text-[#F6F1E9]">

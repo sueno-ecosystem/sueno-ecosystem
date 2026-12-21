@@ -35,7 +35,17 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
     const el = sectionRef.current;
     if (!el) return;
 
+    const prewarmRings = () => {
+      const imgs = el.querySelectorAll<HTMLImageElement>(".v3-life-ring-img");
+      imgs.forEach((img) => {
+        if (typeof img.decode === "function") {
+          void img.decode().catch(() => {});
+        }
+      });
+    };
+
     const triggerSoon = () => {
+      prewarmRings();
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
         if (!touchedRef.current) {
@@ -63,7 +73,7 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
           triggerSoon();
         }
       },
-      { threshold: 0.25 }
+      { rootMargin: "160px 0px", threshold: 0.2 }
     );
     io.observe(el);
 
@@ -176,6 +186,7 @@ export function NightsTimelineV3({ locale = "es" }: { locale?: Locale }) {
                       alt=""
                       width={1670}
                       height={975}
+                      decoding="async"
                       className="v3-life-ring-img"
                     />
                   </div>

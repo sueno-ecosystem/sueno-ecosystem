@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { MemberHeader } from "@/components/shared/MemberHeader";
+import { RingIntro } from "@/components/shared/RingIntro";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { FooterV3 } from "@/components/v3/FooterV3";
 import { getMemberContext } from "@/lib/member-server";
@@ -180,27 +181,7 @@ export default async function PrivacyPage() {
             </div>
 
             <div className="pg-hide-sm">
-              <div aria-hidden="true" className="jx pg-privacy-ring">
-                <div className="jx-ring-clip">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    className="pg-ring-img"
-                    alt=""
-                    decoding="async"
-                    src="/brand/galene-ring.webp"
-                  />
-                </div>
-                <div className="jx-ln jx-l" />
-                <div className="jx-ln jx-r" />
-                <div className="jx-head-track jx-hl-track">
-                  <div className="jx-head jx-hl" />
-                </div>
-                <div className="jx-head-track jx-hr-track">
-                  <div className="jx-head jx-hr" />
-                </div>
-                <div className="jx-flame jx-flame-l" />
-                <div className="jx-flame jx-flame-r" />
-              </div>
+              <RingIntro maxWidth={420} priority className="pg-privacy-ring" />
             </div>
           </div>
 
