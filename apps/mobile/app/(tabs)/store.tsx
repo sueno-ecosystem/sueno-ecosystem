@@ -199,15 +199,17 @@ export default function StoreScreen() {
           </Text>
         </View>
 
-        {/* Main Galene Ring with Side-to-Side Horizon */}
+        {/* Main Galene Ring with Side-to-Side Horizon at exact 12.3% feet */}
         <View style={styles.ringBandWrap}>
-          <View style={styles.ringHorizonLine} />
-          <Image
-            source={require("@/assets/images/galene-ring.webp")}
-            style={styles.ringBandImg}
-            resizeMode="contain"
-          />
-          <View style={styles.ringHorizonLine} />
+          <View style={styles.ringBox}>
+            <View style={[styles.ringHorizonLine, styles.ringHorizonLeft]} />
+            <Image
+              source={require("@/assets/images/galene-ring.webp")}
+              style={styles.ringBandImg}
+              resizeMode="contain"
+            />
+            <View style={[styles.ringHorizonLine, styles.ringHorizonRight]} />
+          </View>
         </View>
 
         {/* Featured Latest Product Open Preview */}
@@ -360,23 +362,34 @@ const styles = StyleSheet.create({
   ringBandWrap: {
     width: "112%",
     alignSelf: "center",
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     marginTop: 14,
     marginBottom: 20,
   },
+  ringBox: {
+    position: "relative",
+    width: 120,
+    height: 70,
+  },
   ringHorizonLine: {
-    flex: 1,
+    position: "absolute",
+    bottom: 8.6,
+    width: 400,
     height: 1.5,
-    marginTop: 22,
     backgroundColor: GaleneColors.lunaDark,
     opacity: 0.72,
+  },
+  ringHorizonLeft: {
+    right: "84.4%",
+  },
+  ringHorizonRight: {
+    left: "84.2%",
   },
   ringBandImg: {
     width: 120,
     height: 70,
-    marginHorizontal: -16,
     zIndex: 2,
   },
   featuredCard: {

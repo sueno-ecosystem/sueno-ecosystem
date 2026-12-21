@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -115,11 +116,12 @@ export default async function TiendaProductPage({
     notFound();
   }
 
-  const [{ slug }, query, member, allCatalog] = await Promise.all([
+  const [{ slug }, query, member, allCatalog, locale] = await Promise.all([
     params,
     searchParams,
     getMemberContext(),
     fetchStoreCatalog(),
+    getRequestLocale(),
   ]);
 
   const item = await fetchStoreItemBySlug(slug);
@@ -228,9 +230,60 @@ export default async function TiendaProductPage({
       isSignedIn={Boolean(member.userId)}
     >
       <main className="ma-wrap pt-10">
-        <Link href="/tienda" className="ma-meta no-underline hover:underline">
-          ← Volver a la tienda
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link
+            href="/tienda"
+            aria-label={locale === "en" ? "Back to store" : "Volver a la tienda"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E6E0D6] bg-[#FBF8F3] text-[#1F2340] no-underline transition hover:border-[#B8893E]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <span className="ma-cap text-[#8A6528]">
+            {locale === "en" ? "Store" : "Tienda"}
+          </span>
+          <span className="w-10" aria-hidden="true" />
+        </div>
+
+        {/* Centered Editorial Top (matches other pages) */}
+        <section className="pt-3 text-center">
+          <p className="ma-cap m-0 text-[#8A6528]">
+            {isGalene
+              ? "Galene Atelier"
+              : item.kind === "bundle"
+                ? locale === "en"
+                  ? "Night bundle"
+                  : "Paquete de noche"
+                : "La Selección"}
+          </p>
+          <h1 className="ma-serif m-0 mt-1.5 text-[clamp(36px,4.5vw,56px)] leading-[1.03] text-[#1F2340]">
+            {isGalene
+              ? item.product.name
+              : item.kind === "bundle"
+                ? locale === "en"
+                  ? item.bundle.title || item.bundle.title_es
+                  : item.bundle.title_es || item.bundle.title
+                : item.product.name}
+          </h1>
+        </section>
+
+        {/* Secondary Ring Side-to-Side */}
+        <div className="relative my-6 w-full overflow-hidden" aria-hidden="true">
+          <Image
+            src="/brand/galene-ring-top.webp"
+            alt=""
+            width={3840}
+            height={640}
+            unoptimized
+            decoding="async"
+            className="mx-auto block h-[52px] w-[108%] max-w-none object-cover sm:h-[70px] md:h-[84px]"
+            style={{
+              filter:
+                "drop-shadow(0 -6px 14px rgba(233,205,146,0.45)) drop-shadow(0 12px 22px rgba(31,35,64,0.22))",
+            }}
+          />
+        </div>
 
         {canceled && (
           <div className="ma-card mt-5 py-3.5 text-sm text-[#5A6B7E]">

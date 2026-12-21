@@ -67,13 +67,12 @@ export function TiendaCatalogClient({
         </p>
       </section>
 
-      {/* Main Galene Ring with Side-to-Side Horizon */}
-      <div className="relative my-7 w-full" aria-hidden="true">
-        <div className="relative flex w-full items-center justify-center">
+      {/* Main Galene Ring with Side-to-Side Horizon at exact 12.3% feet */}
+      <div className="relative my-7 flex w-full justify-center overflow-hidden" aria-hidden="true">
+        <div className="relative w-[144px] sm:w-[176px]">
           <span
-            className="h-[1.5px] flex-1"
+            className="pointer-events-none absolute bottom-[12.3%] right-[84.4%] -mb-[0.75px] h-[1.5px] w-[50vw]"
             style={{
-              marginTop: "22px",
               background: "linear-gradient(90deg, rgba(184,137,62,0.08), #8A6528)",
             }}
           />
@@ -84,16 +83,15 @@ export function TiendaCatalogClient({
             height={975}
             unoptimized
             decoding="async"
-            className="relative z-10 -mx-5 block h-auto w-[140px] shrink-0 sm:-mx-7 sm:w-[176px]"
+            className="relative z-10 block h-auto w-full"
             style={{
               filter:
                 "drop-shadow(0 -6px 16px rgba(233,205,146,0.45)) drop-shadow(0 -14px 28px rgba(184,137,62,0.22))",
             }}
           />
           <span
-            className="h-[1.5px] flex-1"
+            className="pointer-events-none absolute bottom-[12.3%] left-[84.2%] -mb-[0.75px] h-[1.5px] w-[50vw]"
             style={{
-              marginTop: "22px",
               background: "linear-gradient(90deg, #8A6528, rgba(184,137,62,0.08))",
             }}
           />
