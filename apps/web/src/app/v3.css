@@ -2182,10 +2182,10 @@ header.hb-top {
   position: absolute;
   z-index: 10;
   pointer-events: none;
-  top: 90%;
+  top: 91%;
   left: 50%;
   width: 124%;
-  height: clamp(74px, 10.4vw, 150px);
+  height: clamp(96px, 16.5vw, 232px);
   opacity: 0;
   transform: translate3d(-50%, calc(-50% + 14px), 0) scaleX(0.96);
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease-out;
@@ -2201,18 +2201,6 @@ header.hb-top {
   position: relative;
   width: 100%;
   height: 100%;
-  animation: v3TopRingFloat 6.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes v3TopRingFloat {
-  0%,
-  100% {
-    transform: translate3d(0, -3px, 0);
-  }
-  50% {
-    transform: translate3d(0, 3px, 0);
-  }
 }
 
 @keyframes v3TopRingGlow {
@@ -2332,7 +2320,7 @@ header.hb-top {
   position: relative;
   z-index: 2;
   max-width: 1320px;
-  margin: clamp(44px, 5vw, 62px) auto 0;
+  margin: clamp(64px, 7vw, 96px) auto 0;
   padding: 0 24px;
   display: flex;
   justify-content: center;
@@ -3538,7 +3526,6 @@ header.hb-top {
     transform: translate3d(-50%, -50%, 0);
   }
 
-  .v3-top-ring-float,
   .v3-top-ring-glow {
     animation: none;
   }
