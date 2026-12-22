@@ -15,11 +15,58 @@ import { useLocale } from "@/lib/i18n";
 
 type Phase = "inhale" | "hold" | "exhale";
 
-// Silent 4-4-6 breathing rhythm encoded purely in the ring motion (no visible timers or numbers)
-const PHASES: { key: Phase; seconds: number; es: string; en: string }[] = [
-  { key: "inhale", seconds: 4, es: "Inhala despacio", en: "Breathe in slowly" },
-  { key: "hold", seconds: 4, es: "Sostén suave", en: "Hold gently" },
-  { key: "exhale", seconds: 6, es: "Exhala sin afán", en: "Let the breath go" },
+// Silent 4-4-6 breathing rhythm: each step shifts smoothly to one Galene brand color (no timers/numbers)
+const PHASES: {
+  key: Phase;
+  seconds: number;
+  es: string;
+  en: string;
+  outerBg: string;
+  outerBorder: string;
+  midBg: string;
+  midBorder: string;
+  coreBg: string;
+  coreBorder: string;
+}[] = [
+  {
+    key: "inhale",
+    seconds: 4,
+    es: "Inhala despacio",
+    en: "Breathe in slowly",
+    // Step 1 — Champagne Gold (Luna)
+    outerBg: "rgba(233, 205, 146, 0.28)",
+    outerBorder: "rgba(184, 137, 62, 0.55)",
+    midBg: "rgba(233, 205, 146, 0.22)",
+    midBorder: GaleneColors.luna,
+    coreBg: GaleneColors.luna,
+    coreBorder: GaleneColors.lunaSoft,
+  },
+  {
+    key: "hold",
+    seconds: 4,
+    es: "Sostén suave",
+    en: "Hold gently",
+    // Step 2 — Midnight Blue (Noche)
+    outerBg: "rgba(31, 35, 64, 0.14)",
+    outerBorder: "rgba(31, 35, 64, 0.42)",
+    midBg: "rgba(31, 35, 64, 0.22)",
+    midBorder: GaleneColors.noche,
+    coreBg: GaleneColors.noche,
+    coreBorder: GaleneColors.lunaSoft,
+  },
+  {
+    key: "exhale",
+    seconds: 6,
+    es: "Exhala sin afán",
+    en: "Let the breath go",
+    // Step 3 — Soft Mist (Marea / Bruma)
+    outerBg: "rgba(90, 107, 126, 0.16)",
+    outerBorder: "rgba(90, 107, 126, 0.42)",
+    midBg: "rgba(90, 107, 126, 0.22)",
+    midBorder: GaleneColors.marea,
+    coreBg: GaleneColors.marea,
+    coreBorder: GaleneColors.bruma,
+  },
 ];
 
 export function BreathingModal({
@@ -119,17 +166,34 @@ export function BreathingModal({
             <Animated.View
               style={[
                 styles.ringOuter,
-                { opacity: ringOpacity, transform: [{ scale: outerScale }] },
+                {
+                  backgroundColor: current.outerBg,
+                  borderColor: current.outerBorder,
+                  opacity: ringOpacity,
+                  transform: [{ scale: outerScale }],
+                },
               ]}
             />
             <Animated.View
               style={[
                 styles.ringMid,
-                { opacity: ringOpacity, transform: [{ scale: midScale }] },
+                {
+                  backgroundColor: current.midBg,
+                  borderColor: current.midBorder,
+                  opacity: ringOpacity,
+                  transform: [{ scale: midScale }],
+                },
               ]}
             />
             <Animated.View
-              style={[styles.ringCore, { transform: [{ scale: coreScale }] }]}
+              style={[
+                styles.ringCore,
+                {
+                  backgroundColor: current.coreBg,
+                  borderColor: current.coreBorder,
+                  transform: [{ scale: coreScale }],
+                },
+              ]}
             />
           </View>
 
