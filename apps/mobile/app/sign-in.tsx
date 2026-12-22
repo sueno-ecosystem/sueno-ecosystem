@@ -11,54 +11,28 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
-import Svg, { Path } from "react-native-svg";
 import { FadeBand } from "@/components/FadeBand";
 import { GaleneColors, GaleneFonts, webNoOutline } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
 
-function AppleIcon() {
-  return (
-    <Svg width={17} height={17} viewBox="0 0 24 24" fill="#FFFFFF">
-      <Path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
-    </Svg>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <Svg width={17} height={17} viewBox="0 0 24 24">
-      <Path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-      />
-      <Path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-      />
-      <Path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-      />
-      <Path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-      />
-    </Svg>
-  );
-}
-
 export default function SignInModal() {
   const { isEn } = useLocale();
   const { sendMagicLink, signInWithOAuth, configured } = useAuth();
   const router = useRouter();
+  const { width: screenWidth } = useWindowDimensions();
   const [email, setEmail] = useState("");
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState<"idle" | "apple" | "google" | "magic">("idle");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Full-width arch ring proportional to any phone width
+  const ringWidth = Math.min(screenWidth * 0.96, 440);
+  const ringHeight = ringWidth * 0.56;
 
   const handleOAuth = async (provider: "apple" | "google") => {
     setError(null);
@@ -106,44 +80,35 @@ export default function SignInModal() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Full-Bleed Midnight Hero */}
+          {/* Full-Bleed Midnight Hero: Big Arch Ring with GALENE + Entrar centered inside */}
           <View style={styles.midnightHero}>
-            <View style={styles.topBar}>
-              <Text style={styles.wordmark}>GALENE</Text>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [pressed && styles.pressed]}
-              >
-                <Text style={styles.skipText}>{isEn ? "Skip" : "Omitir"}</Text>
-              </Pressable>
-            </View>
+            <View style={styles.ringStage}>
+              <View style={[styles.ringBox, { width: ringWidth, height: ringHeight }]}>
+                <View style={[styles.horizonLine, styles.horizonLeft]} />
+                <Image
+                  source={require("@/assets/images/galene-ring.webp")}
+                  style={[styles.mainRingImg, { width: ringWidth, height: ringHeight }]}
+                  resizeMode="contain"
+                />
+                <View style={[styles.horizonLine, styles.horizonRight]} />
 
-            <View style={styles.heroCenter}>
-              <Text style={styles.heroKicker}>GALENE</Text>
-              <Text style={styles.title}>{isEn ? "Sign in" : "Entrar"}</Text>
-
-              <View style={styles.mainRingWrap}>
-                <View style={styles.mainRingBox}>
-                  <View style={[styles.horizonLine, styles.horizonLeft]} />
-                  <Image
-                    source={require("@/assets/images/galene-ring.webp")}
-                    style={styles.mainRingImg}
-                    resizeMode="contain"
-                  />
-                  <View style={[styles.horizonLine, styles.horizonRight]} />
+                {/* Centered GALENE + Entrar inside the arch */}
+                <View style={styles.archCopy} pointerEvents="none">
+                  <Text style={styles.heroKicker}>GALENE</Text>
+                  <Text style={styles.title}>{isEn ? "Sign in" : "Entrar"}</Text>
                 </View>
               </View>
-
-              <Text style={styles.subtitle}>
-                {isEn
-                  ? "No passwords. Sign in with Apple, Google, or a link to your email."
-                  : "Sin contraseñas. Entra con Apple, Google o con un enlace a tu correo."}
-              </Text>
             </View>
+
+            <Text style={styles.subtitle}>
+              {isEn
+                ? "Save your tags, comments, and orders with your email."
+                : "Guarda tus etiquetas, comentarios y pedidos con tu correo."}
+            </Text>
           </View>
 
-          {/* Silky Smooth SVG Midnight -> Marfil Transition */}
-          <FadeBand direction="midnight-to-marfil" height={40} />
+          {/* Smooth SVG Midnight -> Marfil Transition */}
+          <FadeBand direction="midnight-to-marfil" height={44} />
 
           {/* Marfil Body */}
           <View style={styles.body}>
@@ -176,63 +141,7 @@ export default function SignInModal() {
                   </Text>
                 )}
 
-                {/* Apple & Google OAuth Buttons */}
-                <View style={styles.oauthGroup}>
-                  <Pressable
-                    onPress={() => handleOAuth("apple")}
-                    disabled={busy !== "idle" || !configured}
-                    style={({ pressed }) => [
-                      styles.oauthBtn,
-                      styles.appleBtn,
-                      (busy !== "idle" || !configured) && styles.disabled,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    {busy === "apple" ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <AppleIcon />
-                    )}
-                    <Text style={styles.appleText}>
-                      {isEn ? "Continue with Apple" : "Continuar con Apple"}
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => handleOAuth("google")}
-                    disabled={busy !== "idle" || !configured}
-                    style={({ pressed }) => [
-                      styles.oauthBtn,
-                      styles.googleBtn,
-                      (busy !== "idle" || !configured) && styles.disabled,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    {busy === "google" ? (
-                      <ActivityIndicator size="small" color={GaleneColors.noche} />
-                    ) : (
-                      <GoogleIcon />
-                    )}
-                    <Text style={styles.googleText}>
-                      {isEn ? "Continue with Google" : "Continuar con Google"}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                {/* Full-Bleed Secondary Galene Ring directly below Apple & Google */}
-                <View style={styles.ringBandWrap}>
-                  <Image
-                    source={require("@/assets/images/galene-ring-top.webp")}
-                    style={styles.ringBandImg}
-                    resizeMode="cover"
-                  />
-                </View>
-
-                <Text style={styles.orLabel}>
-                  {isEn ? "OR WITH YOUR EMAIL" : "O CON TU CORREO"}
-                </Text>
-
-                {/* Email Magic Link Card */}
+                {/* 1. Email Magic-Link Card */}
                 <View style={styles.formCard}>
                   <TextInput
                     value={email}
@@ -243,7 +152,7 @@ export default function SignInModal() {
                     autoCorrect={false}
                     keyboardType="email-address"
                     placeholder={isEn ? "you@email.com" : "tu@correo.com"}
-                    placeholderTextColor={GaleneColors.marea}
+                    placeholderTextColor="#9A958C"
                     selectionColor={GaleneColors.lunaDark}
                     style={[
                       styles.input,
@@ -251,7 +160,6 @@ export default function SignInModal() {
                       webNoOutline,
                     ]}
                   />
-                  {error ? <Text style={styles.error}>{error}</Text> : null}
 
                   <Pressable
                     onPress={handleSubmit}
@@ -269,14 +177,61 @@ export default function SignInModal() {
                           ? "Sending…"
                           : "Enviando…"
                         : isEn
-                          ? "Send me the link"
-                          : "Enviarme el enlace"}
+                          ? "Send magic link"
+                          : "Enviar enlace mágico"}
                     </Text>
+                  </Pressable>
+                </View>
+
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                {/* 2. Side-by-Side Apple & Google Pill Buttons */}
+                <View style={styles.oauthRow}>
+                  <Pressable
+                    onPress={() => handleOAuth("apple")}
+                    disabled={busy !== "idle" || !configured}
+                    style={({ pressed }) => [
+                      styles.oauthPill,
+                      (busy !== "idle" || !configured) && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    {busy === "apple" ? (
+                      <ActivityIndicator size="small" color={GaleneColors.noche} />
+                    ) : (
+                      <Text style={styles.oauthPillText}>Apple</Text>
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => handleOAuth("google")}
+                    disabled={busy !== "idle" || !configured}
+                    style={({ pressed }) => [
+                      styles.oauthPill,
+                      (busy !== "idle" || !configured) && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    {busy === "google" ? (
+                      <ActivityIndicator size="small" color={GaleneColors.noche} />
+                    ) : (
+                      <Text style={styles.oauthPillText}>Google</Text>
+                    )}
                   </Pressable>
                 </View>
               </>
             )}
 
+            {/* 3. Full-Bleed Edge-to-Edge Secondary Galene Ring */}
+            <View style={styles.ringBandWrap}>
+              <Image
+                source={require("@/assets/images/galene-ring-top.webp")}
+                style={styles.ringBandImg}
+                resizeMode="cover"
+              />
+            </View>
+
+            {/* 4. Local Mode Skip */}
             <Pressable
               onPress={() => router.back()}
               style={({ pressed }) => [
@@ -312,73 +267,38 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 42,
+    paddingBottom: 36,
     backgroundColor: GaleneColors.marfil,
   },
   midnightHero: {
     width: "100%",
     backgroundColor: GaleneColors.noche,
-    paddingTop: 10,
-    paddingBottom: 20,
+    paddingTop: 22,
+    paddingBottom: 24,
+    alignItems: "center",
     overflow: "hidden",
   },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 22,
-    paddingBottom: 10,
-  },
-  wordmark: {
-    fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
-    fontSize: 16,
-    letterSpacing: 5,
-  },
-  skipText: {
-    fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
-    fontSize: 13,
-  },
-  heroCenter: {
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-  heroKicker: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
-    fontSize: 10,
-    letterSpacing: 2.4,
-    marginBottom: 4,
-  },
-  title: {
-    fontFamily: GaleneFonts.serif,
-    color: GaleneColors.marfil,
-    fontSize: 40,
-    lineHeight: 42,
-    textAlign: "center",
-  },
-  mainRingWrap: {
+  ringStage: {
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 6,
-    marginBottom: 6,
   },
-  mainRingBox: {
+  ringBox: {
     position: "relative",
-    width: 230,
-    height: 126,
     alignItems: "center",
     justifyContent: "center",
+  },
+  mainRingImg: {
+    zIndex: 2,
   },
   horizonLine: {
     position: "absolute",
     bottom: "12.3%",
-    width: 500,
-    height: 1,
+    width: 300,
+    height: 1.5,
     backgroundColor: GaleneColors.lunaSoft,
-    opacity: 0.62,
+    opacity: 0.72,
+    zIndex: 1,
   },
   horizonLeft: {
     right: "84.4%",
@@ -386,92 +306,58 @@ const styles = StyleSheet.create({
   horizonRight: {
     left: "84.2%",
   },
-  mainRingImg: {
-    width: 230,
-    height: 126,
-    zIndex: 2,
+  archCopy: {
+    position: "absolute",
+    bottom: "14%",
+    alignItems: "center",
+    zIndex: 3,
+  },
+  heroKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 11,
+    letterSpacing: 3,
+    marginBottom: 4,
+  },
+  title: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.marfil,
+    fontSize: 44,
+    lineHeight: 46,
+    textAlign: "center",
   },
   subtitle: {
-    marginTop: 4,
+    marginTop: 20,
+    paddingHorizontal: 28,
     fontFamily: GaleneFonts.sans,
     color: GaleneColors.lunaSoft,
-    fontSize: 13,
+    fontSize: 14.5,
     textAlign: "center",
-    lineHeight: 19,
-    maxWidth: 280,
+    lineHeight: 22,
+    maxWidth: 320,
   },
   body: {
-    paddingTop: 6,
-    paddingBottom: 16,
-  },
-  oauthGroup: {
-    paddingHorizontal: 20,
-    gap: 10,
-  },
-  oauthBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    borderRadius: 999,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-  },
-  appleBtn: {
-    backgroundColor: "#11131A",
-  },
-  appleText: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: "#FFFFFF",
-    fontSize: 14.5,
-  },
-  googleBtn: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "rgba(31, 35, 64, 0.14)",
-  },
-  googleText: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.noche,
-    fontSize: 14.5,
-  },
-  ringBandWrap: {
-    width: "100%",
-    marginTop: 18,
-    marginBottom: 12,
-    overflow: "hidden",
-  },
-  ringBandImg: {
-    width: "100%",
-    height: 46,
-    opacity: 0.9,
-  },
-  orLabel: {
-    fontFamily: GaleneFonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 2,
-    color: GaleneColors.marea,
-    textAlign: "center",
-    marginBottom: 12,
+    paddingTop: 8,
+    backgroundColor: GaleneColors.marfil,
   },
   formCard: {
-    marginHorizontal: 20,
-    backgroundColor: GaleneColors.marfilCard,
-    borderRadius: 22,
+    marginHorizontal: 22,
+    backgroundColor: "#FAF6F0",
+    borderRadius: 26,
     borderWidth: 1,
-    borderColor: GaleneColors.marfilLine,
-    padding: 16,
-    gap: 12,
+    borderColor: "#E6E0D6",
+    padding: 18,
+    gap: 14,
   },
   input: {
     backgroundColor: GaleneColors.marfil,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: "#D8C5A0",
-    paddingHorizontal: 18,
-    paddingVertical: 13,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     fontFamily: GaleneFonts.sans,
-    fontSize: 14.5,
+    fontSize: 15,
     color: GaleneColors.ink,
   },
   inputFocused: {
@@ -480,20 +366,51 @@ const styles = StyleSheet.create({
   submitBtn: {
     backgroundColor: GaleneColors.noche,
     borderRadius: 999,
-    paddingVertical: 14,
+    paddingVertical: 15,
     alignItems: "center",
   },
   submitText: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.marfil,
-    fontSize: 14.5,
+    fontSize: 15,
+  },
+  oauthRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginHorizontal: 22,
+    marginTop: 14,
+  },
+  oauthPill: {
+    flex: 1,
+    backgroundColor: "#FAF6F0",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#E6E0D6",
+    paddingVertical: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  oauthPillText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.noche,
+    fontSize: 15,
+  },
+  ringBandWrap: {
+    width: "100%",
+    marginTop: 22,
+    marginBottom: 18,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "100%",
+    height: 52,
   },
   sentCard: {
-    marginHorizontal: 20,
-    backgroundColor: GaleneColors.marfilCard,
-    borderRadius: 22,
+    marginHorizontal: 22,
+    backgroundColor: "#FAF6F0",
+    borderRadius: 26,
     borderWidth: 1,
-    borderColor: GaleneColors.marfilLine,
+    borderColor: "#E6E0D6",
     padding: 22,
     alignItems: "center",
     gap: 10,
@@ -530,7 +447,7 @@ const styles = StyleSheet.create({
     color: GaleneColors.noche,
   },
   warn: {
-    marginHorizontal: 20,
+    marginHorizontal: 22,
     marginBottom: 12,
     fontFamily: GaleneFonts.sans,
     fontSize: 12,
@@ -538,24 +455,24 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   error: {
+    marginTop: 10,
+    marginHorizontal: 22,
     fontFamily: GaleneFonts.sans,
     fontSize: 12.5,
     color: GaleneColors.dangerText,
     textAlign: "center",
   },
   localSkipBtn: {
-    marginTop: 20,
     alignItems: "center",
     paddingVertical: 8,
   },
   localSkipText: {
     fontFamily: GaleneFonts.sans,
-    fontSize: 13,
+    fontSize: 13.5,
     color: GaleneColors.marea,
-    textDecorationLine: "underline",
   },
   disabled: {
-    opacity: 0.5,
+    opacity: 0.55,
   },
   pressed: {
     opacity: 0.78,
