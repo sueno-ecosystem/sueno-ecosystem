@@ -209,6 +209,29 @@ export default async function TerminosPage({
           </div>
         </div>
       </main>
+
+      {/* Inverse Shadow Transition: Marfil -> Midnight Blue */}
+      <div className="mt-10" aria-hidden="true">
+        <div
+          className="h-12 w-full"
+          style={{
+            background:
+              "linear-gradient(180deg, #F6F1E9 0%, #E6E0D6 14%, #A8AAB8 38%, #464E6D 70%, #1F2340 100%)",
+          }}
+        />
+        <div
+          className="px-6 pb-8 pt-4 text-center"
+          style={{ background: "linear-gradient(180deg, #1F2340 0%, #181B33 100%)" }}
+        >
+          <p className="ma-serif m-0 text-[13px] tracking-[0.34em] text-[#F6F1E9]">GALENE</p>
+          <p className="mt-1.5 text-[12px] text-[#E9CD92]">
+            {isEn
+              ? "Galene accompanies your nights · hola@galenesleep.com"
+              : "Galene acompaña tus noches · hola@galenesleep.com"}
+          </p>
+        </div>
+      </div>
+
       <FooterV3 locale={locale} />
     </div>
   );

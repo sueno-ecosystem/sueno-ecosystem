@@ -47,6 +47,13 @@ export default async function Thanks() {
       )}
 
       <main className="pg-thanks-main">
+        <p className="pg-cap pg-thanks-cap">
+          {isEn ? "Order confirmed" : "Pedido confirmado"}
+        </p>
+        <h1 className="pg-serif pg-thanks-h1">
+          {isEn ? "Thank you for your order." : "Gracias por tu pedido."}
+        </h1>
+
         <div aria-hidden="true" className="pg-ring-lockup">
           <Image
             src="/brand/galene-ring.webp"
@@ -64,13 +71,7 @@ export default async function Thanks() {
           <div className="pg-ring-joint pg-ring-joint-r" />
         </div>
 
-        <p className="pg-cap pg-thanks-cap">
-          {isEn ? "Order confirmed" : "Pedido confirmado"}
-        </p>
-        <h1 className="pg-serif pg-thanks-h1">
-          {isEn ? "Thank you for your order." : "Gracias por tu pedido."}
-        </h1>
-        <p className="pg-thanks-lead">
+        <p className="pg-thanks-lead" style={{ color: "#E9CD92" }}>
           {isEn
             ? "We sent your receipt to your email. As soon as your order ships, we will share your tracking number."
             : "Enviamos tu recibo a tu correo. En cuanto preparemos tu envío, te compartiremos el número de seguimiento."}

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -121,6 +122,54 @@ export default async function AccountPedidosPage() {
       isSignedIn
     >
       <PedidosClient orders={orders} locale={locale} />
+
+      {/* Inverse Shadow Transition + Midnight Blue Footer with Main Galene Ring */}
+      <div className="mt-14">
+        <div
+          className="h-12 w-full"
+          aria-hidden="true"
+          style={{
+            background:
+              "linear-gradient(180deg, #F6F1E9 0%, #E6E0D6 14%, #A8AAB8 38%, #464E6D 70%, #1F2340 100%)",
+          }}
+        />
+        <div
+          className="overflow-hidden pb-10 pt-5 text-center text-[#F6F1E9]"
+          style={{ background: "linear-gradient(180deg, #1F2340 0%, #181B33 100%)" }}
+        >
+          <div className="relative flex w-full justify-center" aria-hidden="true">
+            <div className="relative w-[220px] sm:w-[280px]">
+              <span
+                className="pointer-events-none absolute bottom-[12.3%] right-[84.4%] z-0 -mb-[0.75px] h-[1.5px] w-[50vw]"
+                style={{
+                  background: "linear-gradient(90deg, rgba(246,241,233,0.08), #E9CD92)",
+                }}
+              />
+              <Image
+                src="/brand/galene-ring.webp"
+                alt=""
+                width={1670}
+                height={975}
+                unoptimized
+                decoding="async"
+                className="relative z-10 block h-auto w-full opacity-95"
+                style={{
+                  filter: "drop-shadow(0 -8px 20px rgba(233,205,146,0.48))",
+                }}
+              />
+              <span
+                className="pointer-events-none absolute bottom-[12.3%] left-[84.2%] z-0 -mb-[0.75px] h-[1.5px] w-[50vw]"
+                style={{
+                  background: "linear-gradient(90deg, #E9CD92, rgba(246,241,233,0.08))",
+                }}
+              />
+            </div>
+          </div>
+          <p className="ma-serif mt-3 text-[12px] tracking-[0.34em] text-[#E9CD92]">
+            GALENE ATELIER
+          </p>
+        </div>
+      </div>
     </MemberShell>
   );
 }

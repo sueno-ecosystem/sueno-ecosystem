@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -123,6 +124,23 @@ export default function SignInModal() {
                     : "Enviar enlace de acceso"}
               </Text>
             </Pressable>
+
+            {/* Side-to-Side Secondary Ring */}
+            <View style={styles.ringBandWrap}>
+              <Image
+                source={require("@/assets/images/galene-ring-top.webp")}
+                style={styles.ringBandImg}
+                resizeMode="cover"
+              />
+            </View>
+
+            <Pressable onPress={() => router.back()} style={styles.localSkipBtn}>
+              <Text style={styles.localSkipText}>
+                {isEn
+                  ? "Continue in local mode without an account"
+                  : "Seguir en modo local sin cuenta"}
+              </Text>
+            </Pressable>
           </View>
         )}
       </KeyboardAvoidingView>
@@ -131,6 +149,26 @@ export default function SignInModal() {
 }
 
 const styles = StyleSheet.create({
+  ringBandWrap: {
+    marginHorizontal: -28,
+    marginTop: 12,
+    marginBottom: 4,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "106%",
+    height: 40,
+    alignSelf: "center",
+  },
+  localSkipBtn: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  localSkipText: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.bruma,
+    fontSize: 12.5,
+  },
   safe: {
     flex: 1,
     backgroundColor: GaleneColors.noche,

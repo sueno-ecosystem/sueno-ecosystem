@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Image from "next/image";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { JoinClient } from "@/components/v3/JoinClient";
@@ -77,6 +78,22 @@ export default async function JoinPage({
         isProduction={isProduction}
         locale={locale}
       />
+      {/* Side-to-Side Secondary Ring Below Sign In */}
+      <div className="relative my-4 w-full overflow-hidden" aria-hidden="true">
+        <Image
+          src="/brand/galene-ring-top.webp"
+          alt=""
+          width={3840}
+          height={640}
+          unoptimized
+          decoding="async"
+          className="mx-auto block h-[48px] w-[108%] max-w-none object-cover sm:h-[64px]"
+          style={{
+            filter:
+              "drop-shadow(0 -6px 14px rgba(233,205,146,0.45)) drop-shadow(0 12px 22px rgba(31,35,64,0.22))",
+          }}
+        />
+      </div>
       <FooterV3 withDusk locale={locale} />
     </>
   );

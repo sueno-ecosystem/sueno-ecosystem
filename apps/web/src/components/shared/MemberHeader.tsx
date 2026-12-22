@@ -65,7 +65,6 @@ export function MemberHeader({
       href: localizePath("/comunidad", locale),
       label: isEn ? "Community" : "Comunidad",
     },
-    { key: "aprende", href: localizePath("/aprende", locale), label: isEn ? "Learn" : "Aprende" },
     ...(storeEnabled
       ? [{ key: "tienda" as const, href: localizePath("/tienda", locale), label: isEn ? "Store" : "Tienda" }]
       : []),

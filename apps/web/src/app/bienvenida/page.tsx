@@ -58,15 +58,15 @@ export default async function BienvenidaPage() {
       storeEnabled={isStoreEnabled()}
       isSignedIn
     >
-      <div className="ma-night relative overflow-hidden py-14">
+      <div
+        className="relative overflow-hidden pb-8 pt-12 text-[#F6F1E9]"
+        style={{ background: "linear-gradient(180deg, #181B33 0%, #1F2340 100%)" }}
+      >
         <div className="ma-wrap text-center">
-          <div className="mx-auto max-w-[300px]">
-            <RingIntro maxWidth={300} priority />
-          </div>
-          <p className="ma-cap jx-quote mt-10 text-[#C9CFD6]">
+          <p className="ma-cap m-0 text-[#E9CD92]">
             {isEn ? "Your account is ready" : "Tu cuenta está lista"}
           </p>
-          <h1 className="ma-serif mt-3 text-[clamp(44px,5.4vw,72px)] leading-[1.02] text-[#F6F1E9]">
+          <h1 className="ma-serif mt-2 text-[clamp(44px,5.4vw,72px)] leading-[1.02] text-[#F6F1E9]">
             {member.firstName
               ? isEn
                 ? `Welcome to Galene, ${member.firstName}.`
@@ -75,13 +75,25 @@ export default async function BienvenidaPage() {
                 ? "Welcome to Galene."
                 : "Bienvenida a Galene."}
           </h1>
-          <p className="mx-auto mt-4 max-w-[540px] text-[#C9CFD6]">
+          <div className="mx-auto mt-6 max-w-[320px]">
+            <RingIntro maxWidth={320} priority />
+          </div>
+          <p className="mx-auto mt-5 max-w-[540px] text-[#E9CD92]">
             {isEn
               ? "Three short steps and you are in. You can change everything later in My account."
               : "Tres pasos cortos y entras. Puedes cambiar todo después en Mi cuenta."}
           </p>
         </div>
       </div>
+      {/* Dedicated Text-Free Shadow Transition from Midnight Blue to Marfil */}
+      <div
+        className="h-10 w-full"
+        aria-hidden="true"
+        style={{
+          background:
+            "linear-gradient(180deg, #1F2340 0%, #464E6D 36%, #A8AAB8 72%, #E6E0D6 90%, #F6F1E9 100%)",
+        }}
+      />
 
       <BienvenidaClient
         initialDisplayName={initialDisplayName}

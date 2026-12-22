@@ -100,7 +100,20 @@ export function ProductCard({ item }: { item: ProductCardItem }) {
         <div className="pc-cta">{ctaElement}</div>
       </div>
 
-      <div className="pc-info">
+      <div className="pc-info relative flex-col items-stretch pt-4">
+        {!item.external ? (
+          <Link
+            href={item.href}
+            aria-label={item.ctaLabel}
+            className="absolute -top-5 right-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#B8893E] bg-[#FBF8F3] text-[#1F2340] shadow-[0_6px_14px_rgba(31,35,64,0.18)] transition-transform duration-200 hover:scale-105"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+          </Link>
+        ) : null}
         <div>
           <p className="pc-name">
             {item.external ? (
@@ -118,7 +131,6 @@ export function ProductCard({ item }: { item: ProductCardItem }) {
               </Link>
             )}
           </p>
-          <p className="pc-sub">{item.subline}</p>
           {item.swatches && item.swatches.length > 0 && (
             <div className="mt-1.5 flex items-center gap-1.5" aria-label="Colores disponibles">
               {item.swatches.slice(0, 6).map((hex, i) => (
@@ -136,7 +148,22 @@ export function ProductCard({ item }: { item: ProductCardItem }) {
             </div>
           )}
         </div>
-        <p className="pc-price">{item.priceLabel}</p>
+        <div className="mt-2 flex justify-end">
+          <p
+            className="ma-serif m-0 text-[26px] leading-none text-[#1F2340]"
+            style={{ textShadow: "0 2px 10px rgba(31,35,64,0.16)" }}
+          >
+            {(() => {
+              if (!item.priceLabel.toUpperCase().includes("COP")) {
+                return item.priceLabel;
+              }
+              const num = Number(item.priceLabel.replace(/[^\d]/g, ""));
+              return Number.isFinite(num) && num >= 1000
+                ? `${Math.round(num / 1000)}K`
+                : item.priceLabel;
+            })()}
+          </p>
+        </div>
       </div>
     </article>
   );

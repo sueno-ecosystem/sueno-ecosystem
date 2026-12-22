@@ -13,10 +13,8 @@ import React, { useState } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BreathingModal } from "@/components/BreathingModal";
-import { JournalComposerModal } from "@/components/JournalComposerModal";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
-import { addJournalEntry } from "@/lib/journal";
 
 type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
@@ -155,7 +153,6 @@ export default function TabLayout() {
   const { isEn } = useLocale();
   const router = useRouter();
   const [quickOpen, setQuickOpen] = useState(false);
-  const [composerOpen, setComposerOpen] = useState(false);
   const [breathingOpen, setBreathingOpen] = useState(false);
 
   return (
@@ -198,14 +195,10 @@ export default function TabLayout() {
           onPress={() => setQuickOpen(false)}
         >
           <View style={styles.quickSheet}>
-            <Text style={styles.quickKicker}>
-              {isEn ? "QUICK RITUALS" : "ACCIONES RÁPIDAS"}
-            </Text>
-
             <Pressable
               onPress={() => {
                 setQuickOpen(false);
-                setComposerOpen(true);
+                router.push("/(tabs)/journal");
               }}
               style={styles.quickRow}
             >
@@ -262,16 +255,6 @@ export default function TabLayout() {
           </View>
         </Pressable>
       </Modal>
-
-      <JournalComposerModal
-        visible={composerOpen}
-        onClose={() => setComposerOpen(false)}
-        onSave={async (input) => {
-          await addJournalEntry(input);
-          setComposerOpen(false);
-          router.push("/(tabs)/journal");
-        }}
-      />
 
       <BreathingModal
         visible={breathingOpen}
@@ -330,41 +313,35 @@ const styles = StyleSheet.create({
   quickSheet: {
     width: 268,
     backgroundColor: GaleneColors.noche,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "rgba(233, 205, 146, 0.34)",
-    padding: 12,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: "rgba(233, 205, 146, 0.55)",
+    padding: 10,
     gap: 8,
-  },
-  quickKicker: {
-    fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaSoft,
-    fontSize: 9.5,
-    letterSpacing: 2,
-    paddingHorizontal: 6,
-    paddingTop: 2,
-    paddingBottom: 4,
   },
   quickRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 10,
-    borderRadius: 14,
-    backgroundColor: "rgba(246, 241, 233, 0.06)",
+    padding: 11,
+    borderRadius: 16,
+    backgroundColor: GaleneColors.marfilCard,
+    borderWidth: 1,
+    borderColor: "rgba(233, 205, 146, 0.55)",
   },
   quickIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: GaleneColors.noche,
     borderWidth: 1,
-    borderColor: "rgba(233, 205, 146, 0.45)",
+    borderColor: GaleneColors.lunaSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   quickBadgeText: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.lunaSoft,
     fontSize: 10,
   },
   quickPlayIcon: {
@@ -377,12 +354,12 @@ const styles = StyleSheet.create({
   },
   quickTitle: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.noche,
     fontSize: 13,
   },
   quickSub: {
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.bruma,
+    color: GaleneColors.lunaDark,
     fontSize: 10.5,
     marginTop: 1,
   },

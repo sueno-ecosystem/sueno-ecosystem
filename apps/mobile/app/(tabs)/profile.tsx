@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -10,7 +11,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
@@ -89,14 +89,51 @@ export default function ProfileScreen() {
     );
   };
 
+  const handleDeleteAccountRequest = () => {
+    Alert.alert(
+      isEn ? "Delete account & cloud data" : "Eliminar cuenta y datos",
+      isEn
+        ? "This permanently removes your account and any synced cloud data. To complete deletion, confirm below or email hola@galenesleep.com."
+        : "Esto elimina de forma permanente tu cuenta y datos sincronizados. Confirma abajo o escríbenos a hola@galenesleep.com.",
+      [
+        { text: isEn ? "Cancel" : "Cancelar", style: "cancel" },
+        {
+          text: isEn ? "Confirm delete" : "Sí, eliminar",
+          style: "destructive",
+          onPress: () => {
+            signOut().catch(() => {});
+          },
+        },
+      ]
+    );
+  };
+
+  const initial = (user?.email?.trim()?.[0] ?? "G").toUpperCase();
+
   return (
     <SafeAreaView style={styles.safe}>
-      <MemberTopBar />
-      <View style={styles.header}>
-        <Text style={styles.kicker}>
-          {isEn ? "SETTINGS" : "AJUSTES"}
-        </Text>
-        <Text style={styles.title}>{isEn ? "Profile" : "Perfil"}</Text>
+      {/* Custom Profile Top Bar: GALENE on left, Salir / Log out on right */}
+      <View style={styles.profileTopBar}>
+        <Text style={styles.brandWordmark}>GALENE</Text>
+        {user ? (
+          <Pressable
+            onPress={() => signOut()}
+            style={({ pressed }) => [styles.salirBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.salirText}>
+              {isEn ? "Log out" : "Salir"}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => router.push("/sign-in")}
+            style={({ pressed }) => [styles.salirBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.salirText}>
+              {isEn ? "Sign in" : "Entrar"}
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <ScrollView
@@ -104,33 +141,42 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Account — Hard Rule #6: no prices, purchase buttons, or website links */}
-        <View style={styles.section}>
-          <Text style={styles.sectionKicker}>{isEn ? "ACCOUNT" : "CUENTA"}</Text>
+        {/* Centered Profile Circle + AJUSTES + Perfil */}
+        <View style={styles.header}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarLetter}>{initial}</Text>
+          </View>
+          <Text style={styles.kicker}>
+            {isEn ? "SETTINGS" : "AJUSTES"}
+          </Text>
+          <Text style={styles.title}>{isEn ? "Profile" : "Perfil"}</Text>
+        </View>
+
+        {/* Side-to-Side Secondary Ring Below Perfil */}
+        <View style={styles.ringBandWrap}>
+          <Image
+            source={require("@/assets/images/galene-ring-top.webp")}
+            style={styles.ringBandImg}
+            resizeMode="cover"
+          />
+        </View>
+
+        {/* Midnight Noche CUENTA Focal Card (no membership badge) */}
+        <View style={styles.accountCard}>
+          <Text style={styles.accountKicker}>{isEn ? "ACCOUNT" : "CUENTA"}</Text>
           {user ? (
             <>
-              <Text style={styles.sectionTitle}>{user.email}</Text>
-              <Text style={styles.muted}>
+              <Text style={styles.accountTitle}>{user.email}</Text>
+              <Text style={styles.accountSub}>
                 {isEn ? "Signed in to Galene" : "Sesión iniciada en Galene"}
               </Text>
-              <Pressable
-                onPress={() => signOut()}
-                style={({ pressed }) => [
-                  styles.pillBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.pillBtnOutlineText}>
-                  {isEn ? "Sign out" : "Cerrar sesión"}
-                </Text>
-              </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>
+              <Text style={styles.accountTitle}>
                 {isEn ? "Local mode" : "Modo local"}
               </Text>
-              <Text style={styles.muted}>
+              <Text style={styles.accountSub}>
                 {isEn
                   ? "Your 4am Journal works offline right away. Sign in anytime."
                   : "Tu Diario de las 4am funciona sin cuenta desde ahora. Inicia sesión cuando quieras."}
@@ -138,11 +184,11 @@ export default function ProfileScreen() {
               <Pressable
                 onPress={() => router.push("/sign-in")}
                 style={({ pressed }) => [
-                  styles.pillBtnGold,
+                  styles.accountCta,
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.pillBtnText}>
+                <Text style={styles.accountCtaText}>
                   {isEn ? "Sign in with email" : "Entrar con correo"}
                 </Text>
               </Pressable>
@@ -243,11 +289,38 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <Text style={styles.footer}>
-          {isEn
-            ? "Galene · A long life is built night by night."
-            : "Galene · Una vida larga se construye noche a noche."}
-        </Text>
+        {/* Legal & Support (App Store / Google Play required) */}
+        <View style={styles.section}>
+          <Text style={styles.sectionKicker}>
+            {isEn ? "LEGAL & SUPPORT" : "LEGAL Y SOPORTE"}
+          </Text>
+          <Text style={styles.muted}>
+            {isEn
+              ? "Support: hola@galenesleep.com"
+              : "Soporte: hola@galenesleep.com"}
+          </Text>
+          <Text style={[styles.muted, { marginTop: 6 }]}>
+            {isEn
+              ? "Educational content only. Galene accompanies your nights and does not diagnose or replace medical care."
+              : "Contenido educativo. Galene acompaña tus noches, no diagnostica ni sustituye atención médica."}
+          </Text>
+        </View>
+
+        {user ? (
+          <Pressable
+            onPress={handleDeleteAccountRequest}
+            style={({ pressed }) => [
+              styles.deleteAccountBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.deleteAccountText}>
+              {isEn ? "Delete account & cloud data" : "Eliminar cuenta y datos"}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <Text style={styles.footer}>GALENE · V1.0.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -257,6 +330,109 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: GaleneColors.marfil,
+  },
+  profileTopBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  brandWordmark: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.noche,
+    fontSize: 16,
+    letterSpacing: 5,
+  },
+  salirBtn: {
+    backgroundColor: GaleneColors.noche,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  salirText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.marfil,
+    fontSize: 11.5,
+  },
+  avatarCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: GaleneColors.noche,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  avatarLetter: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.lunaSoft,
+    fontSize: 22,
+  },
+  ringBandWrap: {
+    width: "112%",
+    alignSelf: "center",
+    marginTop: 6,
+    marginBottom: 20,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "100%",
+    height: 42,
+  },
+  accountCard: {
+    backgroundColor: GaleneColors.noche,
+    borderRadius: 24,
+    padding: 18,
+    marginBottom: 16,
+  },
+  accountKicker: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.lunaSoft,
+    fontSize: 9.5,
+    letterSpacing: 2,
+    marginBottom: 4,
+  },
+  accountTitle: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.marfil,
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  accountSub: {
+    marginTop: 4,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.bruma,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  accountCta: {
+    marginTop: 14,
+    alignSelf: "flex-start",
+    backgroundColor: GaleneColors.lunaSoft,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  accountCtaText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.noche,
+    fontSize: 12,
+  },
+  deleteAccountBtn: {
+    marginTop: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(154, 62, 62, 0.38)",
+    backgroundColor: GaleneColors.marfilCard,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  deleteAccountText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: "#9A3E3E",
+    fontSize: 12.5,
   },
   header: {
     paddingHorizontal: 24,

@@ -186,31 +186,36 @@ export default function StoreScreen() {
           />
         }
       >
-        {/* Centered Marfil Editorial Header (matches Inicio & Comunidad) */}
-        <View style={styles.heroWrap}>
-          <Text style={styles.heroKicker}>
-            {isEn ? "ATELIER & CURATED" : "ATELIER Y SELECCIÓN"}
-          </Text>
-          <Text style={styles.title}>{isEn ? "Store" : "Tienda"}</Text>
+        {/* Midnight Hero: Title ABOVE Main Galene Half-Ring + Gold Subtitle on Solid #1F2340 */}
+        <View style={styles.midnightHero}>
+          <View style={styles.heroWrap}>
+            <Text style={styles.heroKicker}>
+              {isEn ? "ATELIER & CURATED" : "ATELIER Y SELECCIÓN"}
+            </Text>
+            <Text style={styles.title}>{isEn ? "Store" : "Tienda"}</Text>
+          </View>
+
+          <View style={styles.ringBandWrap}>
+            <View style={styles.ringBox}>
+              <View style={[styles.ringHorizonLine, styles.ringHorizonLeft]} />
+              <Image
+                source={require("@/assets/images/galene-ring.webp")}
+                style={styles.ringBandImg}
+                resizeMode="contain"
+              />
+              <View style={[styles.ringHorizonLine, styles.ringHorizonRight]} />
+            </View>
+          </View>
+
           <Text style={styles.lead}>
             {isEn
-              ? "What we craft in Colombia, and what we curate for the night."
-              : "Lo que hacemos en Colombia, y lo que elegimos para tu noche."}
+              ? "Made in Colombia and curated objects for the night."
+              : "Hecho en Colombia y objetos elegidos para tu noche."}
           </Text>
         </View>
 
-        {/* Main Galene Ring with Side-to-Side Horizon at exact 12.3% feet */}
-        <View style={styles.ringBandWrap}>
-          <View style={styles.ringBox}>
-            <View style={[styles.ringHorizonLine, styles.ringHorizonLeft]} />
-            <Image
-              source={require("@/assets/images/galene-ring.webp")}
-              style={styles.ringBandImg}
-              resizeMode="contain"
-            />
-            <View style={[styles.ringHorizonLine, styles.ringHorizonRight]} />
-          </View>
-        </View>
+        {/* Dedicated Text-Free Shadow Transition Band */}
+        <View style={styles.fadeBand} />
 
         {/* Featured Latest Product Open Preview */}
         {items[0] ? (
@@ -224,7 +229,13 @@ export default function StoreScreen() {
             ) : null}
             <View style={styles.featuredBody}>
               <Text style={styles.featuredKicker}>
-                {isEn ? "LATEST IN STORE" : "LO ÚLTIMO EN TIENDA"}
+                {items[0].badge === "atelier"
+                  ? "GALENE ATELIER"
+                  : items[0].badge === "paquete"
+                    ? isEn
+                      ? "NIGHT BUNDLE"
+                      : "PAQUETE DE NOCHE"
+                    : "LA SELECCIÓN"}
               </Text>
               <Text style={styles.featuredTitle}>{items[0].name}</Text>
               <Text style={styles.featuredSubline}>{items[0].subline}</Text>
@@ -331,13 +342,29 @@ const styles = StyleSheet.create({
     paddingTop: 26,
     paddingBottom: 116,
   },
+  midnightHero: {
+    marginHorizontal: -20,
+    marginTop: -26,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 22,
+    backgroundColor: GaleneColors.noche,
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  fadeBand: {
+    marginHorizontal: -20,
+    height: 22,
+    marginBottom: 14,
+    backgroundColor: "rgba(31, 35, 64, 0.14)",
+  },
   heroWrap: {
     alignItems: "center",
-    paddingTop: 6,
+    paddingTop: 4,
   },
   heroKicker: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.lunaDark,
+    color: GaleneColors.lunaSoft,
     fontSize: 10,
     letterSpacing: 2.2,
     textAlign: "center",
@@ -345,40 +372,40 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.noche,
-    fontSize: 38,
-    lineHeight: 40,
+    color: GaleneColors.marfil,
+    fontSize: 40,
+    lineHeight: 42,
     textAlign: "center",
   },
   lead: {
     marginTop: 8,
     fontFamily: GaleneFonts.sans,
-    color: GaleneColors.marea,
-    fontSize: 13.5,
-    lineHeight: 20,
+    color: GaleneColors.lunaSoft,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
     maxWidth: 270,
   },
   ringBandWrap: {
-    width: "112%",
+    width: "116%",
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    marginTop: 14,
-    marginBottom: 20,
+    marginTop: 6,
+    marginBottom: 6,
   },
   ringBox: {
     position: "relative",
-    width: 120,
-    height: 70,
+    width: 240,
+    height: 140,
   },
   ringHorizonLine: {
     position: "absolute",
-    bottom: 8.6,
+    bottom: 17.2,
     width: 400,
     height: 1.5,
-    backgroundColor: GaleneColors.lunaDark,
+    backgroundColor: GaleneColors.lunaSoft,
     opacity: 0.72,
   },
   ringHorizonLeft: {
@@ -388,8 +415,8 @@ const styles = StyleSheet.create({
     left: "84.2%",
   },
   ringBandImg: {
-    width: 120,
-    height: 70,
+    width: 240,
+    height: 140,
     zIndex: 2,
   },
   featuredCard: {

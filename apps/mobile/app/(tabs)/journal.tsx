@@ -3,14 +3,15 @@ import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
-import { JournalComposerModal } from "@/components/JournalComposerModal";
 import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { TRIGGER_TAG_LABELS, useLocale } from "@/lib/i18n";
@@ -46,7 +47,8 @@ export default function JournalScreen() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [activeTag, setActiveTag] = useState<TriggerTagSlug | "all">("all");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [composerOpen, setComposerOpen] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const refresh = useCallback(() => {
     loadJournalEntries().then(setEntries).catch(() => {});
@@ -91,26 +93,90 @@ export default function JournalScreen() {
     );
   };
 
+  const handleInlineSave = async () => {
+    const clean = draftText.trim();
+    if (!clean || saving) return;
+    setSaving(true);
+    try {
+      const updated = await addJournalEntry({
+        text: clean,
+        mood: "calm",
+        tags: [],
+      });
+      setEntries(updated);
+      setDraftText("");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <MemberTopBar />
-      <View style={styles.topBar}>
-        <View>
-          <Text style={styles.kicker}>
-            {isEn ? "PRIVATE · ON THIS PHONE" : "PRIVADO · EN ESTE TELÉFONO"}
+      <View style={styles.topHeader}>
+        <Text style={styles.kicker}>
+          {isEn ? "PRIVATE · ON THIS PHONE" : "PRIVADO · EN ESTE TELÉFONO"}
+        </Text>
+        <Text style={styles.title}>
+          {isEn ? "The 4am Journal" : "Diario de las 4am"}
+        </Text>
+        <Text style={styles.lead}>
+          {isEn
+            ? "Everything stays locally on this device. Never uploaded."
+            : "Todo se queda solo en este teléfono. Nunca se sube."}
+        </Text>
+      </View>
+
+      {/* Side-to-side secondary ring */}
+      <View style={styles.ringBandWrap}>
+        <Image
+          source={require("@/assets/images/galene-ring-top.webp")}
+          style={styles.ringBandImg}
+          resizeMode="cover"
+        />
+      </View>
+
+      {/* Inline Midnight 4am Composer */}
+      <View style={styles.composerWrap}>
+        <View style={styles.composerCard}>
+          <Text style={styles.composerPrompt}>
+            {isEn
+              ? "What are you carrying tonight?"
+              : "¿Qué estás cargando esta noche?"}
           </Text>
-          <Text style={styles.title}>
-            {isEn ? "4am Journal" : "Diario de las 4am"}
-          </Text>
+          <TextInput
+            value={draftText}
+            onChangeText={setDraftText}
+            multiline
+            placeholder={
+              isEn
+                ? "Leave it here without judging or fixing it tonight..."
+                : "Déjalo aquí, sin juzgarlo ni buscar soluciones ahora..."
+            }
+            placeholderTextColor={GaleneColors.bruma}
+            style={styles.composerInput}
+          />
+          <View style={styles.composerFooter}>
+            <Text style={styles.composerPrivacy}>
+              {isEn
+                ? "Local only · never uploaded"
+                : "Solo local · nunca se sube"}
+            </Text>
+            <Pressable
+              onPress={handleInlineSave}
+              disabled={!draftText.trim() || saving}
+              style={({ pressed }) => [
+                styles.savePill,
+                (!draftText.trim() || saving) && { opacity: 0.45 },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.savePillText}>
+                {isEn ? "Save" : "Guardar"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
-        <Pressable
-          onPress={() => setComposerOpen(true)}
-          style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
-        >
-          <Text style={styles.newBtnText}>
-            {isEn ? "+ Write" : "+ Escribir"}
-          </Text>
-        </Pressable>
       </View>
 
       {/* Clean filter dropdown instead of scrolling tag clutter */}
@@ -203,16 +269,6 @@ export default function JournalScreen() {
                 ? "Everything you write here stays on your phone and never reaches our servers."
                 : "Todo lo que escribas aquí se queda en tu teléfono y nunca llega a nuestros servidores."}
             </Text>
-            {entries.length === 0 && (
-              <Pressable
-                onPress={() => setComposerOpen(true)}
-                style={styles.emptyBtn}
-              >
-                <Text style={styles.emptyBtnText}>
-                  {isEn ? "Write your first note" : "Escribir mi primera nota"}
-                </Text>
-              </Pressable>
-            )}
           </View>
         ) : (
           filtered.map((entry) => (
@@ -255,15 +311,6 @@ export default function JournalScreen() {
           ))
         )}
       </ScrollView>
-
-      <JournalComposerModal
-        visible={composerOpen}
-        onClose={() => setComposerOpen(false)}
-        onSave={async (input) => {
-          const updated = await addJournalEntry(input);
-          setEntries(updated);
-        }}
-      />
     </SafeAreaView>
   );
 }
@@ -273,41 +320,95 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: GaleneColors.marfil,
   },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
+  topHeader: {
+    alignItems: "center",
     paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.lunaDark,
     fontSize: 9.5,
-    letterSpacing: 2,
+    letterSpacing: 2.1,
+    textAlign: "center",
     marginBottom: 4,
   },
   title: {
     fontFamily: GaleneFonts.serif,
-    color: GaleneColors.ink,
+    color: GaleneColors.noche,
     fontSize: 34,
     lineHeight: 37,
+    textAlign: "center",
   },
-  newBtn: {
-    borderWidth: 0,
+  lead: {
+    marginTop: 6,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 12.5,
+    lineHeight: 18,
+    textAlign: "center",
+    maxWidth: 270,
+  },
+  ringBandWrap: {
+    width: "100%",
+    marginVertical: 6,
+    overflow: "hidden",
+  },
+  ringBandImg: {
+    width: "104%",
+    height: 40,
+    alignSelf: "center",
+  },
+  composerWrap: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  composerCard: {
     backgroundColor: GaleneColors.noche,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    borderRadius: 22,
+    padding: 16,
+    gap: 10,
+  },
+  composerPrompt: {
+    fontFamily: GaleneFonts.serif,
+    color: GaleneColors.marfil,
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  composerInput: {
+    minHeight: 74,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(233, 205, 146, 0.38)",
+    backgroundColor: "rgba(246, 241, 233, 0.06)",
+    padding: 12,
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marfil,
+    fontSize: 13,
+    textAlignVertical: "top",
+  },
+  composerFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  composerPrivacy: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.bruma,
+    fontSize: 10.5,
+  },
+  savePill: {
+    backgroundColor: GaleneColors.lunaSoft,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
     borderRadius: 999,
   },
-  newBtnText: {
+  savePillText: {
     fontFamily: GaleneFonts.sansMedium,
-    color: GaleneColors.marfil,
+    color: GaleneColors.noche,
     fontSize: 12,
-    letterSpacing: 0.3,
   },
   pressed: {
     opacity: 0.72,
