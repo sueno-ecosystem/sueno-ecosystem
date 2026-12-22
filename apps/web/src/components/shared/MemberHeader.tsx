@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AvatarMenu } from "@/components/shared/AvatarMenu";
+import { CartHeaderBadge } from "@/components/shared/CartHeaderBadge";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 export type MemberNavSection =
@@ -47,6 +48,7 @@ export function MemberHeader({
         </nav>
 
         <div className="flex items-center justify-end gap-3">
+          {storeEnabled ? <CartHeaderBadge locale={locale} /> : null}
           <Link
             href={localizePath("/join?next=/inicio", locale)}
             className="ma-nav-cta"
@@ -92,6 +94,7 @@ export function MemberHeader({
         </nav>
 
         <div className="flex items-center justify-end gap-3">
+          {storeEnabled ? <CartHeaderBadge locale={locale} /> : null}
           <AvatarMenu
             firstName={firstName}
             avatarUrl={avatarUrl}

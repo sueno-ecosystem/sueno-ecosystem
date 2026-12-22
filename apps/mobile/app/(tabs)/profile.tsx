@@ -289,12 +289,57 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Legal & Support (App Store / Google Play required) */}
+        {/* Orders & Legal Links */}
         <View style={styles.section}>
           <Text style={styles.sectionKicker}>
-            {isEn ? "LEGAL & SUPPORT" : "LEGAL Y SOPORTE"}
+            {isEn ? "ORDERS & LEGAL" : "PEDIDOS Y LEGAL"}
           </Text>
-          <Text style={styles.muted}>
+
+          <Pressable
+            onPress={() => router.push("/orders")}
+            style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.navRowText}>
+              {isEn ? "My store orders" : "Mis pedidos de la tienda"}
+            </Text>
+            <Text style={styles.navRowArrow}>→</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/legal?kind=privacy")}
+            style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.navRowText}>
+              {isEn ? "Privacy policy" : "Política de privacidad"}
+            </Text>
+            <Text style={styles.navRowArrow}>→</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/legal?kind=terms")}
+            style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.navRowText}>
+              {isEn ? "Terms of use" : "Términos de uso"}
+            </Text>
+            <Text style={styles.navRowArrow}>→</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/welcome")}
+            style={({ pressed }) => [
+              styles.navRow,
+              styles.navRowLast,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.navRowText}>
+              {isEn ? "View welcome guide" : "Ver bienvenida"}
+            </Text>
+            <Text style={styles.navRowArrow}>→</Text>
+          </Pressable>
+
+          <Text style={[styles.muted, { marginTop: 12 }]}>
             {isEn
               ? "Support: hola@galenesleep.com"
               : "Soporte: hola@galenesleep.com"}
@@ -580,6 +625,27 @@ const styles = StyleSheet.create({
     fontFamily: GaleneFonts.sansMedium,
     color: GaleneColors.dangerText,
     fontSize: 12.5,
+  },
+  navRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: GaleneColors.marfilLine,
+  },
+  navRowLast: {
+    borderBottomWidth: 0,
+  },
+  navRowText: {
+    fontFamily: GaleneFonts.sansMedium,
+    color: GaleneColors.ink,
+    fontSize: 14,
+  },
+  navRowArrow: {
+    fontFamily: GaleneFonts.sans,
+    color: GaleneColors.marea,
+    fontSize: 15,
   },
   pressed: {
     opacity: 0.72,

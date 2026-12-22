@@ -297,7 +297,16 @@ export function StoreProductDetailClient({
               <StoreBuyButton
                 key={selectedVariant.id}
                 productId={product.id}
+                productName={product.name}
+                productSlug={product.slug}
                 variantId={selectedVariant.id}
+                variantTitle={
+                  selectedVariant.title &&
+                  selectedVariant.title.trim().toLowerCase() !== "default"
+                    ? selectedVariant.title.trim()
+                    : null
+                }
+                imageUrl={slides[0]?.url ?? null}
                 productType={product.type}
                 stock={selectedVariant.stock}
                 trackInventory={selectedVariant.track_inventory}

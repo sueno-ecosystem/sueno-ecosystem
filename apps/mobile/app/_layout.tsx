@@ -91,6 +91,34 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: GaleneColors.marfil },
               }}
             />
+            <Stack.Screen
+              name="product/[slug]"
+              options={{
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.marfil },
+              }}
+            />
+            <Stack.Screen
+              name="orders"
+              options={{
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.marfil },
+              }}
+            />
+            <Stack.Screen
+              name="welcome"
+              options={{
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.noche },
+              }}
+            />
+            <Stack.Screen
+              name="legal"
+              options={{
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.marfil },
+              }}
+            />
           </Stack>
         </ThemeProvider>
       </AuthProvider>

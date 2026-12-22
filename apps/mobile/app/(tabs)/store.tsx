@@ -1,8 +1,10 @@
+import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
   Platform,
+  Pressable,
   RefreshControl,
   SafeAreaView,
   ScrollView,
@@ -43,6 +45,7 @@ function formatPrice(cents: number | null, currency: string | null): string | nu
 }
 
 export default function StoreScreen() {
+  const router = useRouter();
   const { isEn } = useLocale();
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [collection, setCollection] = useState<"all" | CollectionBadge>("all");
@@ -219,7 +222,13 @@ export default function StoreScreen() {
 
         {/* Featured Latest Product Open Preview */}
         {items[0] ? (
-          <View style={styles.featuredCard}>
+          <Pressable
+            onPress={() => router.push(`/product/${encodeURIComponent(items[0].id)}`)}
+            style={({ pressed }) => [
+              styles.featuredCard,
+              pressed && { opacity: 0.85 },
+            ]}
+          >
             {items[0].imageUrl ? (
               <Image
                 source={{ uri: items[0].imageUrl }}
@@ -243,7 +252,7 @@ export default function StoreScreen() {
                 <Text style={styles.featuredPrice}>{items[0].priceLabel}</Text>
               ) : null}
             </View>
-          </View>
+          </Pressable>
         ) : null}
 
         <View style={styles.ddRow}>
@@ -275,7 +284,11 @@ export default function StoreScreen() {
         ) : (
           <View style={styles.grid}>
             {filtered.map((item) => (
-              <View key={item.id} style={styles.card}>
+              <Pressable
+                key={item.id}
+                onPress={() => router.push(`/product/${encodeURIComponent(item.id)}`)}
+                style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+              >
                 <View style={styles.mediaBox}>
                   {item.imageUrl ? (
                     <Image
@@ -320,7 +333,7 @@ export default function StoreScreen() {
                     </View>
                   ) : null}
                 </View>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}

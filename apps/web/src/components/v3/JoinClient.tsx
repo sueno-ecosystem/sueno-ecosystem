@@ -1,11 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppleLogoIcon, GoogleGIcon } from "@/components/v3/PlatformIcons";
 import { PageHeaderV3 } from "@/components/v3/PageHeaderV3";
 import { TurnstileWidget } from "@/components/v3/TurnstileWidget";
-import { RingIntro } from "@/components/shared/RingIntro";
 import { createClient } from "@/lib/supabase/client";
 import { localizePath, type Locale } from "@/lib/i18n";
 
@@ -150,206 +150,271 @@ export function JoinClient({
           : "Sin contraseñas. Entra con un enlace a tu correo.";
 
   return (
-    <div className="pg">
-      <div className="pg-join-head">
-        <PageHeaderV3 locale={locale} theme="day" />
-      </div>
-      <div className="pg-join-split">
-        <section className="pg-join-left">
-          <div className="pg-join-body">
-          <div className="pg-join-inner">
-            {!sent ? (
+    <div className="min-h-screen bg-[#F6F1E9] text-[#1F2340]">
+      {/* Midnight Hero: Title ABOVE Main Galene Half-Ring + Gold Subtitle on Solid #1F2340 */}
+      <div
+        className="w-full text-[#F6F1E9]"
+        style={{
+          background: "linear-gradient(180deg, #181B33 0%, #1F2340 100%)",
+        }}
+      >
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <PageHeaderV3 locale={locale} theme="night" />
+        </div>
+
+        <section className="relative overflow-hidden px-4 pb-8 pt-6 text-center sm:px-6 sm:pb-10 sm:pt-8">
+          <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-[#E9CD92]">
+            {sent ? (isEn ? "LINK SENT" : "ENLACE ENVIADO") : "GALENE"}
+          </p>
+          <h1
+            className="mt-2 font-serif text-4xl font-normal tracking-tight text-[#F6F1E9] sm:text-5xl"
+            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+          >
+            {sent
+              ? isEn
+                ? "Check your email."
+                : "Revisa tu correo."
+              : isEn
+                ? "Sign in"
+                : "Entrar"}
+          </h1>
+
+          {/* Main Galene Half-Ring with horizon lines */}
+          <div className="relative mx-auto mt-3 flex w-full max-w-[300px] items-center justify-center sm:max-w-[340px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-0 h-px"
+              style={{
+                bottom: "12.3%",
+                right: "84.4%",
+                width: "60vw",
+                background:
+                  "linear-gradient(90deg, transparent 0%, rgba(233, 205, 146, 0.55) 100%)",
+              }}
+            />
+            <Image
+              src="/brand/galene-ring.webp"
+              alt=""
+              width={640}
+              height={320}
+              priority
+              className="relative z-10 h-auto w-full select-none object-contain"
+              style={{
+                filter: "drop-shadow(0 0 18px rgba(233, 205, 146, 0.25))",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute z-0 h-px"
+              style={{
+                bottom: "12.3%",
+                left: "84.2%",
+                width: "60vw",
+                background:
+                  "linear-gradient(90deg, rgba(233, 205, 146, 0.55) 0%, transparent 100%)",
+              }}
+            />
+          </div>
+
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#E9CD92]">
+            {sent ? (
               <>
-                <h1 className="pg-serif pg-join-h1">
-                  {isEn ? "Welcome to Galene." : "Entra a Galene."}
-                </h1>
-                <p className="pg-join-sub">{subtitle}</p>
-
-                {hasOAuth && (
-                  <>
-                    <div className="pg-oauth-group">
-                      {appleEnabled && (
-                        <button
-                          type="button"
-                          disabled={loading !== "idle"}
-                          onClick={() => handleOAuth("apple")}
-                          className="oauth-btn oauth-apple"
-                          aria-label="Continuar con Apple"
-                        >
-                          <AppleLogoIcon size={18} />
-                          <span>
-                            {loading === "apple"
-                              ? isEn
-                                ? "Opening Apple…"
-                                : "Abriendo Apple…"
-                              : isEn
-                                ? "Continue with Apple"
-                                : "Continuar con Apple"}
-                          </span>
-                          {lastMethod === "apple" && (
-                            <span className="pg-last-used pg-last-used-dark">
-                              {isEn ? "Last used" : "Última vez"}
-                            </span>
-                          )}
-                        </button>
-                      )}
-
-                      {googleEnabled && (
-                        <button
-                          type="button"
-                          disabled={loading !== "idle"}
-                          onClick={() => handleOAuth("google")}
-                          className="oauth-btn oauth-google"
-                          aria-label={isEn ? "Continue with Google" : "Continuar con Google"}
-                        >
-                          <GoogleGIcon size={18} />
-                          <span>
-                            {loading === "google"
-                              ? isEn
-                                ? "Opening Google…"
-                                : "Abriendo Google…"
-                              : isEn
-                                ? "Continue with Google"
-                                : "Continuar con Google"}
-                          </span>
-                          {lastMethod === "google" && (
-                            <span className="pg-last-used">
-                              {isEn ? "Last used" : "Última vez"}
-                            </span>
-                          )}
-                        </button>
-                      )}
-                    </div>
-
-                    <p className="pg-or">
-                      {isEn ? "or with your email" : "o con tu correo"}
-                    </p>
-                  </>
-                )}
-
-                <form onSubmit={handleMagicLink}>
-                  <label className="pg-field">
-                    <span className="pg-field-label flex items-center gap-2">
-                      <span>{isEn ? "Email" : "Correo"}</span>
-                      {lastMethod === "magic" && (
-                        <span className="pg-last-used">
-                          {isEn ? "Last used" : "Última vez"}
-                        </span>
-                      )}
-                    </span>
-                    <input
-                      type="email"
-                      required
-                      autoComplete="email"
-                      inputMode="email"
-                      placeholder={isEn ? "name@email.com" : "nombre@correo.com"}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </label>
-
-                  {turnstileSiteKey ? (
-                    <TurnstileWidget
-                      siteKey={turnstileSiteKey}
-                      resetKey={turnstileResetKey}
-                      onToken={setTurnstileToken}
-                    />
-                  ) : turnstileBlocked ? (
-                    <p className="pg-join-error">
-                      La verificación de seguridad no está disponible en este momento.
-                    </p>
-                  ) : null}
-
-                  {error && <p className="pg-join-error">{error}</p>}
-
-                  <button
-                    type="submit"
-                    disabled={
-                      loading !== "idle" ||
-                      turnstileBlocked ||
-                      (turnstileRequired && !turnstileToken)
-                    }
-                    className="btn-day pg-join-submit"
-                  >
-                    {loading === "magic"
-                      ? isEn
-                        ? "Sending link…"
-                        : "Enviando enlace…"
-                      : isEn
-                        ? "Send me the link"
-                        : "Enviarme el enlace"}
-                  </button>
-                </form>
-
-                <p className="pg-fine pg-join-presale-note">
-                  {isEn
-                    ? "Already placed an order? Sign in with the same email and we will link it to your account."
-                    : "¿Pagaste la preventa o un pedido? Entra con el mismo correo con el que pagaste y lo unimos a tu cuenta."}
-                </p>
-                <p className="pg-fine pg-join-legal">
-                  {isEn ? (
-                    <>
-                      By continuing you agree to the{" "}
-                      <Link href={localizePath("/terminos", locale)}>Terms</Link> and{" "}
-                      <Link href={localizePath("/privacy", locale)}>Privacy Policy</Link>.
-                    </>
-                  ) : (
-                    <>
-                      Al continuar aceptas los{" "}
-                      <Link href={localizePath("/terminos", locale)}>Términos</Link> y la{" "}
-                      <Link href={localizePath("/privacy", locale)}>
-                        Política de privacidad
-                      </Link>
-                      .
-                    </>
-                  )}
-                </p>
+                {isEn ? "We sent a link to " : "Te enviamos un enlace a "}
+                <strong className="font-medium text-[#F6F1E9]">
+                  {email || (isEn ? "your email" : "tu correo")}
+                </strong>
+                {isEn
+                  ? ". It expires in one hour. You can close this tab."
+                  : ". Vence en una hora. Puedes cerrar esta pestaña."}
               </>
             ) : (
-              <>
-                <p className="pg-cap pg-join-sent-cap">
-                  {isEn ? "Link sent" : "Enlace enviado"}
-                </p>
-                <h1 className="pg-serif pg-join-h1">
-                  {isEn ? "Check your email." : "Revisa tu correo."}
-                </h1>
-                <p className="pg-join-sub">
-                  {isEn ? "We sent a link to " : "Te enviamos un enlace a "}
-                  <strong style={{ color: "#1F2340", fontWeight: 500 }}>
-                    {email || (isEn ? "your email" : "tu correo")}
-                  </strong>
-                  {isEn
-                    ? ". It expires in one hour. You can close this tab."
-                    : ". Vence en una hora. Puedes cerrar esta pestaña."}
-                </p>
+              subtitle
+            )}
+          </p>
+        </section>
+      </div>
 
-                <div className="pg-card pg-join-sent-card">
-                  {isEn
-                    ? "Didn't arrive? Check your spam or promotions folder. "
-                    : "¿No llega? Revisa la carpeta de spam o promociones. "}
-                  {countdown > 0 ? (
-                    <>
-                      {isEn ? "You can request another in " : "Puedes pedir otro en "}
-                      <span style={{ color: "#1F2340", fontVariantNumeric: "tabular-nums" }}>
-                        {mm}:{ss}
+      {/* Dedicated Text-Free Fade-to-Marfil Band */}
+      <div
+        aria-hidden="true"
+        className="h-10 w-full"
+        style={{
+          background:
+            "linear-gradient(180deg, #1F2340 0%, rgba(31, 35, 64, 0.34) 55%, #F6F1E9 100%)",
+        }}
+      />
+
+      {/* Centered Marfil Auth Card */}
+      <main className="mx-auto max-w-md px-4 pb-20 pt-2 sm:px-6">
+        <div className="rounded-[24px] border border-[#1F2340]/10 bg-[#FBF8F3] p-6 shadow-sm sm:p-8">
+          {!sent ? (
+            <>
+              {hasOAuth && (
+                <>
+                  <div className="pg-oauth-group">
+                    {appleEnabled && (
+                      <button
+                        type="button"
+                        disabled={loading !== "idle"}
+                        onClick={() => handleOAuth("apple")}
+                        className="oauth-btn oauth-apple"
+                        aria-label="Continuar con Apple"
+                      >
+                        <AppleLogoIcon size={18} />
+                        <span>
+                          {loading === "apple"
+                            ? isEn
+                              ? "Opening Apple…"
+                              : "Abriendo Apple…"
+                            : isEn
+                              ? "Continue with Apple"
+                              : "Continuar con Apple"}
+                        </span>
+                        {lastMethod === "apple" && (
+                          <span className="pg-last-used pg-last-used-dark">
+                            {isEn ? "Last used" : "Última vez"}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {googleEnabled && (
+                      <button
+                        type="button"
+                        disabled={loading !== "idle"}
+                        onClick={() => handleOAuth("google")}
+                        className="oauth-btn oauth-google"
+                        aria-label={isEn ? "Continue with Google" : "Continuar con Google"}
+                      >
+                        <GoogleGIcon size={18} />
+                        <span>
+                          {loading === "google"
+                            ? isEn
+                              ? "Opening Google…"
+                              : "Abriendo Google…"
+                            : isEn
+                              ? "Continue with Google"
+                              : "Continuar con Google"}
+                        </span>
+                        {lastMethod === "google" && (
+                          <span className="pg-last-used">
+                            {isEn ? "Last used" : "Última vez"}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Secondary Galene Ring below Apple & Google OAuth */}
+                  <div className="-mx-6 my-5 overflow-hidden sm:-mx-8">
+                    <Image
+                      src="/brand/galene-ring-top.webp"
+                      alt=""
+                      width={720}
+                      height={140}
+                      className="h-14 w-full select-none object-cover opacity-90"
+                    />
+                  </div>
+
+                  <p className="pg-or">
+                    {isEn ? "or with your email" : "o con tu correo"}
+                  </p>
+                </>
+              )}
+
+              <form onSubmit={handleMagicLink}>
+                <label className="pg-field">
+                  <span className="pg-field-label flex items-center gap-2">
+                    <span>{isEn ? "Email" : "Correo"}</span>
+                    {lastMethod === "magic" && (
+                      <span className="pg-last-used">
+                        {isEn ? "Last used" : "Última vez"}
                       </span>
-                      .
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="pg-link"
-                      onClick={() => {
-                        setSent(false);
-                        setError(null);
-                      }}
-                    >
-                      {isEn ? "Request another link" : "Pedir otro enlace"}
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    inputMode="email"
+                    placeholder={isEn ? "name@email.com" : "nombre@correo.com"}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
 
-                <p style={{ margin: "26px 0 0" }}>
+                {turnstileSiteKey ? (
+                  <TurnstileWidget
+                    siteKey={turnstileSiteKey}
+                    resetKey={turnstileResetKey}
+                    onToken={setTurnstileToken}
+                  />
+                ) : turnstileBlocked ? (
+                  <p className="pg-join-error">
+                    La verificación de seguridad no está disponible en este momento.
+                  </p>
+                ) : null}
+
+                {error && <p className="pg-join-error">{error}</p>}
+
+                <button
+                  type="submit"
+                  disabled={
+                    loading !== "idle" ||
+                    turnstileBlocked ||
+                    (turnstileRequired && !turnstileToken)
+                  }
+                  className="btn-day pg-join-submit"
+                >
+                  {loading === "magic"
+                    ? isEn
+                      ? "Sending link…"
+                      : "Enviando enlace…"
+                    : isEn
+                      ? "Send me the link"
+                      : "Enviarme el enlace"}
+                </button>
+              </form>
+
+              <p className="pg-fine pg-join-presale-note">
+                {isEn
+                  ? "Already placed an order? Sign in with the same email and we will link it to your account."
+                  : "¿Pagaste la preventa o un pedido? Entra con el mismo correo con el que pagaste y lo unimos a tu cuenta."}
+              </p>
+              <p className="pg-fine pg-join-legal">
+                {isEn ? (
+                  <>
+                    By continuing you agree to the{" "}
+                    <Link href={localizePath("/terminos", locale)}>Terms</Link> and{" "}
+                    <Link href={localizePath("/privacy", locale)}>Privacy Policy</Link>.
+                  </>
+                ) : (
+                  <>
+                    Al continuar aceptas los{" "}
+                    <Link href={localizePath("/terminos", locale)}>Términos</Link> y la{" "}
+                    <Link href={localizePath("/privacy", locale)}>
+                      Política de privacidad
+                    </Link>
+                    .
+                  </>
+                )}
+              </p>
+            </>
+          ) : (
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-[#1F2340]/10 bg-[#F6F1E9] p-4 text-sm leading-relaxed text-[#5A6B7E]">
+                {isEn
+                  ? "Didn't arrive? Check your spam or promotions folder. "
+                  : "¿No llega? Revisa la carpeta de spam o promociones. "}
+                {countdown > 0 ? (
+                  <>
+                    {isEn ? "You can request another in " : "Puedes pedir otro en "}
+                    <span className="font-medium text-[#1F2340] tabular-nums">
+                      {mm}:{ss}
+                    </span>
+                    .
+                  </>
+                ) : (
                   <button
                     type="button"
                     className="pg-link"
@@ -358,30 +423,31 @@ export function JoinClient({
                       setError(null);
                     }}
                   >
-                    {isEn ? "Use another email" : "Usar otro correo"}
+                    {isEn ? "Request another link" : "Pedir otro enlace"}
                   </button>
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+                )}
+              </div>
 
-      <aside className="pg-night pg-join-aside">
-        <div className="w-full max-w-[250px] md:max-w-[420px]">
-          <RingIntro
-            maxWidth={420}
-            priority
-            quote={isEn ? "“One night at a time.”" : "“Una noche a la vez.”"}
-            caption={
-              isEn
-                ? "Galene accompanies, never diagnoses"
-                : "Galene acompaña, no diagnostica"
-            }
-          />
+              <button
+                type="button"
+                className="pg-link text-sm"
+                onClick={() => {
+                  setSent(false);
+                  setError(null);
+                }}
+              >
+                {isEn ? "Use another email" : "Usar otro correo"}
+              </button>
+            </div>
+          )}
         </div>
-      </aside>
-      </div>
+
+        <p className="mt-8 text-center text-[11px] uppercase tracking-[0.18em] text-[#5A6B7E]">
+          {isEn
+            ? "Galene accompanies, never diagnoses"
+            : "Galene acompaña, no diagnostica"}
+        </p>
+      </main>
     </div>
   );
 }

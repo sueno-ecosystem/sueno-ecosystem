@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getDistinctId, getOrSaveFirstTouch, track } from "@/lib/analytics";
+import { addToCart } from "@/lib/cart";
 
 interface PriceOption {
   id: string;
@@ -24,7 +25,11 @@ function formatPrice(amount: number, currency: string): string {
 
 export function StoreBuyButton({
   productId,
+  productName,
+  productSlug,
   variantId,
+  variantTitle = null,
+  imageUrl = null,
   productType,
   stock,
   trackInventory = true,
@@ -33,7 +38,11 @@ export function StoreBuyButton({
   stripeConfigured,
 }: {
   productId: string;
+  productName?: string;
+  productSlug?: string;
   variantId: string;
+  variantTitle?: string | null;
+  imageUrl?: string | null;
   productType: string;
   stock: number | null;
   trackInventory?: boolean;
@@ -121,6 +130,23 @@ export function StoreBuyButton({
     }
   }
 
+  function handleAddToBag() {
+    if (isOutOfStock || !activePrice || !productSlug || !productName) return;
+    addToCart({
+      productId,
+      variantId,
+      slug: productSlug,
+      name: productName,
+      variantTitle,
+      kicker: "GALENE ATELIER",
+      imageUrl,
+      amount: activePrice.amount,
+      currency: activePrice.currency.toLowerCase() === "cop" ? "cop" : "usd",
+      quantity,
+    });
+    router.push("/carrito");
+  }
+
   return (
     <div className="space-y-4">
       {prices.length > 1 && (
@@ -132,8 +158,8 @@ export function StoreBuyButton({
               onClick={() => setSelectedCurrency(pr.currency)}
               className={`rounded-full border px-3 py-1 text-xs font-medium uppercase transition ${
                 selectedCurrency === pr.currency
-                  ? "border-accent bg-accent/15 text-accent"
-                  : "border-line bg-card text-muted hover:text-foreground"
+                  ? "border-[#1F2340] bg-[#1F2340] text-[#F6F1E9]"
+                  : "border-[#E6E0D6] bg-[#FBF8F3] text-[#5A6B7E] hover:text-[#1F2340]"
               }`}
             >
               {pr.currency}
@@ -142,47 +168,73 @@ export function StoreBuyButton({
         </div>
       )}
 
-      {activePrice && (
-        <p className="font-mono text-2xl font-semibold text-foreground">
-          {formatPrice(activePrice.amount, activePrice.currency)}
-          {activePrice.interval ? (
-            <span className="ml-1 text-sm font-normal text-muted">
-              / {activePrice.interval}
+      {/* Price & Quantity Stepper on the Same Row */}
+      <div className="flex items-center justify-between gap-3">
+        {activePrice ? (
+          <p className="ma-serif m-0 text-[32px] leading-none text-[#1F2340]">
+            {formatPrice(activePrice.amount, activePrice.currency)}
+            {activePrice.interval ? (
+              <span className="ml-1 font-sans text-sm font-normal text-[#5A6B7E]">
+                / {activePrice.interval}
+              </span>
+            ) : null}
+          </p>
+        ) : (
+          <span />
+        )}
+
+        {productType === "physical" && !isOutOfStock && (
+          <div className="flex shrink-0 items-center gap-3 rounded-full border border-[#E6E0D6] bg-[#FBF8F3] px-3.5 py-1.5">
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              aria-label="Disminuir cantidad"
+              className="w-5 text-center text-[16px] text-[#1F2340]"
+            >
+              −
+            </button>
+            <span className="w-5 text-center text-[13.5px] font-medium text-[#1F2340]">
+              {quantity}
             </span>
-          ) : null}
-        </p>
-      )}
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+              aria-label="Aumentar cantidad"
+              className="w-5 text-center text-[16px] text-[#1F2340]"
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
 
-      {productType === "physical" && !isOutOfStock && (
-        <div className="flex items-center gap-3">
-          <label className="text-xs text-muted" htmlFor="store-qty">
-            Cantidad
-          </label>
-          <select
-            id="store-qty"
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-            className="h-9 rounded-lg border border-line bg-card px-3 text-sm text-foreground"
+      {/* Full-Width Comprar ahora + Agregar al carrito */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => void handleBuy()}
+          disabled={loading || isOutOfStock || !activePrice}
+          className="w-full rounded-full bg-[#1F2340] px-6 py-3.5 text-sm font-medium text-[#F6F1E9] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isOutOfStock
+            ? "Agotado"
+            : loading
+              ? "Abriendo pago…"
+              : "Comprar ahora"}
+        </button>
+
+        {productType === "physical" && !isOutOfStock && productSlug && productName ? (
+          <button
+            type="button"
+            onClick={handleAddToBag}
+            className="w-full rounded-full border border-[#D8C5A0] bg-[#FBF8F3] px-6 py-3 text-sm font-medium text-[#1F2340] transition hover:border-[#B8893E]"
           >
-            {Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+            Agregar al carrito
+          </button>
+        ) : null}
+      </div>
 
-      <button
-        type="button"
-        onClick={() => void handleBuy()}
-        disabled={loading || isOutOfStock || !activePrice}
-        className="w-full rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-[#1a1408] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {isOutOfStock ? "Agotado" : loading ? "Abriendo pago…" : "Comprar"}
-      </button>
-
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
     </div>
   );
 }
