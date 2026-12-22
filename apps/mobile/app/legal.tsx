@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { FadeBand } from "@/components/FadeBand";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 
@@ -129,7 +130,7 @@ export default function LegalScreen() {
         </View>
 
         {/* Inverse Marfil-to-Midnight Bottom Shadow Band & Footer */}
-        <View style={styles.fadeToMidnight} />
+        <FadeBand direction="marfil-to-midnight" height={40} />
         <View style={styles.midnightFooter}>
           <Text style={styles.footerBrand}>GALENE</Text>
           <Text style={styles.footerSub}>
@@ -239,10 +240,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 20,
     color: GaleneColors.marea,
-  },
-  fadeToMidnight: {
-    height: 28,
-    backgroundColor: "rgba(31, 35, 64, 0.14)",
   },
   midnightFooter: {
     backgroundColor: GaleneColors.noche,

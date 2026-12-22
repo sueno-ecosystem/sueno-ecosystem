@@ -39,12 +39,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     backgroundColor: GaleneColors.marfil,
-    borderBottomWidth: 1,
-    borderBottomColor: GaleneColors.marfilLine,
   },
   headerDark: {
     backgroundColor: GaleneColors.noche,
-    borderBottomColor: GaleneColors.hairline,
   },
   wordmark: {
     fontFamily: GaleneFonts.serifMedium,

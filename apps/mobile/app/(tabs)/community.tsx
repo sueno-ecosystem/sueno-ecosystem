@@ -57,8 +57,19 @@ export default function CommunityScreen() {
       return;
     }
     try {
-      const [{ data: postRows }, { data: pillarRows }] = await Promise.all([
+      const [rpcRes, { data: pillarRows }] = await Promise.all([
+        supabase.rpc("list_post_teasers", { p_limit: 50 }),
         supabase
+          .from("pillars")
+          .select("slug, title, title_es, description, description_es")
+          .order("sort", { ascending: true }),
+      ]);
+
+      let resolvedPosts: PostItem[] = [];
+      if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+        resolvedPosts = rpcRes.data as unknown as PostItem[];
+      } else {
+        const { data: postRows } = await supabase
           .from("posts")
           .select(
             "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, pillar, episode_number, duration_seconds"
@@ -66,13 +77,11 @@ export default function CommunityScreen() {
           .eq("status", "published")
           .order("pinned_this_week", { ascending: false })
           .order("published_at", { ascending: false, nullsFirst: false })
-          .limit(30),
-        supabase
-          .from("pillars")
-          .select("slug, title, title_es, description, description_es")
-          .order("sort", { ascending: true }),
-      ]);
-      setPosts(postRows ?? []);
+          .limit(50);
+        resolvedPosts = (postRows ?? []) as PostItem[];
+      }
+
+      setPosts(resolvedPosts);
       setPillars(pillarRows ?? []);
     } finally {
       setLoading(false);

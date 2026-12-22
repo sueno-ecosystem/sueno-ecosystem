@@ -58,22 +58,31 @@ export default function InicioScreen() {
       return;
     }
     try {
-      const { data } = await supabase
-        .from("posts")
-        .select(
-          "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, pillar, pinned_this_week, episode_number, duration_seconds"
-        )
-        .eq("status", "published")
-        .order("pinned_this_week", { ascending: false })
-        .order("published_at", { ascending: false, nullsFirst: false })
-        .limit(12);
+      const rpcRes = await supabase.rpc("list_post_teasers", { p_limit: 20 });
+      let list: PostTeaser[] = [];
 
-      const list = (data ?? []) as PostTeaser[];
+      if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data.length > 0) {
+        list = rpcRes.data as unknown as PostTeaser[];
+      } else {
+        const { data } = await supabase
+          .from("posts")
+          .select(
+            "id, slug, type, title, title_es, excerpt, excerpt_es, cover_key, pillar, pinned_this_week, episode_number, duration_seconds"
+          )
+          .eq("status", "published")
+          .order("pinned_this_week", { ascending: false })
+          .order("published_at", { ascending: false, nullsFirst: false })
+          .limit(20);
+        list = (data ?? []) as PostTeaser[];
+      }
+
       const pinned =
         list.find((p) => p.pinned_this_week && p.type !== "episode") ??
         list.find((p) => p.type !== "episode") ??
+        list[0] ??
         null;
-      const episode = list.find((p) => p.type === "episode") ?? null;
+      const episode =
+        list.find((p) => p.type === "episode" || p.type === "video") ?? null;
       setPinnedPost(pinned);
       setLatestEpisode(episode);
     } finally {

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { FadeBand } from "@/components/FadeBand";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useLocale } from "@/lib/i18n";
 
@@ -85,8 +86,8 @@ export default function WelcomeScreen() {
           </Text>
         </View>
 
-        {/* Dedicated Text-Free Fade-to-Marfil Band */}
-        <View style={styles.fadeBand} />
+        {/* Smooth SVG Midnight -> Marfil Transition Band */}
+        <FadeBand direction="midnight-to-marfil" height={40} />
 
         {/* Quiet Pillars on Marfil */}
         <View style={styles.body}>
@@ -188,10 +189,6 @@ const styles = StyleSheet.create({
     color: GaleneColors.lunaSoft,
     textAlign: "center",
     maxWidth: 280,
-  },
-  fadeBand: {
-    height: 24,
-    backgroundColor: "rgba(31, 35, 64, 0.14)",
   },
   body: {
     paddingHorizontal: 20,

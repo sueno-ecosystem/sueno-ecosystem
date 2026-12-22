@@ -56,8 +56,13 @@ export function getSupabase(): SupabaseClient<Database> | null {
   return client;
 }
 
+const DEFAULT_MEDIA_BASE_URL = "https://media.galenesleep.com";
+
 export function mediaPublicUrl(key: string | null | undefined): string | null {
   if (!key) return null;
-  const base = process.env.EXPO_PUBLIC_MEDIA_BASE_URL?.replace(/\/+$/, "");
-  return base ? `${base}/${key}` : null;
+  if (/^https?:\/\//i.test(key)) return key;
+  const base =
+    process.env.EXPO_PUBLIC_MEDIA_BASE_URL?.trim().replace(/\/+$/, "") ||
+    DEFAULT_MEDIA_BASE_URL;
+  return `${base}/${key.replace(/^\/+/, "")}`;
 }

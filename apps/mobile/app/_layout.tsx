@@ -77,8 +77,8 @@ export default function RootLayout() {
               name="sign-in"
               options={{
                 presentation: "modal",
-                title: "",
-                headerStyle: { backgroundColor: GaleneColors.noche },
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.noche },
               }}
             />
             <Stack.Screen

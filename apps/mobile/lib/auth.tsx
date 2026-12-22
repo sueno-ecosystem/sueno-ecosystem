@@ -1,7 +1,10 @@
 import type { Session, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
+
+WebBrowser.maybeCompleteAuthSession();
 
 interface AuthContextValue {
   user: User | null;
@@ -9,6 +12,9 @@ interface AuthContextValue {
   loading: boolean;
   configured: boolean;
   sendMagicLink: (email: string) => Promise<{ ok: boolean; error?: string }>;
+  signInWithOAuth: (
+    provider: "apple" | "google"
+  ) => Promise<{ ok: boolean; error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -18,6 +24,7 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   configured: false,
   sendMagicLink: async () => ({ ok: false, error: "Not initialized" }),
+  signInWithOAuth: async () => ({ ok: false, error: "Not initialized" }),
   signOut: async () => {},
 });
 
@@ -81,6 +88,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
+  const signInWithOAuth = async (
+    provider: "apple" | "google"
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      return { ok: false, error: "Supabase no está configurado en este entorno." };
+    }
+    const redirectTo = Linking.createURL("auth/callback");
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data?.url) {
+      return {
+        ok: false,
+        error: error?.message ?? "No se pudo iniciar la sesión.",
+      };
+    }
+
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (result.type !== "success" || !result.url) {
+      return { ok: false };
+    }
+
+    const callbackUrl = result.url;
+    const queryPart = callbackUrl.split("?")[1]?.split("#")[0] ?? "";
+    const hashPart = callbackUrl.split("#")[1] ?? "";
+    const queryParams = new URLSearchParams(queryPart);
+    const hashParams = new URLSearchParams(hashPart);
+
+    const code = queryParams.get("code");
+    if (code) {
+      const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+      if (exErr) return { ok: false, error: exErr.message };
+      return { ok: true };
+    }
+
+    const accessToken =
+      hashParams.get("access_token") ?? queryParams.get("access_token");
+    const refreshToken =
+      hashParams.get("refresh_token") ?? queryParams.get("refresh_token");
+    if (accessToken && refreshToken) {
+      const { error: sessErr } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (sessErr) return { ok: false, error: sessErr.message };
+      return { ok: true };
+    }
+
+    return { ok: false, error: "No se pudo completar el inicio de sesión." };
+  };
+
   const signOut = async () => {
     const supabase = getSupabase();
     if (supabase) {
@@ -97,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         configured,
         sendMagicLink,
+        signInWithOAuth,
         signOut,
       }}
     >

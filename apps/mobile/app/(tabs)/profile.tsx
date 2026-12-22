@@ -416,8 +416,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   ringBandWrap: {
-    width: "112%",
-    alignSelf: "center",
+    marginHorizontal: -20,
     marginTop: 6,
     marginBottom: 20,
     overflow: "hidden",

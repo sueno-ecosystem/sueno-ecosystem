@@ -12,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { FadeBand } from "@/components/FadeBand";
 import { FilterDropdown } from "@/components/FilterDropdown";
 import { MemberTopBar } from "@/components/MemberTopBar";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
@@ -68,9 +69,10 @@ export default function StoreScreen() {
           supabase
             .from("store_products")
             .select("id, name, type, status, sort")
-            .eq("status", "published")
+            .eq("status", "active")
             .order("sort", { ascending: true })
-            .limit(40),
+            .order("created_at", { ascending: false })
+            .limit(60),
           supabase
             .from("store_product_images")
             .select("product_id, r2_key, sort")
@@ -172,12 +174,13 @@ export default function StoreScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <MemberTopBar />
+      <MemberTopBar dark />
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        bounces={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -185,11 +188,11 @@ export default function StoreScreen() {
               setRefreshing(true);
               load();
             }}
-            tintColor={GaleneColors.lunaDark}
+            tintColor={GaleneColors.lunaSoft}
           />
         }
       >
-        {/* Midnight Hero: Title ABOVE Main Galene Half-Ring + Gold Subtitle on Solid #1F2340 */}
+        {/* Full-Bleed Midnight Hero: Title ABOVE Main Galene Half-Ring + Gold Subtitle on Solid #1F2340 */}
         <View style={styles.midnightHero}>
           <View style={styles.heroWrap}>
             <Text style={styles.heroKicker}>
@@ -217,8 +220,10 @@ export default function StoreScreen() {
           </Text>
         </View>
 
-        {/* Dedicated Text-Free Shadow Transition Band */}
-        <View style={styles.fadeBand} />
+        {/* Smooth SVG Midnight -> Marfil Transition Band */}
+        <FadeBand direction="midnight-to-marfil" height={40} />
+
+        <View style={styles.bodyPad}>
 
         {/* Featured Latest Product Open Preview */}
         {items[0] ? (
@@ -337,6 +342,7 @@ export default function StoreScreen() {
             ))}
           </View>
         )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -345,31 +351,28 @@ export default function StoreScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: GaleneColors.marfil,
+    backgroundColor: GaleneColors.noche,
   },
   scroll: {
     flex: 1,
+    backgroundColor: GaleneColors.marfil,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 26,
     paddingBottom: 116,
+    backgroundColor: GaleneColors.marfil,
+  },
+  bodyPad: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   midnightHero: {
-    marginHorizontal: -20,
-    marginTop: -26,
+    width: "100%",
     paddingHorizontal: 20,
-    paddingTop: 22,
+    paddingTop: 8,
     paddingBottom: 22,
     backgroundColor: GaleneColors.noche,
     alignItems: "center",
     overflow: "hidden",
-  },
-  fadeBand: {
-    marginHorizontal: -20,
-    height: 22,
-    marginBottom: 14,
-    backgroundColor: "rgba(31, 35, 64, 0.14)",
   },
   heroWrap: {
     alignItems: "center",
@@ -400,11 +403,9 @@ const styles = StyleSheet.create({
     maxWidth: 270,
   },
   ringBandWrap: {
-    width: "116%",
-    alignSelf: "center",
+    width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
     marginTop: 6,
     marginBottom: 6,
   },

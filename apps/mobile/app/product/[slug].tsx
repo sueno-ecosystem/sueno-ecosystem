@@ -71,7 +71,7 @@ export default function ProductDetailScreen() {
           const query = supabase
             .from("store_products")
             .select("id, slug, name, description, type, status")
-            .eq("status", "published");
+            .eq("status", "active");
           const { data: sp } = isPrefixedStore
             ? await query.eq("id", raw.slice(2)).maybeSingle()
             : await query.eq("slug", raw).maybeSingle();
@@ -261,49 +261,51 @@ export default function ProductDetailScreen() {
             />
           </View>
 
-          {/* Product Media */}
-          {product.imageUrl ? (
-            <View style={styles.mediaCard}>
-              <Image
-                source={{ uri: product.imageUrl }}
-                style={styles.heroImg}
-                resizeMode="cover"
-              />
-            </View>
-          ) : null}
-
-          {/* Description & Price (price strictly gated off on iOS per Hard Rule #6) */}
-          <View style={styles.infoCard}>
-            {!isIOS && product.priceLabel ? (
-              <View style={styles.priceRow}>
-                <Text style={styles.priceLabel}>{product.priceLabel}</Text>
-                <Text style={styles.priceHint}>
-                  {isEn ? "Atelier edition" : "Edición Atelier"}
-                </Text>
+          <View style={styles.bodyPad}>
+            {/* Product Media */}
+            {product.imageUrl ? (
+              <View style={styles.mediaCard}>
+                <Image
+                  source={{ uri: product.imageUrl }}
+                  style={styles.heroImg}
+                  resizeMode="cover"
+                />
               </View>
             ) : null}
 
-            {product.description ? (
-              <Text style={styles.description}>{product.description}</Text>
-            ) : (
-              <Text style={styles.description}>
-                {isEn
-                  ? "A quiet object crafted to soften the transition into night."
-                  : "Un objeto sereno pensado para suavizar el paso hacia la noche."}
+            {/* Description & Price (price strictly gated off on iOS per Hard Rule #6) */}
+            <View style={styles.infoCard}>
+              {!isIOS && product.priceLabel ? (
+                <View style={styles.priceRow}>
+                  <Text style={styles.priceLabel}>{product.priceLabel}</Text>
+                  <Text style={styles.priceHint}>
+                    {isEn ? "Atelier edition" : "Edición Atelier"}
+                  </Text>
+                </View>
+              ) : null}
+
+              {product.description ? (
+                <Text style={styles.description}>{product.description}</Text>
+              ) : (
+                <Text style={styles.description}>
+                  {isEn
+                    ? "A quiet object crafted to soften the transition into night."
+                    : "Un objeto sereno pensado para suavizar el paso hacia la noche."}
+                </Text>
+              )}
+
+              <View style={styles.divider} />
+
+              <Text style={styles.detailsHeading}>
+                {isEn ? "DETAILS" : "DETALLES"}
               </Text>
-            )}
-
-            <View style={styles.divider} />
-
-            <Text style={styles.detailsHeading}>
-              {isEn ? "DETAILS" : "DETALLES"}
-            </Text>
-            {product.details.map((line, idx) => (
-              <View key={idx} style={styles.detailRow}>
-                <View style={styles.detailDot} />
-                <Text style={styles.detailText}>{line}</Text>
-              </View>
-            ))}
+              {product.details.map((line, idx) => (
+                <View key={idx} style={styles.detailRow}>
+                  <View style={styles.detailDot} />
+                  <Text style={styles.detailText}>{line}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         </ScrollView>
       )}
@@ -374,13 +376,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 60,
   },
+  bodyPad: {
+    paddingHorizontal: 20,
+  },
   header: {
     alignItems: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 24,
   },
   kicker: {
     fontFamily: GaleneFonts.sansMedium,
@@ -404,8 +408,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   ringBandWrap: {
-    width: "112%",
-    alignSelf: "center",
+    width: "100%",
     marginTop: 12,
     marginBottom: 18,
     overflow: "hidden",

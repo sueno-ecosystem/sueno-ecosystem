@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { FadeBand } from "@/components/FadeBand";
 import { GaleneColors, GaleneFonts } from "@/constants/theme";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n";
@@ -168,7 +169,7 @@ export default function OrdersScreen() {
         </View>
 
         {/* Inverse Marfil-to-Midnight Bottom Footer with Main Galene Half-Ring */}
-        <View style={styles.fadeToMidnight} />
+        <FadeBand direction="marfil-to-midnight" height={40} />
         <View style={styles.midnightFooter}>
           <View style={styles.ringBox}>
             <View style={[styles.ringHorizonLine, styles.ringHorizonLeft]} />
@@ -344,10 +345,6 @@ const styles = StyleSheet.create({
     fontFamily: GaleneFonts.sans,
     fontSize: 12.5,
     color: GaleneColors.marea,
-  },
-  fadeToMidnight: {
-    height: 28,
-    backgroundColor: "rgba(31, 35, 64, 0.14)",
   },
   midnightFooter: {
     backgroundColor: GaleneColors.noche,
