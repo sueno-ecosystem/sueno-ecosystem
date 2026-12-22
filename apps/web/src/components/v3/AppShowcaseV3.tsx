@@ -96,21 +96,60 @@ function DockIcon({ tone }: { tone: ScreenTone }) {
   );
 }
 
-function MiniTopBar() {
+function MiniTopBar({ dark = false, rightLabel }: { dark?: boolean; rightLabel?: string }) {
   return (
-    <div className="v3-sc-topbar" aria-hidden="true">
-      <span className="v3-sc-wordmark">GALENE</span>
+    <div
+      className="v3-sc-topbar"
+      aria-hidden="true"
+      style={
+        dark
+          ? { background: "#1F2340", borderBottomColor: "transparent" }
+          : { borderBottomColor: "transparent" }
+      }
+    >
+      <span
+        className="v3-sc-wordmark"
+        style={dark ? { color: "#F6F1E9" } : undefined}
+      >
+        GALENE
+      </span>
       <div className="v3-sc-topbar-right">
-        <span className="v3-sc-avatar">G</span>
+        {rightLabel ? (
+          <span
+            style={{
+              background: "#1F2340",
+              color: "#F6F1E9",
+              fontSize: "7.5px",
+              fontWeight: 500,
+              padding: "3px 8px",
+              borderRadius: "999px",
+            }}
+          >
+            {rightLabel}
+          </span>
+        ) : (
+          <span
+            className="v3-sc-avatar"
+            style={
+              dark
+                ? { background: "#F6F1E9", color: "#1F2340" }
+                : undefined
+            }
+          >
+            S
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
 function MiniDock({ active, isEn }: { active: ScreenTone; isEn: boolean }) {
-  const items: { key: ScreenTone; label: string }[] = [
+  const leftItems: { key: ScreenTone; label: string }[] = [
     { key: "home", label: isEn ? "Home" : "Inicio" },
     { key: "community", label: isEn ? "Community" : "Comunidad" },
+  ];
+  const rightItems: { key: ScreenTone; label: string }[] = [
     { key: "store", label: isEn ? "Store" : "Tienda" },
     { key: "profile", label: isEn ? "Profile" : "Perfil" },
   ];
@@ -118,7 +157,34 @@ function MiniDock({ active, isEn }: { active: ScreenTone; isEn: boolean }) {
   return (
     <div className="v3-sc-pill-wrap" aria-hidden="true">
       <div className="v3-sc-pill-dock">
-        {items.map((item) => (
+        {leftItems.map((item) => (
+          <span
+            key={item.key}
+            className={`v3-sc-pill-tab ${active === item.key ? "is-on" : ""}`}
+          >
+            <DockIcon tone={item.key} />
+            <span className="v3-sc-pill-label">{item.label}</span>
+          </span>
+        ))}
+        <span
+          style={{
+            width: "22px",
+            height: "22px",
+            borderRadius: "999px",
+            background: active === "journal" ? "#B8893E" : "#1F2340",
+            color: "#F6F1E9",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "13px",
+            lineHeight: 1,
+            flexShrink: 0,
+            boxShadow: "0 2px 6px rgba(31,35,64,0.28)",
+          }}
+        >
+          +
+        </span>
+        {rightItems.map((item) => (
           <span
             key={item.key}
             className={`v3-sc-pill-tab ${active === item.key ? "is-on" : ""}`}
@@ -132,63 +198,81 @@ function MiniDock({ active, isEn }: { active: ScreenTone; isEn: boolean }) {
   );
 }
 
+function MiniSecondaryRing() {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        margin: "6px -12px 10px",
+        height: "22px",
+        overflow: "hidden",
+      }}
+    >
+      <Image
+        src="/brand/galene-ring-top.webp"
+        alt=""
+        width={480}
+        height={80}
+        unoptimized
+        decoding="async"
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          opacity: 0.92,
+        }}
+      />
+    </div>
+  );
+}
+
 function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "home") {
     return (
       <>
         <MiniTopBar />
         <div className="v3-sc-scroll">
-          <div className="v3-sc-greet">
+          <div className="v3-sc-greet" style={{ textAlign: "center" }}>
             <span className="v3-sc-kicker">
               {isEn ? "YOUR SPACE IN GALENE" : "TU ESPACIO EN GALENE"}
             </span>
             <p className="v3-sc-serif-page">
-              {isEn ? "Good evening." : "Buenas noches."}
+              {isEn ? "Good evening, Sofía." : "Buenas noches, Sofía."}
+            </p>
+            <p
+              className="v3-sc-lead"
+              style={{ margin: "3px auto 0", maxWidth: "175px" }}
+            >
+              {isEn
+                ? "A quiet place to understand your nights without rush."
+                : "Un lugar tranquilo para entender tus noches sin afán."}
             </p>
           </div>
 
-          <div className="v3-sc-hero-night">
-            <div className="v3-sc-ring-mark" aria-hidden="true">
-              <div className="v3-sc-ring-top">
-                <span className="v3-sc-ring-line" />
-                <Image
-                  src="/brand/galene-ring.webp"
-                  alt=""
-                  width={120}
-                  height={60}
-                  unoptimized
-                  decoding="async"
-                  className="v3-sc-ring-mini"
-                />
-                <span className="v3-sc-ring-line" />
-              </div>
-              <span className="v3-sc-ring-base" />
-            </div>
+          <MiniSecondaryRing />
 
+          {/* Latest published podcast/video */}
+          <div className="v3-sc-pod-night" style={{ marginTop: "8px" }}>
             <span className="v3-sc-kicker is-gold">
-              {isEn ? "WELCOME TO GALENE" : "BIENVENIDA A GALENE"}
+              {isEn ? "LATEST PODCAST" : "LO ÚLTIMO · PODCAST"}
             </span>
-            <p className="v3-sc-serif-card">
+            <p className="v3-sc-serif-pod">
               {isEn
-                ? "A calm space to understand your nights."
-                : "Un espacio tranquilo para entender tus noches."}
+                ? "“I tried it for 21 nights.”"
+                : "“Lo probé durante 21 noches.”"}
             </p>
-            <p className="v3-sc-body-night">
-              {isEn
-                ? "Write what you carry in The 4am Journal or breathe for a minute."
-                : "Escribe lo que cargas en el Diario de las 4am o respira un minuto."}
-            </p>
-
-            <div className="v3-sc-btn-row">
-              <span className="v3-sc-night-btn is-gold">
-                {isEn ? "4am Journal" : "Escribir en el diario"}
-              </span>
-              <span className="v3-sc-night-btn">
-                {isEn ? "Breathe 1 min" : "Respirar 1 min"}
-              </span>
+            <div className="v3-sc-wave" aria-hidden="true">
+              {WAVE_BARS.map((h, i) => (
+                <span
+                  key={i}
+                  className={`v3-sc-wave-bar ${i < 6 ? "is-gold" : ""}`}
+                  style={{ height: `${h}%` }}
+                />
+              ))}
             </div>
           </div>
 
+          {/* Mixed This Week + Journal history */}
           <div className="v3-sc-week-head">
             <span className="v3-sc-week-label">
               {isEn ? "This week" : "Esta semana"}
@@ -204,6 +288,16 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
                 : "Por qué despiertas a las 4am"}
             </p>
           </div>
+          <div className="v3-sc-paper-card" style={{ marginTop: "6px" }}>
+            <span className="v3-sc-kicker" style={{ color: "#B8893E" }}>
+              {isEn ? "4AM JOURNAL · THU 4:12 AM" : "DIARIO 4AM · JUE 4:12 AM"}
+            </span>
+            <p className="v3-sc-card-title" style={{ fontSize: "10.5px" }}>
+              {isEn
+                ? "Writing it down slowed my mind."
+                : "Escribirlo aquí me bajó el ritmo."}
+            </p>
+          </div>
         </div>
         <MiniDock active="home" isEn={isEn} />
       </>
@@ -215,29 +309,16 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
       <>
         <MiniTopBar />
         <div className="v3-sc-scroll">
-          <div className="v3-sc-page-row">
-            <div>
-              <span className="v3-sc-kicker">
-                {isEn ? "PRIVATE · ON THIS PHONE" : "PRIVADO · EN ESTE TELÉFONO"}
-              </span>
-              <p className="v3-sc-serif-page">
-                {isEn ? "4am Journal" : "Diario de las 4am"}
-              </p>
-            </div>
-            <span className="v3-sc-dark-pill">
-              {isEn ? "+ Write" : "+ Escribir"}
+          <div style={{ textAlign: "center", paddingTop: "2px" }}>
+            <span className="v3-sc-kicker" style={{ color: "#B8893E" }}>
+              {isEn ? "PRIVATE · ON THIS PHONE" : "PRIVADO · EN ESTE TELÉFONO"}
             </span>
+            <p className="v3-sc-serif-page">
+              {isEn ? "4am Journal" : "Diario de las 4am"}
+            </p>
           </div>
 
-          <div className="v3-sc-dropdown">
-            <span>
-              <span className="v3-sc-drop-muted">
-                {isEn ? "Filter: " : "Filtrar: "}
-              </span>
-              <strong>{isEn ? "All nights (3)" : "Todas las noches (3)"}</strong>
-            </span>
-            <span className="v3-sc-chevron" aria-hidden="true">▾</span>
-          </div>
+          <MiniSecondaryRing />
 
           <div className="v3-sc-paper-card v3-sc-entry">
             <div className="v3-sc-entry-head">
@@ -286,14 +367,17 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
       <>
         <MiniTopBar />
         <div className="v3-sc-scroll">
-          <div className="v3-sc-head-block">
+          <div className="v3-sc-head-block" style={{ textAlign: "center" }}>
+            <span className="v3-sc-kicker" style={{ color: "#B8893E" }}>
+              {isEn ? "AUDIO & VIDEO" : "AUDIO Y VIDEO"}
+            </span>
             <p className="v3-sc-serif-page">
               {isEn ? "Community" : "Comunidad"}
             </p>
-            <p className="v3-sc-lead">
+            <p className="v3-sc-lead" style={{ margin: "3px auto 0" }}>
               {isEn
-                ? "Stories, essays, and podcast episodes for calm nights."
-                : "Escritos, guías y episodios del podcast para volver a la calma."}
+                ? "Podcast episodes, short videos, and calm essays."
+                : "Episodios del podcast, videos breves y escritos en calma."}
             </p>
           </div>
 
@@ -316,7 +400,7 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
 
           <div className="v3-sc-pod-night">
             <span className="v3-sc-kicker is-gold">
-              {isEn ? "PODCAST · EP. 12 · 24 MIN" : "PODCAST · EP. 12 · 24 MIN"}
+              {isEn ? "PODCAST · EP. 12" : "PODCAST · EP. 12"}
             </span>
             <p className="v3-sc-serif-pod">
               {isEn
@@ -353,26 +437,83 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
   if (tone === "store") {
     return (
       <>
-        <MiniTopBar />
-        <div className="v3-sc-scroll">
-          <div className="v3-sc-head-block">
-            <p className="v3-sc-serif-page">{isEn ? "Store" : "Tienda"}</p>
-            <p className="v3-sc-lead">
+        <MiniTopBar dark />
+        <div className="v3-sc-scroll" style={{ paddingTop: 0 }}>
+          {/* Midnight Hero: Title ABOVE Main Galene Half-Ring + Gold Subtitle */}
+          <div
+            style={{
+              margin: "0 -12px",
+              padding: "4px 12px 10px",
+              background: "#1F2340",
+              textAlign: "center",
+              overflow: "hidden",
+            }}
+          >
+            <span className="v3-sc-kicker is-gold">
+              {isEn ? "ATELIER & CURATED" : "ATELIER Y SELECCIÓN"}
+            </span>
+            <p className="v3-sc-serif-page" style={{ color: "#F6F1E9", marginTop: "1px" }}>
+              {isEn ? "Store" : "Tienda"}
+            </p>
+
+            <div
+              style={{
+                position: "relative",
+                width: "110px",
+                height: "54px",
+                margin: "3px auto 2px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <span
+                style={{
+                  position: "absolute",
+                  bottom: "12.3%",
+                  right: "84.4%",
+                  width: "120px",
+                  height: "1px",
+                  background: "rgba(233,205,146,0.6)",
+                }}
+              />
+              <Image
+                src="/brand/galene-ring.webp"
+                alt=""
+                width={120}
+                height={60}
+                unoptimized
+                decoding="async"
+                style={{ width: "110px", height: "54px", objectFit: "contain", position: "relative", zIndex: 2 }}
+              />
+              <span
+                style={{
+                  position: "absolute",
+                  bottom: "12.3%",
+                  left: "84.2%",
+                  width: "120px",
+                  height: "1px",
+                  background: "rgba(233,205,146,0.6)",
+                }}
+              />
+            </div>
+
+            <p style={{ fontSize: "8.5px", lineHeight: 1.35, color: "#E9CD92", margin: "2px auto 0", maxWidth: "165px" }}>
               {isEn
-                ? "What we make in Colombia, and what we curate for the night."
-                : "Lo que hacemos en Colombia, y lo que elegimos de otras marcas."}
+                ? "Made in Colombia and curated objects for the night."
+                : "Hecho en Colombia y objetos elegidos para tu noche."}
             </p>
           </div>
 
-          <div className="v3-sc-dropdown">
-            <span>
-              <span className="v3-sc-drop-muted">
-                {isEn ? "Collection: " : "Colección: "}
-              </span>
-              <strong>{isEn ? "Full store" : "Toda la tienda"}</strong>
-            </span>
-            <span className="v3-sc-chevron" aria-hidden="true">▾</span>
-          </div>
+          {/* Smooth Midnight -> Marfil Fade */}
+          <div
+            aria-hidden="true"
+            style={{
+              margin: "0 -12px 8px",
+              height: "16px",
+              background: "linear-gradient(180deg, #1F2340 0%, rgba(31,35,64,0.28) 55%, #F6F1E9 100%)",
+            }}
+          />
 
           <div className="v3-sc-store-grid">
             <div className="v3-sc-store-card">
@@ -418,26 +559,51 @@ function renderScreenContent(tone: ScreenTone, isEn: boolean): ReactNode {
 
   return (
     <>
-      <MiniTopBar />
+      <MiniTopBar rightLabel={isEn ? "Log out" : "Salir"} />
       <div className="v3-sc-scroll">
-        <div className="v3-sc-prof-head">
-          <span className="v3-sc-kicker">{isEn ? "SETTINGS" : "AJUSTES"}</span>
+        <div style={{ textAlign: "center", paddingTop: "2px" }}>
+          <span
+            style={{
+              width: "28px",
+              height: "28px",
+              borderRadius: "999px",
+              background: "#1F2340",
+              color: "#E9CD92",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: "var(--font-serif), Georgia, serif",
+              fontSize: "13px",
+              marginBottom: "4px",
+            }}
+          >
+            S
+          </span>
+          <span className="v3-sc-kicker" style={{ display: "block" }}>
+            {isEn ? "SETTINGS" : "AJUSTES"}
+          </span>
           <p className="v3-sc-serif-page">{isEn ? "Profile" : "Perfil"}</p>
         </div>
 
-        <div className="v3-sc-prof-block">
-          <span className="v3-sc-kicker">{isEn ? "ACCOUNT" : "CUENTA"}</span>
-          <p className="v3-sc-prof-title">
-            {isEn ? "Local mode" : "Modo local"}
+        <MiniSecondaryRing />
+
+        {/* Midnight Noche CUENTA Focal Card */}
+        <div
+          style={{
+            background: "#1F2340",
+            color: "#F6F1E9",
+            borderRadius: "14px",
+            padding: "10px 12px",
+            marginBottom: "8px",
+          }}
+        >
+          <span className="v3-sc-kicker is-gold">{isEn ? "ACCOUNT" : "CUENTA"}</span>
+          <p style={{ fontFamily: "var(--font-serif), Georgia, serif", fontSize: "14px", margin: "2px 0 0", color: "#F6F1E9" }}>
+            sofia@galene.co
           </p>
-          <p className="v3-sc-prof-muted">
-            {isEn
-              ? "Your 4am Journal works offline right away."
-              : "Tu Diario de las 4am funciona sin cuenta desde ahora."}
+          <p style={{ fontSize: "8.5px", color: "#C9CFD6", margin: "2px 0 0" }}>
+            {isEn ? "Signed in to Galene" : "Sesión iniciada en Galene"}
           </p>
-          <span className="v3-sc-dark-pill is-inline">
-            {isEn ? "Sign in with email" : "Entrar con correo"}
-          </span>
         </div>
 
         <div className="v3-sc-prof-block">
