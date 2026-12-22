@@ -50,6 +50,7 @@ export function getSupabase(): SupabaseClient<Database> | null {
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: Platform.OS === "web",
+        flowType: "pkce",
       },
     });
   }

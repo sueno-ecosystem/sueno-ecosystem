@@ -59,11 +59,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(nextSession ?? null);
     });
 
+    const handleDeepLink = (url: string | null) => {
+      if (!url) return;
+      if (url.includes("code=") || url.includes("access_token=")) {
+        completeAuthFromUrl(url).catch(() => {});
+      }
+    };
+
+    Linking.getInitialURL().then(handleDeepLink).catch(() => {});
+    const linkSub = Linking.addEventListener("url", ({ url }) =>
+      handleDeepLink(url)
+    );
+
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      linkSub.remove();
     };
   }, []);
+
+  const completeAuthFromUrl = async (
+    callbackUrl: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const supabase = getSupabase();
+    if (!supabase) {
+      return { ok: false, error: "Supabase no está configurado en este entorno." };
+    }
+
+    const queryPart = callbackUrl.split("?")[1]?.split("#")[0] ?? "";
+    const hashPart = callbackUrl.split("#")[1] ?? "";
+    const queryParams = new URLSearchParams(queryPart);
+    const hashParams = new URLSearchParams(hashPart);
+
+    const errDesc =
+      queryParams.get("error_description") ?? hashParams.get("error_description");
+    if (errDesc) {
+      return { ok: false, error: errDesc };
+    }
+
+    const code = queryParams.get("code");
+    if (code) {
+      const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+      if (exErr) return { ok: false, error: exErr.message };
+      return { ok: true };
+    }
+
+    const accessToken =
+      hashParams.get("access_token") ?? queryParams.get("access_token");
+    const refreshToken =
+      hashParams.get("refresh_token") ?? queryParams.get("refresh_token");
+    if (accessToken && refreshToken) {
+      const { error: sessErr } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (sessErr) return { ok: false, error: sessErr.message };
+      return { ok: true };
+    }
+
+    return { ok: false, error: "No se pudo completar el inicio de sesión." };
+  };
 
   const sendMagicLink = async (
     email: string
@@ -115,33 +170,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { ok: false };
     }
 
-    const callbackUrl = result.url;
-    const queryPart = callbackUrl.split("?")[1]?.split("#")[0] ?? "";
-    const hashPart = callbackUrl.split("#")[1] ?? "";
-    const queryParams = new URLSearchParams(queryPart);
-    const hashParams = new URLSearchParams(hashPart);
-
-    const code = queryParams.get("code");
-    if (code) {
-      const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-      if (exErr) return { ok: false, error: exErr.message };
-      return { ok: true };
-    }
-
-    const accessToken =
-      hashParams.get("access_token") ?? queryParams.get("access_token");
-    const refreshToken =
-      hashParams.get("refresh_token") ?? queryParams.get("refresh_token");
-    if (accessToken && refreshToken) {
-      const { error: sessErr } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-      if (sessErr) return { ok: false, error: sessErr.message };
-      return { ok: true };
-    }
-
-    return { ok: false, error: "No se pudo completar el inicio de sesión." };
+    return completeAuthFromUrl(result.url);
   };
 
   const signOut = async () => {

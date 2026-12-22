@@ -119,6 +119,13 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: GaleneColors.marfil },
               }}
             />
+            <Stack.Screen
+              name="auth/callback"
+              options={{
+                headerShown: false,
+                contentStyle: { backgroundColor: GaleneColors.noche },
+              }}
+            />
           </Stack>
         </ThemeProvider>
       </AuthProvider>

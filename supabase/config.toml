@@ -13,6 +13,8 @@ additional_redirect_urls = [
   "https://admin.galenerituals.com/auth/callback",
   "https://galenesleep.com/**",
   "https://admin.galenesleep.com/auth/callback",
+  "galene://**",
+  "exp://**",
 ]
 
 [auth.mfa.totp]
