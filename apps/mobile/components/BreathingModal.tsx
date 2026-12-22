@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Easing,
   Modal,
   Platform,
   Pressable,
@@ -14,10 +15,11 @@ import { useLocale } from "@/lib/i18n";
 
 type Phase = "inhale" | "hold" | "exhale";
 
+// Silent 4-4-6 breathing rhythm encoded purely in the ring motion (no visible timers or numbers)
 const PHASES: { key: Phase; seconds: number; es: string; en: string }[] = [
   { key: "inhale", seconds: 4, es: "Inhala despacio", en: "Breathe in slowly" },
-  { key: "hold", seconds: 4, es: "Sostén con calma", en: "Hold gently" },
-  { key: "exhale", seconds: 6, es: "Suelta el aire", en: "Let the breath go" },
+  { key: "hold", seconds: 4, es: "Sostén suave", en: "Hold gently" },
+  { key: "exhale", seconds: 6, es: "Exhala sin afán", en: "Let the breath go" },
 ];
 
 export function BreathingModal({
@@ -29,41 +31,74 @@ export function BreathingModal({
 }) {
   const { isEn } = useLocale();
   const [phaseIndex, setPhaseIndex] = useState(0);
-  const [cycles, setCycles] = useState(0);
-  const scale = useRef(new Animated.Value(0.76)).current;
+  const outerScale = useRef(new Animated.Value(0.72)).current;
+  const midScale = useRef(new Animated.Value(0.76)).current;
+  const coreScale = useRef(new Animated.Value(0.84)).current;
+  const ringOpacity = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
     if (!visible) {
       setPhaseIndex(0);
-      setCycles(0);
-      scale.setValue(0.76);
+      outerScale.setValue(0.72);
+      midScale.setValue(0.76);
+      coreScale.setValue(0.84);
+      ringOpacity.setValue(0.55);
       return;
     }
 
     const current = PHASES[phaseIndex];
-    if (Platform.OS !== "web") {
+    if (Platform.OS !== "web" && current.key !== "hold") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
 
-    const targetScale =
-      current.key === "inhale" ? 1.08 : current.key === "hold" ? 1.08 : 0.76;
+    const duration = current.seconds * 1000;
+    const easing = Easing.inOut(Easing.sin);
 
-    Animated.timing(scale, {
-      toValue: targetScale,
-      duration: current.seconds * 1000,
-      useNativeDriver: true,
-    }).start();
+    const targets =
+      current.key === "inhale"
+        ? { outer: 1.18, mid: 1.1, core: 1.04, opacity: 1 }
+        : current.key === "hold"
+          ? { outer: 1.2, mid: 1.11, core: 1.05, opacity: 0.94 }
+          : { outer: 0.72, mid: 0.76, core: 0.84, opacity: 0.55 };
+
+    const anim = Animated.parallel([
+      Animated.timing(outerScale, {
+        toValue: targets.outer,
+        duration,
+        easing,
+        useNativeDriver: true,
+      }),
+      Animated.timing(midScale, {
+        toValue: targets.mid,
+        duration,
+        easing,
+        useNativeDriver: true,
+      }),
+      Animated.timing(coreScale, {
+        toValue: targets.core,
+        duration,
+        easing,
+        useNativeDriver: true,
+      }),
+      Animated.timing(ringOpacity, {
+        toValue: targets.opacity,
+        duration,
+        easing,
+        useNativeDriver: true,
+      }),
+    ]);
+
+    anim.start();
 
     const timer = setTimeout(() => {
-      setPhaseIndex((prev) => {
-        const next = (prev + 1) % PHASES.length;
-        if (next === 0) setCycles((c) => c + 1);
-        return next;
-      });
-    }, current.seconds * 1000);
+      setPhaseIndex((prev) => (prev + 1) % PHASES.length);
+    }, duration);
 
-    return () => clearTimeout(timer);
-  }, [visible, phaseIndex, scale]);
+    return () => {
+      clearTimeout(timer);
+      anim.stop();
+    };
+  }, [visible, phaseIndex, outerScale, midScale, coreScale, ringOpacity]);
 
   const current = PHASES[phaseIndex];
 
@@ -71,19 +106,31 @@ export function BreathingModal({
     <Modal
       visible={visible}
       animationType="fade"
-      transparent
+      transparent={false}
       onRequestClose={onClose}
     >
       <View style={styles.backdrop}>
         <View style={styles.inner}>
           <Text style={styles.kicker}>
-            {isEn ? "ONE MINUTE OF CALM" : "UN MINUTO EN CALMA"}
+            {isEn ? "BREATHE WITH GALENE" : "RESPIRA CON GALENE"}
           </Text>
 
           <View style={styles.orbWrap}>
-            <Animated.View style={[styles.orbOuter, { transform: [{ scale }] }]}>
-              <View style={styles.orbInner} />
-            </Animated.View>
+            <Animated.View
+              style={[
+                styles.ringOuter,
+                { opacity: ringOpacity, transform: [{ scale: outerScale }] },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.ringMid,
+                { opacity: ringOpacity, transform: [{ scale: midScale }] },
+              ]}
+            />
+            <Animated.View
+              style={[styles.ringCore, { transform: [{ scale: coreScale }] }]}
+            />
           </View>
 
           <Text style={styles.phaseText}>
@@ -91,8 +138,8 @@ export function BreathingModal({
           </Text>
           <Text style={styles.subText}>
             {isEn
-              ? `${current.seconds} seconds · ${cycles} ${cycles === 1 ? "cycle" : "cycles"}`
-              : `${current.seconds} segundos · ${cycles} ${cycles === 1 ? "ciclo" : "ciclos"}`}
+              ? "Follow the rings at your own pace."
+              : "Sigue el movimiento de los aros sin afán."}
           </Text>
 
           <Pressable
@@ -112,7 +159,7 @@ export function BreathingModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(24, 27, 51, 0.96)",
+    backgroundColor: GaleneColors.marfil,
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
@@ -126,49 +173,65 @@ const styles = StyleSheet.create({
     fontFamily: GaleneFonts.sansMedium,
     fontSize: 10,
     letterSpacing: 2.6,
-    color: GaleneColors.lunaSoft,
+    color: GaleneColors.lunaDark,
   },
   orbWrap: {
-    height: 210,
+    width: 240,
+    height: 240,
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: 20,
+    marginVertical: 24,
   },
-  orbOuter: {
-    width: 146,
-    height: 146,
-    borderRadius: 73,
-    backgroundColor: "rgba(184, 137, 62, 0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(233, 205, 146, 0.52)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  orbInner: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
+  ringOuter: {
+    position: "absolute",
+    width: 196,
+    height: 196,
+    borderRadius: 98,
     backgroundColor: "rgba(233, 205, 146, 0.22)",
+    borderWidth: 1,
+    borderColor: "rgba(184, 137, 62, 0.42)",
+  },
+  ringMid: {
+    position: "absolute",
+    width: 144,
+    height: 144,
+    borderRadius: 72,
+    backgroundColor: "rgba(233, 205, 146, 0.16)",
+    borderWidth: 1.5,
+    borderColor: GaleneColors.luna,
+  },
+  ringCore: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: GaleneColors.noche,
+    borderWidth: 1.5,
+    borderColor: GaleneColors.lunaSoft,
+    shadowColor: "#1F2340",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 6,
   },
   phaseText: {
     fontFamily: GaleneFonts.serifItalic,
     fontSize: 34,
-    color: GaleneColors.marfil,
+    color: GaleneColors.noche,
     textAlign: "center",
   },
   subText: {
     marginTop: 8,
     fontFamily: GaleneFonts.sans,
     fontSize: 13,
-    color: GaleneColors.brumaMuted,
+    color: GaleneColors.marea,
+    textAlign: "center",
   },
   closeBtn: {
-    marginTop: 34,
-    paddingVertical: 12,
-    paddingHorizontal: 26,
+    marginTop: 36,
+    paddingVertical: 13,
+    paddingHorizontal: 28,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: GaleneColors.luna,
+    backgroundColor: GaleneColors.noche,
   },
   closeText: {
     fontFamily: GaleneFonts.sansMedium,
@@ -176,6 +239,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   pressed: {
-    opacity: 0.72,
+    opacity: 0.78,
   },
 });
